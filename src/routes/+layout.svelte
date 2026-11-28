@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { onNavigate } from '$app/navigation';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import Icon from '#lib/components/Icon.svelte';
 	import { getMessages, locales, localeNames } from '#lib/i18n/index';
 	import { page } from '$app/state';
+	import { atlasText } from '#lib/i18n/atlas';
 	import type { LayoutProps } from './$types';
 	let { data, children }: LayoutProps = $props();
 	let m = $derived(getMessages(data.locale));
@@ -14,101 +16,147 @@
 			page.url.pathname.startsWith('/play/') ||
 			page.url.pathname.startsWith('/learn/')
 	);
+	let scenic = $derived(
+		page.url.pathname === '/' ||
+			page.url.pathname === '/atlas' ||
+			page.url.pathname.startsWith('/play/')
+	);
 	let isStaff = $derived(['teacher', 'admin', 'root_admin'].includes(data.role ?? ''));
+
+	onNavigate((navigation) => {
+		const from = navigation.from?.route.id;
+		const to = navigation.to?.route.id;
+		const enteringAtlas = from === '/' && to === '/atlas';
+		const leavingAtlas = from === '/atlas' && to === '/';
+		if (
+			(!enteringAtlas && !leavingAtlas) ||
+			!document.startViewTransition ||
+			window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		)
+			return;
+
+		return new Promise<void>((advance) => {
+			document.startViewTransition(async () => {
+				advance();
+				await navigation.complete;
+			});
+		});
+	});
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} /><meta name="theme-color" content="#183e35" />
+	<link rel="icon" href={favicon} /><meta
+		name="theme-color"
+		content={scenic ? '#122a3a' : '#183e35'}
+	/>
 </svelte:head>
 <a class="skip-link" href="#main">{m.skip}</a>
-<div class="container">
-	<header class="site-header">
-		<a
-			class="brand"
-			href={data.childMode
-				? resolve('/play/[heroId]', { heroId: data.childMode.heroId })
-				: resolve('/')}
-			aria-label={data.childMode ? m.worldTitle : m.home}
-		>
-			<span class="brand-icon"><Icon name="garden" size={24} /></span><span>
-				<strong>{m.brand}</strong><small>Daugavpils · Latvija</small>
-			</span>
-		</a>
-		{#if !isGame}<nav class="nav" class:mobile-open={menuOpen} aria-label={m.navigation}>
-				<a
-					href={resolve('/')}
-					class:active={page.url.pathname === '/'}
-					onclick={() => (menuOpen = false)}
-				>
-					{m.home}
-				</a>
-				{#if data.user}<a
-						href={resolve('/family')}
-						class:active={page.url.pathname.startsWith('/family')}
+<div class:scenic class="masthead">
+	<div class="container">
+		<header class="site-header">
+			<a
+				class="brand"
+				href={data.childMode
+					? resolve('/play/[heroId]', { heroId: data.childMode.heroId })
+					: resolve('/')}
+				aria-label={data.childMode ? m.worldTitle : m.home}
+			>
+				<span class="brand-icon">
+					<Icon name={scenic ? 'compass' : 'garden'} size={24} />
+				</span><span>
+					<strong>{m.brand}</strong><small>Daugavpils · Latvija</small>
+				</span>
+			</a>
+			{#if !isGame}<nav class="nav" class:mobile-open={menuOpen} aria-label={m.navigation}>
+					<a
+						href={resolve('/')}
+						class:active={page.url.pathname === '/'}
 						onclick={() => (menuOpen = false)}
 					>
-						{m.family}
-					</a>{/if}
-				<a
-					href={resolve('/learn')}
-					class:active={page.url.pathname.startsWith('/learn')}
-					onclick={() => (menuOpen = false)}
-				>
-					{m.learn}
-				</a>
-				{#if isStaff}<a
-						href={resolve('/studio')}
-						class:active={page.url.pathname.startsWith('/studio')}
+						{m.home}
+					</a>
+					<a
+						href={resolve('/atlas')}
+						class:active={page.url.pathname === '/atlas'}
 						onclick={() => (menuOpen = false)}
 					>
-						{m.studio}
-					</a>{/if}
-				{#if data.role === 'root_admin'}<a
-						href={resolve('/admin')}
-						class:active={page.url.pathname.startsWith('/admin')}
+						{atlasText[data.locale].atlas}
+					</a>
+					{#if !data.user}<a
+							class="mobile-login"
+							href={resolve('/auth/login')}
+							onclick={() => (menuOpen = false)}
+						>
+							{m.signIn}
+						</a>{/if}
+					{#if data.user}<a
+							href={resolve('/family')}
+							class:active={page.url.pathname.startsWith('/family')}
+							onclick={() => (menuOpen = false)}
+						>
+							{m.family}
+						</a>{/if}
+					<a
+						href={resolve('/learn')}
+						class:active={page.url.pathname.startsWith('/learn')}
 						onclick={() => (menuOpen = false)}
 					>
-						{m.admin}
-					</a>{/if}
-			</nav>{:else}<a class="game-exit text-link" href={resolve('/auth/adult?next=/family')}>
-				<Icon name="lock" size={16} />{m.adultArea}
-			</a>{/if}
-		<div class="header-actions">
-			<form action="/locale" method="POST" class="locale-switch" aria-label={m.language}>
-				<input
-					type="hidden"
-					name="next"
-					value={page.url.pathname + page.url.search}
-				/>{#each locales as locale (locale)}<button
-						name="locale"
-						value={locale}
-						lang={locale}
-						aria-label={localeNames[locale]}
-						aria-pressed={data.locale === locale}
-					>
-						{locale.toUpperCase()}
-					</button>{/each}
-			</form>
-			{#if data.user}<form method="POST" action="/auth/logout">
-					<button class="btn secondary small" aria-label={m.signOut}>
-						<Icon name="logout" size={17} /><span class="auth-link">{m.signOut}</span>
-					</button>
-				</form>{:else if !data.childMode}<a
-					class="btn small auth-link"
-					href={resolve('/auth/login')}
-				>
-					{m.signIn}<Icon name="arrow" size={16} />
+						{m.learn}
+					</a>
+					{#if isStaff}<a
+							href={resolve('/studio')}
+							class:active={page.url.pathname.startsWith('/studio')}
+							onclick={() => (menuOpen = false)}
+						>
+							{m.studio}
+						</a>{/if}
+					{#if data.role === 'root_admin'}<a
+							href={resolve('/admin')}
+							class:active={page.url.pathname.startsWith('/admin')}
+							onclick={() => (menuOpen = false)}
+						>
+							{m.admin}
+						</a>{/if}
+				</nav>{:else}<a class="game-exit text-link" href={resolve('/auth/adult?next=/family')}>
+					<Icon name="lock" size={16} />{m.adultArea}
 				</a>{/if}
-			{#if !isGame}<button
-					class="mobile-toggle"
-					aria-label={menuOpen ? m.close : m.menu}
-					aria-expanded={menuOpen}
-					onclick={() => (menuOpen = !menuOpen)}
-				>
-					<Icon name={menuOpen ? 'close' : 'menu'} size={23} />
-				</button>{/if}
-		</div>
-	</header>
+			<div class="header-actions">
+				<form action="/locale" method="POST" class="locale-switch" aria-label={m.language}>
+					<input
+						type="hidden"
+						name="next"
+						value={page.url.pathname + page.url.search}
+					/>{#each locales as locale (locale)}<button
+							name="locale"
+							value={locale}
+							lang={locale}
+							aria-label={localeNames[locale]}
+							aria-pressed={data.locale === locale}
+						>
+							{locale.toUpperCase()}
+						</button>{/each}
+				</form>
+				{#if data.user}<form method="POST" action="/auth/logout">
+						<button class="btn secondary small" aria-label={m.signOut}>
+							<Icon name="logout" size={17} /><span class="auth-link">{m.signOut}</span>
+						</button>
+					</form>{:else if !data.childMode}<a
+						class="btn small auth-link"
+						href={resolve('/auth/login')}
+					>
+						{m.signIn}<Icon name="arrow" size={16} />
+					</a>{/if}
+				{#if !isGame}<button
+						class="mobile-toggle"
+						aria-label={menuOpen ? m.close : m.menu}
+						aria-expanded={menuOpen}
+						onclick={() => (menuOpen = !menuOpen)}
+					>
+						<Icon name={menuOpen ? 'close' : 'menu'} size={23} />
+					</button>{/if}
+			</div>
+		</header>
+	</div>
 </div>
 <main id="main">{@render children()}</main>
 <div class="container">
@@ -123,6 +171,71 @@
 </div>
 
 <style>
+	.mobile-login {
+		display: none;
+	}
+	.scenic {
+		--forest: #f4e5c4;
+		--muted: #bacdcf;
+		--line: #36505a;
+		background: #122a3a;
+		color: #fff1d4;
+	}
+	.scenic .site-header {
+		border-bottom: 0;
+		min-height: 68px;
+		height: auto;
+		padding-block: 12px;
+	}
+	.scenic .brand-icon {
+		background: #26484c;
+		color: #ffce83;
+		border: 1px solid #637a68;
+		border-radius: 13px;
+	}
+	.scenic .nav a:not(.btn) {
+		color: #c8d8d4;
+	}
+	.scenic .nav a.active {
+		color: #ffe6ad;
+		box-shadow: 0 2px 0 #e5b875;
+	}
+	.scenic .locale-switch {
+		background: #213e4a;
+	}
+	.scenic .locale-switch button {
+		color: #c9d6d2;
+		min-height: 30px;
+	}
+	.scenic .locale-switch button[aria-pressed='true'] {
+		background: #ffdf9f;
+		color: #173139;
+	}
+	.scenic .btn.small {
+		background: #ffc990;
+		color: #18363a;
+	}
+	.scenic .mobile-toggle,
+	.scenic .game-exit {
+		color: #f8e6ca;
+	}
+	@media (max-width: 920px) {
+		.mobile-login {
+			display: inline-flex;
+		}
+	}
+	@media (max-width: 460px) {
+		.scenic .site-header {
+			gap: 6px;
+		}
+		.scenic .site-header:has(.game-exit) .brand strong {
+			font-size: 0.95rem;
+		}
+		.scenic .game-exit {
+			margin: 0;
+		}
+	}
+
 	.game-exit {
 		margin-left: auto;
 	}

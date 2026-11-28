@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { getMessages, locationKeys, leagueLabel, type LocationKey } from '#lib/i18n/index';
-	import WorldMap from '#lib/components/WorldMap.svelte';
+	import { page } from '$app/state';
+	import { getMessages, leagueLabel } from '#lib/i18n/index';
+	import { atlasText } from '#lib/i18n/atlas';
+	import { readPlace } from '#lib/learning/atlas';
+	import WorldExplorer from '#lib/components/WorldExplorer.svelte';
 	import Emblem from '#lib/components/Emblem.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import LessonCard from '#lib/components/LessonCard.svelte';
@@ -10,7 +13,8 @@
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
-	let selected = $state<LocationKey | ''>('');
+	let t = $derived(atlasText[data.locale]);
+	let selected = $derived(readPlace(page.url.searchParams.get('place')));
 	let lessons = $derived(
 		data.lessons.filter((lesson) => !selected || lesson.location === selected)
 	);
@@ -33,79 +37,63 @@
 </script>
 
 <svelte:head><title>{data.hero.nickname} · {m.worldTitle}</title></svelte:head>
-<div class="container world-page">
-	<div class="world-back">
-		<a class="text-link" href={resolve('/auth/adult?next=/family')}>
-			<Icon name="lock" size={17} />{m.adultArea}
-		</a><span>
-			{m.yourLeague}: {leagueLabel(data.hero.age_band, data.locale)}
-		</span>
-	</div>
-	<section class="game-shell">
-		<div class="game-toolbar">
-			<div class="hero-identity">
-				<Emblem avatar={data.hero.avatar} size={65} />
-				<div>
-					<div class="eyebrow">{m.worldTitle}</div>
-					<h1>{data.hero.nickname}</h1>
-					<span class="badge">
-						<Icon name="compass" size={13} />{m.level}
-						{summary.level} · {summary.xp} XP
-					</span>
-				</div>
+<div class="world-scene">
+	<div class="container world-stage">
+		<div class="hero-heading">
+			<Emblem avatar={data.hero.avatar} size={66} />
+			<div>
+				<p class="atlas-overline">{t.world}</p>
+				<h1>{data.hero.nickname}</h1>
 			</div>
-			<p class="small">{m.worldIntro}</p>
+			<div class="hero-stat">
+				<Icon name="compass" size={23} /><span>
+					{m.level}
+					{summary.level}<small>
+						{summary.xp} XP · {leagueLabel(data.hero.age_band, data.locale)}
+					</small>
+				</span>
+			</div>
 		</div>
-		{#if resume}<a
-				class="continue-discovery"
-				href={resolve(`/learn/[lessonId]?hero=${data.hero.id}`, { lessonId: resume.id })}
-			>
-				<span class="continue-icon"><Icon name={resume.location} size={26} /></span>
-				<div>
-					<div class="eyebrow">{m.continueLesson}</div>
-					<h2>{resume.title}</h2>
-					<p>{m.continueAtStep}</p>
-				</div>
-				<Icon name="arrow" size={23} />
-			</a>{/if}
-		<div class="game-layout">
-			<WorldMap locale={data.locale} active={selected} onselect={(key) => (selected = key)} />
-			<nav class="game-panel" aria-label={m.choosePlace}>
-				<h3>{m.choosePlace}</h3>
-				{#each locationKeys as location, i (location)}<button
-						class="legend-button"
-						class:active={selected === location}
-						aria-pressed={selected === location}
-						onclick={() => (selected = selected === location ? '' : location)}
-					>
-						<span class="legend-number">{i + 1}</span><span>
-							<strong>{m[location]}</strong><small>{m[`${location}Description`]}</small>
-						</span>
-					</button>{/each}
-			</nav>
-		</div>
-		<div class="game-bottom actions">
-			<button
-				class="btn secondary small"
-				onclick={() => (selected = '')}
-				aria-pressed={selected === ''}
-			>
-				{m.allPlaces}
-			</button><a class="btn gold small" href="#materials">
-				{m.availableLessons}<Icon name="arrow" size={16} />
-			</a>
-		</div>
-		<div class="world-rewards">
-			<RewardTrail hero={data.hero} rewards={data.rewards} locale={data.locale} dark />
-		</div>
-	</section>
+		{#key data.hero.id}
+			<WorldExplorer
+				locale={data.locale}
+				heroId={data.hero.id}
+				ageBand={data.hero.age_band}
+				contentLocale={data.hero.locale}
+			/>
+		{/key}
+	</div>
+</div>
+<div class="container hero-log">
+	{#if resume}
+		<a
+			class="continue-discovery"
+			href={resolve(`/learn/[lessonId]?hero=${data.hero.id}`, { lessonId: resume.id })}
+		>
+			<Icon name={resume.location} size={30} />
+			<div>
+				<small>{m.continueLesson}</small>
+				<h2>{resume.title}</h2>
+				<p>{m.continueAtStep}</p>
+			</div>
+			<Icon name="arrow" size={23} />
+		</a>
+	{/if}
 	<section class="world-materials" id="materials">
 		<div class="section-heading">
 			<div>
 				<div class="eyebrow">{selected ? m[selected] : m.allPlaces}</div>
 				<h2>{m.availableLessons}</h2>
 			</div>
-			<span class="badge">{data.hero.locale.toUpperCase()} · {data.hero.age_band}</span>
+			<div class="lesson-controls">
+				{#if selected}<a
+						class="text-link"
+						href={resolve('/play/[heroId]#materials', { heroId: data.hero.id })}
+					>
+						{t.all}
+					</a>{/if}
+				<span class="badge">{data.hero.locale.toUpperCase()} · {data.hero.age_band}</span>
+			</div>
 		</div>
 		{#if lessons.length}<div class="lesson-grid">
 				{#each lessons as lesson (lesson.id)}<LessonCard
@@ -124,125 +112,93 @@
 				<div class="icon-disc"><Icon name={selected || 'compass'} size={27} /></div>
 				<h3>{m.noLessons}</h3>
 				<p>{m.noLessonsBody}</p>
-				{#if selected}<button class="btn secondary small" onclick={() => (selected = '')}>
+				{#if selected}<a
+						class="btn secondary small"
+						href={resolve('/play/[heroId]#materials', { heroId: data.hero.id })}
+					>
 						{m.allPlaces}
-					</button>{/if}
+					</a>{/if}
 			</div>{/if}
 	</section>
+
+	<RewardTrail hero={data.hero} rewards={data.rewards} locale={data.locale} />
 </div>
 
 <style>
-	.world-page {
-		padding-top: 24px;
-		padding-bottom: 60px;
-	}
-	.world-back {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 20px;
-		margin-bottom: 24px;
-	}
-	.world-back > span {
-		font-size: 0.73rem;
-		color: var(--muted);
-	}
-	.world-materials {
-		padding-top: 36px;
-		scroll-margin-top: 20px;
-	}
-	.world-materials .eyebrow {
-		margin-bottom: 9px;
-	}
-	.game-toolbar .eyebrow {
-		font-size: 0.59rem;
-		letter-spacing: 0.12em;
-		margin-bottom: 5px;
-	}
-	.game-toolbar h1 {
-		margin-bottom: 9px;
-	}
-	.game-toolbar > p {
-		max-width: 260px;
-		font-size: 0.77rem;
-	}
-	.world-materials .section-heading h2 {
-		font-size: 2.2rem;
-	}
+	.hero-heading,
+	.hero-stat,
+	.lesson-controls,
 	.continue-discovery {
 		display: flex;
 		align-items: center;
-		gap: 17px;
-		background: #2a5140;
-		border: 1px solid #829568;
-		border-radius: 15px;
-		padding: 21px;
-		margin-bottom: 24px;
 	}
-	.continue-discovery:hover {
-		background: #315a44;
+	.hero-heading {
+		flex-wrap: wrap;
+		gap: 16px;
+		padding: 12px 0 22px;
+	}
+	.hero-heading h1 {
+		font-size: clamp(2.3rem, 4.5vw, 4.2rem);
+		overflow-wrap: anywhere;
+	}
+	.hero-heading > div {
+		min-width: 0;
+	}
+	.hero-stat {
+		margin-left: auto;
+		gap: 9px;
+		background: #163842;
+		padding: 9px 15px;
+		border: 1px solid #3c5862;
+		border-radius: 14px;
+		color: #ffe0a6;
+		font-size: 0.88rem;
+		font-weight: 700;
+	}
+	.hero-stat small {
+		display: block;
+		color: #cbdbd5;
+		font-size: 0.72rem;
+		font-weight: 500;
+	}
+	.hero-log {
+		padding-block: 32px 60px;
+	}
+	.continue-discovery {
+		border-radius: 15px;
+		gap: 16px;
+		padding: 19px 22px;
+		background: #214c48;
+		color: #fcf4dc;
 	}
 	.continue-discovery > div {
 		flex: 1;
 		min-width: 0;
 	}
 	.continue-discovery h2 {
-		font-size: 1.6rem;
-		margin-top: 7px;
 		overflow-wrap: anywhere;
+		font-size: 1.65rem;
 	}
 	.continue-discovery p {
-		font-size: 0.7rem;
-		margin-top: 6px;
+		font-size: 0.84rem;
 	}
-	.continue-icon {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 48px;
-		height: 55px;
-		color: #e6d3a0;
-		background: #3b6148;
-		border: 1px solid #829568;
-		border-radius: 14px;
+	.world-materials {
+		padding: 22px 0 38px;
+		scroll-margin-top: 12px;
 	}
-	.continue-discovery > :global(svg) {
-		flex: none;
-		color: #d9c690;
+	.world-materials .eyebrow {
+		margin-bottom: 7px;
 	}
-	.world-rewards {
-		margin-top: 29px;
-		padding-top: 26px;
-		border-top: 1px solid #49654a;
+	.lesson-controls {
+		gap: 14px;
+		flex-wrap: wrap;
 	}
 	@media (max-width: 600px) {
-		.world-back {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 12px;
+		.hero-heading {
+			gap: 9px;
 		}
-		.world-back > span {
-			font-size: 0.68rem;
-		}
-		.game-toolbar > p {
-			max-width: none;
-		}
-		.world-materials .section-heading {
-			flex-direction: row;
-			align-items: center;
-		}
-		.world-materials .section-heading h2 {
-			font-size: 1.8rem;
-		}
-		.continue-discovery {
-			padding: 17px;
-			gap: 13px;
-		}
-		.continue-discovery h2 {
-			font-size: 1.3rem;
-		}
-		.continue-discovery > :global(svg) {
-			display: none;
+		.hero-stat {
+			margin-left: 0;
 		}
 	}
 </style>

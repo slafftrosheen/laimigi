@@ -1093,3 +1093,42 @@ td small {
 		flex-grow: 1;
 	}
 }
+
+.world-scene {
+	color: #fff2d6;
+	background:
+		radial-gradient(ellipse at 89% 32%, #214752 0, transparent 52%),
+		linear-gradient(155deg, #13283b, #122f38 64%, #193c3d);
+}
+@media (prefers-reduced-motion: no-preference) {
+	::view-transition-old(root) {
+		animation: atlas-exit 110ms ease-in both;
+	}
+	::view-transition-new(root) {
+		animation: atlas-enter 230ms ease-out both;
+	}
+	@keyframes atlas-exit {
+		to {
+			opacity: 0;
+		}
+	}
+	@keyframes atlas-enter {
+		from {
+			opacity: 0;
+			transform: translateY(5px);
+		}
+	}
+}
+.world-stage {
+	padding-block: clamp(16px, 3vw, 36px) clamp(30px, 5vw, 62px);
+}
+.atlas-overline {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin-bottom: 8px;
+	font: 700 0.72rem/1.5 var(--font-body);
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: #ffcf91;
+}

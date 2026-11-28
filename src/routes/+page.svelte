@@ -1,473 +1,792 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
-	import WorldMap from '#lib/components/WorldMap.svelte';
-	import { getMessages, locationKeys } from '#lib/i18n/index';
+	import { getMessages, type LocationKey } from '#lib/i18n/index';
+	import { landing } from '#lib/i18n/landing';
 	import type { PageProps } from './$types';
+
 	let { data }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
+	let copy = $derived(landing[data.locale]);
+
+	const places = [
+		'observatory',
+		'garden',
+		'workshop',
+		'library',
+		'school',
+		'tree'
+	] as const satisfies readonly LocationKey[];
+	const lights = [
+		[53, 28],
+		[62, 60],
+		[74, 38],
+		[93, 52],
+		[81, 70],
+		[46, 76],
+		[33, 84]
+	];
+
+	let featuredIndex = $state(0);
+	let bearing = $state(28);
+	let featured = $derived(places[featuredIndex]);
+
+	function spinCompass() {
+		const steps = 1 + Math.floor(Math.random() * (places.length - 1));
+		featuredIndex = (featuredIndex + steps) % places.length;
+		bearing += 360 + (steps * 360) / places.length;
+	}
+
+	function parallax(node: HTMLElement) {
+		const pointerMotion = window.matchMedia(
+			'(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+		);
+		let frame = 0;
+
+		function reset() {
+			cancelAnimationFrame(frame);
+			node.style.removeProperty('--shift-x');
+			node.style.removeProperty('--shift-y');
+		}
+
+		function follow(event: PointerEvent) {
+			if (!pointerMotion.matches) return;
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				const box = node.getBoundingClientRect();
+				node.style.setProperty(
+					'--shift-x',
+					(((event.clientX - box.left) / box.width - 0.5) * 12).toFixed(1) + 'px'
+				);
+				node.style.setProperty(
+					'--shift-y',
+					(((event.clientY - box.top) / box.height - 0.5) * 8).toFixed(1) + 'px'
+				);
+			});
+		}
+
+		node.addEventListener('pointermove', follow, { passive: true });
+		node.addEventListener('pointerleave', reset);
+		pointerMotion.addEventListener('change', reset);
+		return {
+			destroy() {
+				node.removeEventListener('pointermove', follow);
+				node.removeEventListener('pointerleave', reset);
+				pointerMotion.removeEventListener('change', reset);
+				cancelAnimationFrame(frame);
+			}
+		};
+	}
 </script>
 
 <svelte:head>
-	<title>Laimīgie bērni — {m.home}</title><meta name="description" content={m.heroDescription} />
+	<title>Laimīgie bērni — {copy.eyebrow}</title>
+	<meta name="description" content={copy.intro} />
 </svelte:head>
-<section class="hero container">
-	<div class="hero-copy">
-		<div class="eyebrow">
-			<span class="little-sun"><Icon name="spark" size={17} /></span>{m.eyebrow}
+
+<section class="nightfall" use:parallax aria-labelledby="adventure-title">
+	<div class="scene" aria-hidden="true">
+		<img
+			class="panorama"
+			src={asset('world/discovery-hero.webp')}
+			width="1672"
+			height="941"
+			alt=""
+			fetchpriority="high"
+		/>
+		<div class="shade"></div>
+		<div class="lights">
+			{#each lights as [x, y], index (x)}
+				<i style="--x: {x}%; --y: {y}%; --delay: {-index * 1.3}s"></i>
+			{/each}
 		</div>
-		<h1>{m.heroTitle}</h1>
-		<p>{m.heroDescription}</p>
-		<div class="actions">
-			<a class="btn" href={resolve(data.user ? '/family' : '/auth/signup')}>
-				{data.user ? m.family : m.signUp}<Icon name="arrow" size={19} />
+	</div>
+	<div class="container stage">
+		<div class="overture">
+			<div class="kicker"><span aria-hidden="true"></span>{copy.eyebrow}</div>
+			<h1 id="adventure-title">{copy.headline[0]} <em>{copy.headline[1]}</em></h1>
+			<p>{copy.intro}</p>
+			<div class="start-actions">
+				<a class="start" href={resolve('/atlas')}>
+					<Icon name="compass" size={21} />{copy.explore}<Icon name="arrow" size={17} />
+				</a>
+				<a class="family-link" href={resolve(data.user ? '/family' : '/auth/signup')}>
+					{data.user ? m.family : m.signUp}<Icon name="arrow" size={16} />
+				</a>
+			</div>
+		</div>
+		<aside class="wayfinder" aria-label={copy.nextStop}>
+			<button type="button" class="compass-control" onclick={spinCompass}>
+				<span class="dial" aria-hidden="true">
+					<span class="dial-face">
+						<span class="needle" style="--bearing: {bearing}deg"></span>
+					</span>
+				</span>
+				<span class="spin">{copy.spin}</span>
+			</button>
+			<div class="wayfinder-copy">
+				<small>{copy.nextStop}</small>
+				<a href={resolve(`/atlas?place=${featured}`)} aria-live="polite">
+					{m[featured]}<Icon name="arrow" size={15} />
+				</a>
+			</div>
+		</aside>
+	</div>
+</section>
+
+<section class="guide container" id="world" aria-labelledby="guide-title">
+	<div class="guide-heading">
+		<div>
+			<div class="section-tag"><Icon name="compass" size={17} />{copy.destinations}</div>
+			<h2 id="guide-title">{copy.pick}</h2>
+		</div>
+		<span class="guide-age"><Icon name="family" size={16} />{m.ages}</span>
+	</div>
+	<div class="locations">
+		{#each places as place (place)}
+			<a class="location" href={resolve(`/atlas?place=${place}`)}>
+				<div class="picture">
+					<img
+						src={asset(`world/places/${place}.webp`)}
+						alt=""
+						width="480"
+						height="300"
+						loading="lazy"
+						decoding="async"
+					/>
+					<span class="seal"><Icon name={place} size={21} stroke={1.65} /></span>
+				</div>
+				<div class="entry">
+					<h3>{m[place]}</h3>
+					<p>{copy.tasks[place]}</p>
+					<span class="open"><Icon name="arrow" size={17} /></span>
+				</div>
 			</a>
-		</div>
-		<a class="hero-secondary" href="#world">{m.exploreWorld}<Icon name="arrow" size={16} /></a>
-		<div class="hero-details">
-			<span><Icon name="family" size={16} />{m.ages}</span><span>
-				<Icon name="globe" size={16} />{m.languages}
-			</span>
-		</div>
-	</div>
-	<div class="hero-art">
-		<div class="art-label">
-			<span class="eyebrow">LAIMĪGIE BĒRNI</span><Icon name="compass" size={23} />
-		</div>
-		<WorldMap locale={data.locale} compact />
-		<div class="art-bottom">
-			<span><Icon name="leaf" size={17} />{m.gentlePace}</span><span class="chapter">01 / 06</span>
-		</div>
+		{/each}
 	</div>
 </section>
-<div class="container">
-	<div class="intro-ribbon">
-		<span class="ribbon-symbol"><Icon name="spark" size={22} /></span>
-		<p>{m.familyFirst}</p>
-		<span class="muted small">{m.heroNote}</span>
-	</div>
-</div>
-<section class="container places-section" id="world">
-	<div class="section-heading">
-		<div>
-			<div class="eyebrow">01 / {m.exploreWorld}</div>
-			<h2>{m.possibilities}</h2>
+
+<section class="family-band" aria-labelledby="family-title">
+	<div class="family-inner container">
+		<div class="family-emblem" aria-hidden="true">
+			<Icon name="family" size={40} stroke={1.2} />
 		</div>
-		<p>{m.possibilitiesText}</p>
-	</div>
-	<div class="places-grid">
-		{#each locationKeys as place, i (place)}<a
-				class="place-card"
-				href={resolve(`/learn?location=${place}`)}
-			>
-				<span class="place-num">0{i + 1}</span>
-				<div class="place-icon"><Icon name={place} size={31} stroke={1.3} /></div>
-				<h3>{m[place]}</h3>
-				<p>{m[`${place}Description`]}</p>
-				<span class="place-arrow"><Icon name="arrow" size={18} /></span>
-			</a>{/each}
-	</div>
-</section>
-<section class="container journey-section">
-	<div class="eyebrow">02 / {m.family}</div>
-	<h2>{m.pathTitle}</h2>
-	<div class="journey-grid">
-		{#each [[m.path1, m.path1Body, 'family'], [m.path2, m.path2Body, 'compass'], [m.path3, m.path3Body, 'school']] as [title, body, icon], i (icon)}<div
-				class="journey-step"
-			>
-				<div class="journey-top"><span>0{i + 1}</span><Icon name={icon} size={24} /></div>
-				<h3>{title}</h3>
-				<p>{body}</p>
-			</div>{/each}
-	</div>
-</section>
-<section class="container future-wrap">
-	<div class="future-panel">
-		<Icon name="tree" size={56} stroke={1.2} />
-		<div>
-			<h2>{m.futureTitle}</h2>
-			<p>{m.futureBody}</p>
+		<div class="family-story">
+			<div class="section-tag">{copy.families}</div>
+			<h2 id="family-title">{copy.familyTitle}</h2>
+			<p>{copy.familyBody}</p>
 		</div>
-		<a class="btn gold" href={resolve(data.user ? '/family' : '/auth/signup')}>
-			{data.user ? m.family : m.signUp}<Icon name="arrow" size={18} />
+		<a class="family-entry" href={resolve(data.user ? '/family' : '/auth/signup')}>
+			{data.user ? m.family : m.signUp}<Icon name="arrow" size={17} />
 		</a>
 	</div>
 </section>
 
 <style>
-	.hero {
-		display: grid;
-		grid-template-columns: 1fr 1.15fr;
-		gap: 54px;
-		align-items: center;
-		padding-top: 60px;
-		padding-bottom: 58px;
-	}
-	.hero-copy h1 {
-		margin: 22px 0 22px;
-		font-size: clamp(3rem, 4.7vw, 4.5rem);
-		max-width: 530px;
-	}
-	.hero-copy > p {
-		font-size: 0.91rem;
-		color: var(--muted);
-		max-width: 440px;
-		margin-bottom: 28px;
-		line-height: 1.8;
-	}
-	.little-sun {
-		color: #a78342;
-		display: flex;
-	}
-	.hero-secondary {
-		display: inline-flex;
-		gap: 9px;
-		align-items: center;
-		font-size: 0.78rem;
-		color: var(--forest-2);
-		margin-top: 17px;
-		padding: 4px 0;
-		border-bottom: 1px solid #b7c2aa;
-	}
-	.hero-details {
-		display: flex;
-		gap: 22px;
-		margin-top: 31px;
-		color: #798174;
-		font-size: 0.61rem;
-		letter-spacing: 0.08em;
-		font-weight: 650;
-	}
-	.hero-details span {
-		display: flex;
-		align-items: center;
-		gap: 7px;
-	}
-	.hero-art {
-		background: #e8ecdd;
-		border: 1px solid #d5dcc7;
-		border-radius: 18px;
-		padding: 18px;
-		transform: rotate(1deg);
-		box-shadow: 0 22px 50px #2445310b;
-	}
-	.art-label {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0 7px 14px;
-		color: #7c8a6f;
-	}
-	.art-label .eyebrow {
-		font-size: 0.58rem;
-		letter-spacing: 0.19em;
-	}
-	.art-bottom {
-		padding: 16px 7px 0;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-		font-size: 0.65rem;
-		color: #65765d;
-	}
-	.art-bottom > span:first-child {
-		display: flex;
-		gap: 8px;
-		align-items: center;
-	}
-	.chapter {
-		font-family: var(--font-display);
-		font-size: 0.8rem;
-		font-style: italic;
-		color: #8a957e;
-	}
-	.intro-ribbon {
-		display: flex;
-		align-items: center;
-		gap: 18px;
-		border-block: 1px solid var(--line);
-		padding: 23px 0;
-	}
-	.ribbon-symbol {
-		color: #ae8c50;
-		display: flex;
-	}
-	.intro-ribbon p {
-		font-family: var(--font-display);
-		font-size: 1.12rem;
-		letter-spacing: -0.02em;
-	}
-	.intro-ribbon > .muted {
-		margin-left: auto;
-		font-size: 0.7rem;
-	}
-	.places-section {
-		padding-top: 70px;
-		padding-bottom: 70px;
-		scroll-margin-top: 30px;
-	}
-	.section-heading .eyebrow {
-		margin-bottom: 14px;
-	}
-	.section-heading h2 {
-		font-size: 2.5rem;
-		max-width: 500px;
-	}
-	.section-heading > p {
-		max-width: 320px;
-		color: var(--muted);
-		font-size: 0.82rem;
-		line-height: 1.8;
-	}
-	.places-grid {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		border-top: 1px solid var(--line);
-		border-left: 1px solid var(--line);
-		margin-top: 34px;
-	}
-	.place-card {
-		padding: 27px 29px 30px;
-		border-right: 1px solid var(--line);
-		border-bottom: 1px solid var(--line);
+	.nightfall {
+		isolation: isolate;
 		position: relative;
-		background: #f4f4e9;
-		transition: background 0.2s;
+		overflow: hidden;
+		color: #fbf7e8;
+		background: #14293a;
 	}
-	.place-card:nth-child(2n) {
-		background: #edf0e3;
-	}
-	.place-card:hover {
-		background: #e4ead7;
-	}
-	.place-num {
+	.scene,
+	.panorama,
+	.shade,
+	.lights {
 		position: absolute;
-		right: 25px;
-		top: 26px;
-		font-family: var(--font-display);
-		font-size: 0.82rem;
-		font-style: italic;
-		color: #98a18b;
+		inset: 0;
 	}
-	.place-icon {
-		width: 61px;
-		height: 61px;
-		color: #55724d;
+	.scene {
+		z-index: -1;
+		overflow: hidden;
+	}
+	.panorama {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 64% 53%;
+		transform: translate(var(--shift-x, 0px), var(--shift-y, 0px)) scale(1.022);
+		transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+	}
+	.shade {
+		background:
+			linear-gradient(90deg, #0d1828f2 0%, #122438ce 26%, #14263a70 48%, transparent 72%),
+			linear-gradient(0deg, #0d1f2b94, transparent 26%);
+	}
+	.stage {
+		position: relative;
+		min-height: clamp(535px, 42vw, 685px);
 		display: flex;
 		align-items: center;
-		margin-bottom: 13px;
+		padding-block: clamp(66px, 7.5vw, 114px);
 	}
-	.place-card h3 {
-		font-family: var(--font-display);
-		font-size: 1.5rem;
-		font-weight: 400;
-		margin-bottom: 9px;
+	.overture {
+		max-width: min(560px, 56%);
 	}
-	.place-card p {
-		font-size: 0.76rem;
-		color: var(--muted);
-		max-width: 235px;
-		min-height: 43px;
-		padding-right: 10px;
-	}
-	.place-arrow {
+	.kicker,
+	.section-tag,
+	.wayfinder small,
+	.guide-age {
 		display: flex;
-		margin-top: 16px;
-		color: #778862;
+		align-items: center;
+		gap: 10px;
+		font: 700 0.68rem/1.5 var(--font-body);
+		text-transform: uppercase;
+		letter-spacing: 0.135em;
 	}
-	.journey-section {
-		padding-top: 15px;
-		padding-bottom: 64px;
+	.kicker {
+		color: #f4d398;
 	}
-	.journey-section h2 {
-		margin-top: 15px;
+	.kicker > span {
+		width: 25px;
+		height: 1px;
+		background: currentColor;
+		position: relative;
 	}
-	.journey-grid {
+	.kicker > span::after {
+		content: '';
+		position: absolute;
+		width: 6px;
+		height: 6px;
+		background: currentColor;
+		right: 0;
+		top: -2.5px;
+		transform: rotate(45deg);
+	}
+	.overture h1 {
+		font-family: var(--font-display);
+		font-size: clamp(4.4rem, 6.8vw, 7.3rem);
+		font-weight: 400;
+		letter-spacing: -0.061em;
+		line-height: 0.95;
+		text-wrap: balance;
+		margin: 23px 0 19px;
+	}
+	.overture h1 em {
+		display: block;
+		color: #ffd998;
+		font-weight: 400;
+	}
+	.overture > p {
+		color: #edf0e9;
+		font-size: clamp(0.95rem, 1.12vw, 1.08rem);
+		max-width: 420px;
+		line-height: 1.65;
+		text-wrap: pretty;
+		text-shadow: 0 1px 8px #0d1828;
+	}
+	.start-actions {
+		display: flex;
+		align-items: center;
+		gap: 16px 23px;
+		flex-wrap: wrap;
+		margin-top: 28px;
+	}
+	.start,
+	.family-entry,
+	.family-link {
+		min-height: 46px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		font-size: 0.85rem;
+		font-weight: 700;
+	}
+	.start,
+	.family-entry {
+		border-radius: 30px;
+		padding: 0 21px;
+		transition:
+			transform 0.18s,
+			background 0.18s,
+			box-shadow 0.18s;
+	}
+	.start {
+		background: #ffdb94;
+		color: #302a24;
+		box-shadow: 0 4px 22px #10213260;
+	}
+	.start:hover {
+		background: #ffe6b6;
+		box-shadow: 0 4px 26px #f6b55640;
+		transform: translateY(-2px);
+	}
+	.family-link {
+		color: #fff9e9;
+		text-shadow: 0 1px 4px #0d1828;
+	}
+	.family-link:hover {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.wayfinder {
+		display: flex;
+		align-items: center;
+		gap: 13px;
+		position: absolute;
+		right: 0;
+		bottom: 29px;
+		padding: 12px 17px 12px 13px;
+		border-radius: 14px;
+		border: 1px solid #c4cdb84f;
+		background: #112635e8;
+		color: #fff4d3;
+		max-width: 280px;
+		box-shadow: 0 6px 22px #13232b4f;
+	}
+	.wayfinder-copy {
+		min-width: 0;
+		padding-left: 12px;
+		border-left: 1px solid #d6dfca4f;
+	}
+	.compass-control {
+		display: grid;
+		justify-items: center;
+		gap: 3px;
+		min-width: 50px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+	.wayfinder small {
+		font-size: 0.57rem;
+		color: #c8d3c9;
+		letter-spacing: 0.11em;
+	}
+	.wayfinder a {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		font: 400 1.28rem/1.22 var(--font-display);
+		min-height: 40px;
+	}
+	.wayfinder a:hover {
+		color: #ffdb94;
+	}
+	.spin {
+		display: block;
+		padding: 2px 0;
+		border: none;
+		background: transparent;
+		color: #ffd998;
+		font: 600 0.68rem/1.25 var(--font-body);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.dial {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 50px;
+		height: 50px;
+		border: 1px solid #d6c69a;
+		border-radius: 50%;
+		background: #203d44;
+		box-shadow: inset 0 0 0 3px #27454a;
+	}
+	.compass-control:hover .dial {
+		background: #31515a;
+	}
+	.dial-face {
+		display: grid;
+		place-items: center;
+		width: 33px;
+		height: 33px;
+		border-radius: 50%;
+		border: 2px dotted #bdbda5;
+	}
+	.needle {
+		width: 9px;
+		height: 26px;
+		display: block;
+		background: linear-gradient(#ffcd7b 0 50%, #abcfc8 50%);
+		clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+		transform: rotate(var(--bearing));
+		transition: transform 0.78s cubic-bezier(0.2, 0.8, 0.22, 1);
+	}
+	.lights {
+		pointer-events: none;
+	}
+	.lights i {
+		position: absolute;
+		left: var(--x);
+		top: var(--y);
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: #fff1ae;
+		box-shadow: 0 0 8px 2px #ffd2629c;
+		opacity: 0.75;
+		animation: drift 6s ease-in-out var(--delay) infinite alternate;
+	}
+	@keyframes drift {
+		from {
+			opacity: 0.08;
+			transform: translate(-6px, 7px) scale(0.6);
+		}
+		55% {
+			opacity: 0.83;
+		}
+		to {
+			opacity: 0.42;
+			transform: translate(9px, -14px);
+		}
+	}
+	.guide {
+		padding-block: clamp(48px, 6.5vw, 90px);
+	}
+	.guide-heading {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 18px;
+		margin-bottom: 25px;
+	}
+	.section-tag {
+		color: #496252;
+		gap: 8px;
+	}
+	.guide h2,
+	.family-story h2 {
+		color: #203b35;
+		margin-top: 10px;
+		text-wrap: balance;
+	}
+	.guide-age {
+		font-size: 0.65rem;
+		color: #4d6355;
+		padding-bottom: 4px;
+	}
+	.locations {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 50px;
-		margin-top: 32px;
+		gap: clamp(14px, 2vw, 25px);
 	}
-	.journey-top {
-		display: flex;
-		justify-content: space-between;
-		border-bottom: 1px solid var(--line);
-		padding: 15px 0;
-		margin-bottom: 19px;
-		color: #879779;
-	}
-	.journey-top > span {
-		font-family: var(--font-display);
-		font-style: italic;
-		font-size: 1.5rem;
-		color: #b3b99e;
-	}
-	.journey-step h3 {
-		font-size: 1rem;
-		margin-bottom: 11px;
-	}
-	.journey-step p {
-		font-size: 0.8rem;
-		color: var(--muted);
-	}
-	.future-wrap {
-		padding-bottom: 68px;
-	}
-	.future-panel {
-		background: var(--forest);
+	.location {
 		border-radius: 16px;
-		padding: 38px;
-		display: flex;
+		overflow: hidden;
+		background: #fffdf7;
+		border: 1px solid #d8d9c8;
+		box-shadow: 0 3px 9px #273e3308;
+		transition:
+			transform 0.23s ease-out,
+			box-shadow 0.23s ease-out,
+			border-color 0.23s;
+		min-width: 0;
+	}
+	.picture {
+		position: relative;
+		aspect-ratio: 2.16;
+		overflow: hidden;
+		background: #27454a;
+	}
+	.picture img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.24, 1);
+		display: block;
+	}
+	.picture::after {
+		content: '';
+		position: absolute;
+		inset: 55% 0 0;
+		background: linear-gradient(0deg, #152d347d, transparent);
+	}
+	.seal {
+		position: absolute;
+		z-index: 1;
+		left: 13px;
+		bottom: 12px;
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border: 1px solid #fff5d394;
+		border-radius: 50%;
+		color: #fff1ce;
+		background: #163337db;
+	}
+	.entry {
+		padding: 17px 46px 20px 18px;
+		position: relative;
+	}
+	.entry h3 {
+		font: 500 clamp(1.23rem, 1.75vw, 1.58rem)/1.2 var(--font-display);
+		letter-spacing: -0.037em;
+	}
+	.entry p {
+		color: #56685a;
+		margin-top: 6px;
+		font-size: 0.82rem;
+		line-height: 1.5;
+	}
+	.open {
+		position: absolute;
+		top: 19px;
+		right: 16px;
+		color: #446450;
+		transition: transform 0.2s;
+	}
+	@media (hover: hover) {
+		.location:hover {
+			transform: translateY(-4px);
+			box-shadow: 0 12px 24px #253d3218;
+			border-color: #a7bba8;
+		}
+		.location:hover .picture img {
+			transform: scale(1.055);
+		}
+		.location:hover .open {
+			transform: translateX(3px);
+		}
+	}
+	.family-band {
+		background: #e7ebde;
+		border-block: 1px solid #d7ddca;
+	}
+	.family-inner {
+		padding-block: 38px;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: clamp(19px, 3vw, 43px);
 		align-items: center;
-		gap: 29px;
-		color: #d7c28d;
 	}
-	.future-panel > :global(svg) {
-		flex: none;
+	.family-emblem {
+		width: 76px;
+		height: 90px;
+		display: grid;
+		place-items: center;
+		border-radius: 40px 40px 14px 14px;
+		border: 1px solid #a6b8a0;
+		background: #dce6d5;
+		color: #395945;
 	}
-	.future-panel > div {
-		flex: 1;
+	.family-story {
+		max-width: 650px;
 	}
-	.future-panel h2 {
-		font-size: 1.9rem;
-		color: #f6eed4;
-		margin-bottom: 9px;
+	.family-story h2 {
+		font-size: clamp(1.75rem, 3vw, 2.6rem);
 	}
-	.future-panel p {
-		color: #c0cbb7;
-		font-size: 0.79rem;
-		max-width: 550px;
+	.family-story p {
+		color: #465d50;
+		margin-top: 9px;
+		line-height: 1.6;
+		font-size: 0.88rem;
 	}
-	.future-panel > .btn {
-		flex: none;
-		max-width: 230px;
+	.family-entry {
+		justify-self: start;
+		color: #fff9e9;
+		background: #284c40;
 	}
-	@media (max-width: 1100px) {
-		.hero {
-			gap: 30px;
-		}
-		.hero-copy h1 {
-			font-size: 3.6rem;
-		}
-		.future-panel {
-			flex-wrap: wrap;
-		}
-		.future-panel > .btn {
-			margin-left: 84px;
-		}
-		.intro-ribbon > .muted {
-			max-width: 240px;
-		}
+	.family-entry:hover {
+		background: #36634d;
+		transform: translateY(-2px);
 	}
-	@media (max-width: 800px) {
-		.hero {
-			grid-template-columns: 1fr;
-			padding-top: 40px;
-			gap: 30px;
+	.nightfall :is(a, button):focus-visible {
+		outline: 3px solid #ffe4a4;
+		outline-offset: 4px;
+	}
+	@media (max-width: 870px) {
+		.overture {
+			max-width: 65%;
 		}
-		.hero-copy h1 {
-			max-width: 650px;
-			font-size: 3.8rem;
-		}
-		.hero-copy > p {
-			max-width: 600px;
-		}
-		.hero-art {
-			max-width: 680px;
-		}
-		.intro-ribbon {
-			flex-wrap: wrap;
-			gap: 12px;
-		}
-		.intro-ribbon > .muted {
-			max-width: none;
-			margin-left: 35px;
-			width: 100%;
-		}
-		.places-grid {
+		.locations {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-		.journey-grid {
-			gap: 23px;
+		.family-inner {
+			grid-template-columns: auto 1fr;
 		}
-		.section-heading > p {
-			max-width: 500px;
-		}
-		.places-section {
-			padding-top: 50px;
-		}
-		.journey-step h3 {
-			font-size: 0.9rem;
+		.family-entry {
+			grid-column: 2;
 		}
 	}
-	@media (max-width: 560px) {
-		.hero-copy h1 {
-			font-size: 3.2rem;
+	@media (min-width: 641px) and (max-width: 870px) {
+		.stage {
+			padding-top: 50px;
+			padding-bottom: 125px;
 		}
-		.hero {
-			padding-bottom: 35px;
+		.wayfinder {
+			bottom: 16px;
 		}
-		.hero-art {
-			padding: 12px;
-			transform: none;
+	}
+	@media (max-width: 640px) {
+		.stage {
+			flex-direction: column;
+			align-items: stretch;
+			min-height: 0;
+			padding-top: clamp(225px, 63vw, 345px);
+			padding-bottom: 33px;
 		}
-		.art-bottom {
-			font-size: 0.59rem;
-		}
-		.places-grid {
-			grid-template-columns: 1fr 1fr;
-		}
-		.place-card {
-			padding: 20px 16px;
-		}
-		.place-card h3 {
-			font-size: 1.3rem;
-		}
-		.place-card p {
-			font-size: 0.72rem;
-		}
-		.place-num {
-			right: 15px;
-			top: 20px;
-		}
-		.place-icon {
-			height: 49px;
-		}
-		.journey-grid {
-			grid-template-columns: 1fr;
-			gap: 20px;
-		}
-		.journey-top {
-			margin-bottom: 13px;
-		}
-		.future-panel {
-			padding: 27px;
-			gap: 18px;
-		}
-		.future-panel > div {
-			flex-basis: 100%;
-		}
-		.future-panel > .btn {
-			margin-left: 0;
+		.overture {
 			max-width: none;
-			width: 100%;
 		}
-		.future-panel > :global(svg) {
-			width: 38px;
-			height: 38px;
+		.panorama {
+			height: clamp(345px, 76vw, 490px);
+			object-position: 96% 46%;
+			mask-image: linear-gradient(to bottom, black 0% 65%, transparent 100%);
 		}
-		.section-heading h2 {
-			font-size: 2.2rem;
+		.shade {
+			background: linear-gradient(
+				0deg,
+				#102436 0%,
+				#102436 39%,
+				#102436ed 48%,
+				#1024366b 62%,
+				transparent 76%
+			);
 		}
-		.future-wrap {
-			padding-bottom: 40px;
+		.lights {
+			bottom: 35%;
 		}
-		.intro-ribbon p {
-			font-size: 1rem;
+		.kicker {
+			font-size: 0.61rem;
 		}
-		.hero-details {
-			gap: 20px;
+		.overture h1 {
+			margin: 12px 0 13px;
+			line-height: 0.95;
+			font-size: clamp(3.6rem, 12vw, 4.6rem);
+		}
+		.overture > p {
+			font-size: 0.92rem;
+			max-width: 445px;
+		}
+		.start-actions {
+			margin-top: 19px;
+			gap: 5px 17px;
+		}
+		.wayfinder {
+			position: static;
+			align-self: flex-start;
+			border: none;
+			border-top: 1px solid #c4cdb858;
+			border-radius: 0;
+			background: transparent;
+			box-shadow: none;
+			margin-top: 14px;
+			padding: 11px 0 0;
+			gap: 12px;
+			max-width: 100%;
+		}
+		.wayfinder small {
+			font-size: 0.54rem;
+		}
+		.wayfinder a {
+			font-size: 1.07rem;
+			min-height: 34px;
+		}
+		.wayfinder-copy {
+			padding-left: 9px;
+		}
+		.compass-control {
+			display: flex;
+			align-items: center;
+			min-height: 44px;
+			gap: 7px;
+		}
+		.dial {
+			width: 30px;
+			height: 30px;
+		}
+		.dial-face {
+			width: 23px;
+			height: 23px;
+		}
+		.needle {
+			height: 20px;
+			width: 7px;
+		}
+		.spin {
+			font-size: 0.65rem;
+		}
+		.guide {
+			padding-block: 39px;
+		}
+		.guide-heading {
+			align-items: flex-start;
+			margin-bottom: 18px;
+		}
+		.guide-age {
+			display: none;
+		}
+		.locations {
+			gap: 11px;
+		}
+		.location {
+			border-radius: 12px;
+		}
+		.picture {
+			aspect-ratio: 1.6;
+		}
+		.seal {
+			left: 8px;
+			bottom: 7px;
+			width: 27px;
+			height: 27px;
+		}
+		.seal :global(svg) {
+			width: 16px;
+			height: 16px;
+		}
+		.entry {
+			padding: 12px;
+		}
+		.entry h3 {
+			font-size: 1.18rem;
+			overflow-wrap: anywhere;
+		}
+		.entry p {
+			font-size: 0.76rem;
+		}
+		.open {
+			display: none;
+		}
+		.family-inner {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 15px;
+		}
+		.family-emblem {
+			display: none;
+		}
+	}
+	@media (max-width: 360px) {
+		.locations {
+			grid-template-columns: 1fr;
+		}
+		.location {
+			display: grid;
+			grid-template-columns: 31% 1fr;
+		}
+		.picture {
+			height: 100%;
+			min-height: 86px;
+			aspect-ratio: auto;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.lights i {
+			animation: none;
+			opacity: 0.4;
+		}
+		.panorama,
+		.location,
+		.picture img,
+		.open,
+		.start,
+		.family-entry,
+		.needle {
+			transition: none;
+		}
+		.panorama,
+		.location:hover,
+		.location:hover .picture img,
+		.location:hover .open,
+		.start:hover,
+		.family-entry:hover {
+			transform: none;
 		}
 	}
 </style>

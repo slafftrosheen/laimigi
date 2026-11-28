@@ -104,6 +104,7 @@ describe('child route boundary', () => {
 		['/auth/logout', 'GET', false],
 		['/locale', 'POST', true],
 		['/family', 'GET', false],
+		['/atlas', 'GET', false],
 		['/family', 'POST', false],
 		['/admin/ai', 'GET', false],
 		['/api/ai/draft', 'POST', false],
@@ -130,6 +131,10 @@ describe('child route boundary', () => {
 		expect(childRouteAllowed('/api/ai/draft', 'GET', {}, '/_app/fake', mode)).toBe(false);
 		expect(childRouteAllowed(null, 'POST', {}, '/_app/fake', mode)).toBe(false);
 		expect(childRouteAllowed(null, 'GET', {}, '/_app/immutable/chunk.js', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'GET', {}, '/world/discovery-atlas.webp', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'HEAD', {}, '/world/places/tree.webp', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'GET', {}, '/world/unknown.webp', mode)).toBe(false);
+		expect(childRouteAllowed(null, 'POST', {}, '/world/places/tree.webp', mode)).toBe(false);
 	});
 	it('guards framework data requests by their resolved route', () => {
 		const event = eventFor('/family', 'GET', '/family/__data.json');

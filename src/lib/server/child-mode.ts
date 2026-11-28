@@ -57,7 +57,12 @@ export function childRouteAllowed(
 	return (
 		routeId === null &&
 		readOnly &&
-		(pathname.startsWith('/_app/') || pathname === '/favicon.svg' || pathname === '/robots.txt')
+		(pathname.startsWith('/_app/') ||
+			pathname === '/favicon.svg' ||
+			pathname === '/robots.txt' ||
+			/^\/world\/(?:discovery-(?:atlas|hero)|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
+				pathname
+			))
 	);
 }
 

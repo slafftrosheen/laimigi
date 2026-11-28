@@ -16,7 +16,7 @@ A multilingual family learning portal for the Daugavpils centre: one adult accou
 
 | Area              | Included                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Public UI         | Responsive landing page, accessible illustrated map, LV/RU/EN language switching; Latvian default.                             |
+| Public UI         | Illustrated Daugavpils discovery atlas, six playable field stations and LV/RU/EN language switching. Latvian is the default.  |
 | Adult access      | Email/password signup, login/logout, email confirmation callbacks, password recovery.                                          |
 | Families          | Create and edit heroes with nicknames, age leagues, emblems and learning languages; password-protected return from child mode. |
 | Learning          | Reading, choice and reflection steps; ordered progress, resume, revision checks, one-time XP and personal achievements.        |
@@ -26,7 +26,9 @@ A multilingual family learning portal for the Daugavpils centre: one adult accou
 | Staff AI          | Text draft generation through a chosen enabled provider; output remains a draft for human review.                              |
 | Engineering       | Versioned SQL migration, local configuration, CI, lockfile, deployment guide and documented boundaries.                        |
 
-Live classrooms, video storage, subscriptions/payments, standalone mini-games, staff invitations and editorial translation linking are **not implemented** in this release. Nothing charges a family or automatically publishes generated content.
+The public `/atlas` and the signed-in hero world share six age-adjusted expeditions. Open `/atlas?place=observatory` to start at a particular landmark. Field journal stamps stay in the current browser, with a separate collection for guests and for each hero. Published lesson progress and XP use Supabase.
+
+Live classrooms, video storage, subscriptions/payments, staff invitations and editorial translation linking are **not implemented** in this release. Nothing charges a family or automatically publishes generated content.
 
 ## Local development
 
