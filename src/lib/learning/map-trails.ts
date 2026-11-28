@@ -1,6 +1,6 @@
 import type { WorldLocation } from '#lib/types';
 
-export type MapStop = WorldLocation | 'beacon' | 'greenhouse';
+export type MapStop = WorldLocation | 'beacon' | 'greenhouse' | 'ferry';
 export type MapPoint = readonly [number, number];
 
 // Percent coordinates follow the paths, bridges and doors in the 3:2 atlas illustration.
@@ -12,12 +12,21 @@ export const moorings: Record<MapStop, MapPoint> = {
 	workshop: [76, 62.6],
 	library: [58.6, 91.5],
 	beacon: [73, 85.4],
-	greenhouse: [27.7, 85.9]
+	greenhouse: [27.7, 85.9],
+	ferry: [56.2, 24.4]
 };
 
 const fork: MapPoint = [52.8, 63.4];
 const west: MapPoint = [35.5, 60.1];
 const east: MapPoint = [65.5, 57.7];
+const schoolLane: readonly MapPoint[] = [
+	fork,
+	[60.7, 61.5],
+	east,
+	[70.4, 53],
+	[71.6, 43],
+	moorings.school
+];
 const lanes: Record<MapStop, readonly MapPoint[]> = {
 	tree: [fork, moorings.tree],
 	garden: [fork, moorings.tree, west, moorings.garden],
@@ -32,7 +41,8 @@ const lanes: Record<MapStop, readonly MapPoint[]> = {
 		moorings.greenhouse
 	],
 	observatory: [fork, moorings.tree, west, [32.8, 53], [31.7, 41], moorings.observatory],
-	school: [fork, [60.7, 61.5], east, [70.4, 53], [71.6, 43], moorings.school],
+	school: schoolLane,
+	ferry: [...schoolLane, [66.7, 27.8], [60.3, 26.8], moorings.ferry],
 	workshop: [fork, [60.7, 61.5], east, [71, 59.2], moorings.workshop],
 	library: [fork, [61.4, 64.2], [67.5, 71.8], [69.5, 81.8], [66, 87.1], moorings.library],
 	beacon: [fork, [61.4, 64.2], [67.5, 71.8], [69.5, 81.8], moorings.beacon]

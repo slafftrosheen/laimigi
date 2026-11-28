@@ -5,11 +5,13 @@
 	import { onMount, tick } from 'svelte';
 	import { formatMessage, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import { atlasText } from '#lib/i18n/atlas';
+	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import { questCopy, stationCopy } from '#lib/i18n/quests';
 	import { fieldBrief } from '#lib/i18n/field-brief';
 	import { nextStation, readAtlasAge, readPlace, setAtlasAge } from '#lib/learning/atlas';
 	import { createAtlasSound } from '#lib/learning/atlas-sound';
 	import { openFieldJournal } from '#lib/learning/field-journal';
+	import { crossingOpen, openCrossingLog } from '#lib/learning/night-crossing';
 	import { fieldMark, openFieldMastery } from '#lib/learning/field-mastery';
 	import {
 		quests,
@@ -22,6 +24,8 @@
 	import AtlasAgePicker from './AtlasAgePicker.svelte';
 	import BeaconChamber from './BeaconChamber.svelte';
 	import MoonGarden from './MoonGarden.svelte';
+	import NightCrossing from './NightCrossing.svelte';
+	import NightFerry from './NightFerry.svelte';
 	import QuestBook from './QuestBook.svelte';
 	import FieldActivity from './FieldActivity.svelte';
 	import FieldJournal from './FieldJournal.svelte';
@@ -51,12 +55,12 @@
 		tree: 'world/places/tree.webp'
 	} as const;
 
-	const chambers = { beacon: BeaconChamber, greenhouse: MoonGarden } as const;
+	const chambers = { beacon: BeaconChamber, greenhouse: MoonGarden, ferry: NightFerry } as const;
 	type Finale = keyof typeof chambers;
 	type Scene = LocationKey | Finale;
 
 	function isFinale(value: string | null): value is Finale {
-		return value === 'beacon' || value === 'greenhouse';
+		return value === 'beacon' || value === 'greenhouse' || value === 'ferry';
 	}
 
 	let t = $derived(atlasText[locale]);
@@ -70,6 +74,7 @@
 	let bandStamps = $derived(LOCATIONS.filter((site) => $mastery.includes(fieldMark(site, band))));
 	let beacon = $derived(openQuestRecord('beacon', heroId, mounted ? undefined : null));
 	let garden = $derived(openQuestRecord('moon-garden', heroId, mounted ? undefined : null));
+	let ferryLog = $derived(openCrossingLog(heroId, mounted ? undefined : null));
 	let routes = $derived({
 		beacon: questRoute('beacon', $journal),
 		'moon-garden': questRoute('moon-garden', $journal)
@@ -79,9 +84,13 @@
 		'moon-garden': routes['moon-garden'].ready && $garden
 	});
 	let placeParam = $derived(page.url.searchParams.get('place'));
+	let ferryOpen = $derived(crossingOpen(cleared));
+	let ferryText = $derived(nightCrossingText[locale]);
 	let selected = $derived(readPlace(placeParam));
 	let selectedFinale = $derived(isFinale(placeParam) ? placeParam : null);
-	let storyEntry = $derived(readQuest(page.url.searchParams.get('trail')));
+	let storyEntry = $derived(
+		placeParam === 'ferry' ? null : readQuest(page.url.searchParams.get('trail'))
+	);
 	let questId: QuestId = $derived(
 		selectedFinale === 'greenhouse'
 			? 'moon-garden'
@@ -92,24 +101,43 @@
 	let route = $derived(routes[questId]);
 	let storyCopy = $derived(questCopy(contentLocale, questId));
 	let stageCopy = $derived(questCopy(locale, questId));
-	let finaleLabel = $derived(questId === 'beacon' ? t.beacon : t.greenhouse);
 	let enterLabel = $derived(questId === 'beacon' ? t.enterBeacon : t.enterGreenhouse);
 	let station = $derived(selected || (storyEntry && route.next) || nextChallenge() || 'tree');
 	let brief = $derived(fieldBrief(contentLocale, station, level));
+	function landmark(site: Finale) {
+		if (site === 'ferry') {
+			const copy = nightCrossingText[contentLocale];
+			const sailed = ferryOpen && $ferryLog.includes(band);
+			return {
+				name: ferryText.site,
+				title: copy.title,
+				image: asset('world/night-ferry.webp'),
+				summary: sailed ? copy.done : ferryOpen ? copy.ready : copy.locked,
+				icon: 'ferry',
+				action: sailed ? ferryText.replay : ferryOpen ? ferryText.sail : ferryText.view,
+				glowing: ferryOpen && $ferryLog.length > 0,
+				arrival: ferryText.arrival,
+				returnMap: ferryText.returnMap
+			};
+		}
+		const isBeacon = site === 'beacon';
+		const id = isBeacon ? 'beacon' : 'moon-garden';
+		const copy = questCopy(contentLocale, id);
+		return {
+			name: isBeacon ? t.beacon : t.greenhouse,
+			title: copy.title,
+			image: asset(quests[id].image),
+			summary: cleared[id] ? copy.done : routes[id].ready ? copy.ready : copy.intro,
+			icon: isBeacon ? 'spark' : 'garden',
+			action: routes[id].ready ? (isBeacon ? t.enterBeacon : t.enterGreenhouse) : t.viewTrail,
+			glowing: cleared[id],
+			arrival: isBeacon ? t.beaconLit : t.blooming,
+			returnMap: isBeacon ? t.seeBeacon : t.seeGarden
+		};
+	}
 	let featured = $derived(
 		selectedFinale
-			? {
-					name: finaleLabel,
-					title: storyCopy.title,
-					image: asset(quests[questId].image),
-					summary: cleared[questId]
-						? storyCopy.done
-						: route.ready
-							? storyCopy.ready
-							: storyCopy.intro,
-					icon: selectedFinale === 'beacon' ? 'spark' : 'garden',
-					action: route.ready ? enterLabel : t.viewTrail
-				}
+			? landmark(selectedFinale)
 			: {
 					name: m[station],
 					title: brief.title,
@@ -130,6 +158,7 @@
 	let stationButton: HTMLButtonElement;
 	let journalBlock: HTMLDivElement;
 	let storyBlock: HTMLDivElement;
+	let ferryBlock: HTMLDivElement;
 	let atlasGrid: HTMLDivElement;
 	const sound = createAtlasSound();
 
@@ -159,11 +188,16 @@
 		story: QuestId | null = null,
 		playArrival = true
 	) {
-		if (place !== placeParam || (story && story !== storyEntry)) {
+		if (
+			place !== placeParam ||
+			(story && story !== storyEntry) ||
+			(place === 'ferry' && page.url.searchParams.has('trail'))
+		) {
 			const url = new URL(page.url.href);
 			url.searchParams.set('place', place);
 			if (story) url.searchParams.set('trail', story);
-			url.hash = '';
+			if (place === 'ferry') url.searchParams.delete('trail');
+			url.hash = place === 'ferry' ? 'night-crossing' : '';
 			if (playArrival && soundOn) void sound.play('arrive');
 			await goto(url, { noScroll: true, keepFocus: true });
 		}
@@ -171,7 +205,7 @@
 	}
 
 	async function selectQuest(id: QuestId) {
-		if (id === questId) return;
+		if (id === questId && storyEntry === id && !placeParam) return;
 		const url = new URL(page.url.href);
 		url.searchParams.set('trail', id);
 		url.searchParams.delete('place');
@@ -179,9 +213,24 @@
 		await goto(url, { noScroll: true, keepFocus: true });
 	}
 
+	function focusSection(section: HTMLElement) {
+		section.focus({ preventScroll: true });
+		section.scrollIntoView({ block: 'nearest' });
+	}
+
+	async function visitShore(id: QuestId) {
+		if (modal.open) modal.close();
+		await selectQuest(id);
+		focusSection(storyBlock);
+	}
+
 	async function showScene(scene: Scene) {
 		finished = false;
-		if (!isFinale(scene)) initialRound = practiceRound(scene, band);
+		if (scene === 'ferry') {
+			initialRound = $ferryLog.includes(band)
+				? (nextPracticeRound.get(`${heroId ?? ''}/ferry/${band}`) ?? 1)
+				: 0;
+		} else if (!isFinale(scene)) initialRound = practiceRound(scene, band);
 		playing = scene;
 		if (soundOn) void sound.play('launch');
 		await tick();
@@ -202,28 +251,53 @@
 		await selectPlace(site, false, id, false);
 		if (selectedFinale !== site) return;
 		if (!routes[id].ready) {
-			storyBlock.focus();
-			storyBlock.scrollIntoView({ block: 'nearest' });
+			focusSection(storyBlock);
 			return;
 		}
 		questStep = null;
 		await showScene(site);
 	}
 
-	function completeQuest() {
-		if (!route.ready) {
-			modal.close();
-			storyBlock.focus();
+	async function openFerry() {
+		await selectPlace('ferry', false, null, false);
+		if (selectedFinale !== 'ferry') return;
+		if (!ferryOpen) {
+			if (modal.open) modal.close();
+			focusSection(ferryBlock);
 			return;
 		}
-		const record = questId === 'beacon' ? beacon : garden;
+		questStep = null;
+		await showScene('ferry');
+	}
+
+	function completeLandmark(site: Finale, round = 0) {
+		if (playing !== site || !modal.open || finished) return;
+		if (site === 'ferry') {
+			if (!ferryOpen) {
+				modal.close();
+				focusSection(ferryBlock);
+				return;
+			}
+			ferryLog.arrive(band, cleared);
+			nextPracticeRound.set(`${heroId ?? ''}/ferry/${band}`, round + 1);
+			if (soundOn) void sound.play('harbour');
+			finished = true;
+			return;
+		}
+		const id = site === 'beacon' ? 'beacon' : 'moon-garden';
+		if (!routes[id].ready) {
+			modal.close();
+			focusSection(storyBlock);
+			return;
+		}
+		const record = site === 'beacon' ? beacon : garden;
 		record.finish($journal);
 		finished = true;
-		if (soundOn) void sound.play(questId === 'beacon' ? 'beacon' : 'bloom');
+		if (soundOn) void sound.play(site === 'beacon' ? 'beacon' : 'bloom');
 	}
-	function returnToMap() {
+	function returnToMap(site: Finale) {
 		modal.close();
-		atlasGrid.querySelector<HTMLButtonElement>(`[data-site="${quests[questId].finale}"]`)?.focus();
+		atlasGrid.querySelector<HTMLButtonElement>(`[data-site="${site}"]`)?.focus();
 	}
 	function practiceRound(place: LocationKey, age: AgeBand) {
 		const mark = fieldMark(place, age);
@@ -314,13 +388,15 @@
 				: 'locked'}
 		onbeacon={() => void openFinale('beacon')}
 		ongreenhouse={() => void openFinale('moon-garden')}
+		ferryState={!ferryOpen ? 'locked' : $ferryLog.length ? 'lit' : 'ready'}
+		onferry={() => void openFerry()}
 		active={selectedFinale ?? station}
 		completed={$journal}
 		onselect={(place) => void selectPlace(place)}
 	/>
 	<article class="station-card" data-place={selectedFinale ?? station} aria-label={featured.name}>
 		{#key featured.image}
-			<div class="station-art">
+			<div class="station-art" class:ferry-art={selectedFinale === 'ferry'}>
 				<img src={featured.image} alt="" />
 				<span class="station-emblem"><Icon name={featured.icon} size={27} /></span>
 			</div>
@@ -336,9 +412,11 @@
 				disabled={!mounted}
 				bind:this={stationButton}
 				onclick={() =>
-					selectedFinale
-						? openFinale(questId)
-						: openStation(station, storyEntry && station === route.next ? questId : null)}
+					selectedFinale === 'ferry'
+						? openFerry()
+						: selectedFinale
+							? openFinale(questId)
+							: openStation(station, storyEntry && station === route.next ? questId : null)}
 			>
 				{featured.action}<Icon name="arrow" size={20} />
 			</button>
@@ -357,6 +435,17 @@
 		onselect={selectQuest}
 		onstation={(place) => void openStation(place, questId)}
 		onfinale={() => void openFinale(questId)}
+	/>
+</div>
+<div class="story-block" id="night-crossing" tabindex="-1" bind:this={ferryBlock}>
+	<NightCrossing
+		{locale}
+		{contentLocale}
+		ageBand={band}
+		{cleared}
+		sailed={$ferryLog}
+		onquest={visitShore}
+		onboard={openFerry}
 	/>
 </div>
 <div class="journal-block" id="field-journal" tabindex="-1" bind:this={journalBlock}>
@@ -378,7 +467,7 @@
 		questStep = null;
 	}}
 	aria-label={isFinale(playing)
-		? finaleLabel
+		? landmark(playing).name
 		: playing
 			? fieldBrief(contentLocale, playing, level).title
 			: t.station}
@@ -387,10 +476,11 @@
 		{@const current = playing}
 		<div class="expedition-top">
 			<span tabindex="-1" bind:this={sceneHeading}>
-				<Icon
-					name={current === 'beacon' ? 'spark' : current === 'greenhouse' ? 'garden' : current}
-					size={19}
-				/>{isFinale(current) ? finaleLabel : m[current]}
+				<Icon name={isFinale(current) ? landmark(current).icon : current} size={19} />{isFinale(
+					current
+				)
+					? landmark(current).name
+					: m[current]}
 			</span>
 			<button type="button" aria-label={t.close} onclick={() => modal.close()}>
 				<Icon name="close" size={20} />
@@ -398,32 +488,45 @@
 		</div>
 		{#if isFinale(current)}
 			{@const Game = chambers[current]}
+			{@const chapter = landmark(current)}
 			<div
 				class="beacon-window"
 				class:garden-window={current === 'greenhouse'}
+				class:ferry-art={current === 'ferry'}
 				aria-hidden="true"
-				class:glowing={cleared[questId]}
+				class:glowing={chapter.glowing}
 			>
-				<img src={asset(quests[questId].image)} alt="" />
+				<img src={chapter.image} alt="" />
 			</div>
 			<div class="activity-pad" lang={contentLocale}>
 				<Game
 					locale={contentLocale}
 					ageBand={band}
-					oncomplete={completeQuest}
+					{...current === 'ferry' ? { initialRound } : {}}
+					oncomplete={(round?: number) => completeLandmark(current, round)}
 					onrestart={() => (finished = false)}
 				/>
 			</div>
 			{#if finished}
 				<div class="stamp-receipt" class:beacon-receipt={current === 'beacon'}>
 					<span role="status">
-						<Icon name={current === 'beacon' ? 'spark' : 'garden'} size={20} />{current === 'beacon'
-							? t.beaconLit
-							: t.blooming}
+						<Icon name={chapter.icon} size={20} />{chapter.arrival}
 					</span>
-					<button type="button" onclick={returnToMap}>
-						{current === 'beacon' ? t.seeBeacon : t.seeGarden}<Icon name="arrow" size={16} />
+					<button type="button" onclick={() => returnToMap(current)}>
+						{chapter.returnMap}<Icon name="arrow" size={16} />
 					</button>
+					{#if current !== 'ferry'}
+						{#if ferryOpen}
+							<button type="button" class="next-band" onclick={openFerry}>
+								<Icon name="ferry" size={17} />{ferryText.sail}
+							</button>
+						{:else}
+							{@const otherShore = current === 'beacon' ? 'moon-garden' : 'beacon'}
+							<button type="button" class="next-band" onclick={() => visitShore(otherShore)}>
+								{questCopy(locale, otherShore).title}<Icon name="arrow" size={16} />
+							</button>
+						{/if}
+					{/if}
 				</div>
 			{/if}
 		{:else}
@@ -526,6 +629,9 @@
 	}
 	.garden-window img {
 		object-position: 70% 56%;
+	}
+	.ferry-art img {
+		object-position: 63% 46%;
 	}
 	.garden-window.glowing::after {
 		background: radial-gradient(ellipse at 78% 70%, #baf8db73, transparent 55%);

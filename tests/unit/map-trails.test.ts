@@ -24,6 +24,18 @@ describe('painted atlas trails', () => {
 		expect(trailPosition(back, 1)).toEqual(moorings.garden);
 	});
 
+	it('follows the school approach to the ferry landing and can turn back from the bridge', () => {
+		const approach = planTrail(moorings.school, 'ferry');
+		expect(approach.points.every((point, i) => !i || point[0] < approach.points[i - 1][0])).toBe(
+			true
+		);
+		expect(planTrail(moorings.workshop, 'ferry').points).toContainEqual(moorings.school);
+		const mid = trailPosition(approach, 0.5);
+		const turn = planTrail(mid, 'school');
+		expect(turn.points[0]).toEqual(mid);
+		expect(turn.total).toBeCloseTo(approach.total / 2, 6);
+	});
+
 	it('turns down a branch mid-walk without jumping back to the previous door', () => {
 		const journey = planTrail(moorings.observatory, 'beacon');
 		const interruption = trailPosition(journey, 0.46);

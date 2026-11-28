@@ -7,10 +7,12 @@
 	import { getMessages, type LocationKey } from '#lib/i18n/index';
 	import { landing } from '#lib/i18n/landing';
 	import { fieldBrief } from '#lib/i18n/field-brief';
+	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import { readAtlasAge, setAtlasAge } from '#lib/learning/atlas';
 	import { AGE_BANDS } from '#lib/types';
 	import { questCopy } from '#lib/i18n/quests';
 	import { openFieldJournal } from '#lib/learning/field-journal';
+	import { crossingState, openCrossingLog } from '#lib/learning/night-crossing';
 	import { openQuestRecord, questRoute, quests } from '#lib/learning/quests';
 	import type { PageProps } from './$types';
 
@@ -33,6 +35,13 @@
 	let guestJournal = $derived(openFieldJournal(null, mounted ? undefined : null));
 	let gardenRecord = $derived(openQuestRecord('moon-garden', null, mounted ? undefined : null));
 	let beaconRecord = $derived(openQuestRecord('beacon', null, mounted ? undefined : null));
+	let ferryLog = $derived(openCrossingLog(null, mounted ? undefined : null));
+	let shores = $derived({
+		beacon: questRoute('beacon', $guestJournal).ready && $beaconRecord,
+		'moon-garden': questRoute('moon-garden', $guestJournal).ready && $gardenRecord
+	});
+	let ferry = $derived(crossingState(shores, $ferryLog, age));
+	let crossing = $derived(nightCrossingText[data.locale]);
 	onMount(() => {
 		mounted = true;
 	});
@@ -144,7 +153,7 @@
 			</div>
 		</div>
 		<aside class="wayfinder" aria-label={copy.nextStop}>
-			<button type="button" class="compass-control" onclick={spinCompass}>
+			<button type="button" class="compass-control" disabled={!mounted} onclick={spinCompass}>
 				<span class="dial" aria-hidden="true">
 					<span class="dial-face">
 						<span class="needle" style="--bearing: {bearing}deg"></span>
@@ -169,7 +178,7 @@
 			{@const story = questCopy(data.locale, id)}
 			{@const route = questRoute(id, $guestJournal)}
 			{@const progress = `${route.collected.length} / ${quests[id].stations.length}`}
-			{@const finished = route.ready && (id === 'beacon' ? $beaconRecord : $gardenRecord)}
+			{@const finished = shores[id]}
 			{@const action = finished
 				? story.replay
 				: route.ready
@@ -213,6 +222,39 @@
 				</div>
 			</a>
 		{/each}
+		<a
+			class="ferry-strip"
+			data-crossing-link={ferry}
+			href={atlasHref('place=ferry', 'night-crossing')}
+			aria-labelledby="home-ferry-title home-ferry-action"
+			aria-describedby="home-ferry-premise"
+		>
+			<img
+				src={asset('world/night-ferry.webp')}
+				width="1080"
+				height="720"
+				alt=""
+				loading="lazy"
+				decoding="async"
+			/>
+			<div>
+				<h3 id="home-ferry-title">{crossing.title}</h3>
+				<p id="home-ferry-premise">
+					{ferry === 'locked'
+						? crossing.locked
+						: ferry === 'ready'
+							? crossing.intro
+							: crossing.arrival}
+				</p>
+			</div>
+			<span id="home-ferry-action">
+				{ferry === 'locked'
+					? crossing.view
+					: ferry === 'ready'
+						? crossing.sail
+						: crossing.replay}<Icon name="arrow" size={17} />
+			</span>
+		</a>
 	</div>
 </section>
 
@@ -529,6 +571,70 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: clamp(12px, 1.8vw, 22px);
+	}
+	.ferry-strip {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: minmax(75px, 14%) minmax(0, 1fr) auto;
+		align-items: center;
+		gap: clamp(12px, 2vw, 26px);
+		overflow: hidden;
+		border: 1px solid #b3b49c;
+		border-radius: 13px;
+		background: #f0ecd8;
+		color: #213f3b;
+		text-decoration: none;
+		padding-right: clamp(14px, 2vw, 26px);
+	}
+	.ferry-strip img {
+		width: 100%;
+		height: 100%;
+		min-height: 82px;
+		object-fit: cover;
+		object-position: 72% 55%;
+	}
+	.ferry-strip h3 {
+		font: 600 clamp(1.24rem, 1.8vw, 1.8rem)/1.1 var(--font-display);
+		margin: 0;
+	}
+	.ferry-strip p {
+		margin: 4px 0 0;
+		font-size: 0.86rem;
+		line-height: 1.4;
+		color: #43574b;
+	}
+	.ferry-strip div {
+		padding-block: 13px;
+	}
+	.ferry-strip span {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		font-weight: 700;
+		font-size: 0.82rem;
+	}
+	.ferry-strip:focus-visible {
+		outline: 3px solid #977126;
+		outline-offset: 4px;
+	}
+	.ferry-strip:hover {
+		border-color: #66867b;
+		background: #e7eddd;
+	}
+	@media (max-width: 650px) {
+		.ferry-strip {
+			grid-template-columns: minmax(62px, 24%) 1fr;
+			gap: 0 12px;
+		}
+		.ferry-strip img {
+			grid-row: span 2;
+		}
+		.ferry-strip div {
+			padding-block: 13px 5px;
+		}
+		.ferry-strip span {
+			padding-bottom: 12px;
+		}
 	}
 	.story-cover {
 		--cover-night: #182a37;

@@ -1,11 +1,12 @@
-type Cue = 'arrive' | 'launch' | 'stamp' | 'beacon' | 'bloom';
+type Cue = 'arrive' | 'launch' | 'stamp' | 'beacon' | 'bloom' | 'harbour';
 
 const notes: Record<Cue, readonly number[]> = {
 	arrive: [440, 659.25],
 	launch: [392, 493.88, 587.33],
 	stamp: [523.25, 659.25, 783.99, 1046.5],
 	beacon: [329.63, 392, 493.88, 659.25, 783.99],
-	bloom: [349.23, 440, 523.25, 698.46, 880]
+	bloom: [349.23, 440, 523.25, 698.46, 880],
+	harbour: [293.66, 440, 587.33, 739.99, 587.33]
 };
 
 export function createAtlasSound() {

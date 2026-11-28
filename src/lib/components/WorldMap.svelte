@@ -3,6 +3,7 @@
 	import { asset } from '$app/paths';
 	import { atlasText } from '#lib/i18n/atlas';
 	import { bookLabels } from '#lib/i18n/quests';
+	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import Icon from '#lib/components/Icon.svelte';
 	import { locationKeys, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import {
@@ -23,7 +24,9 @@
 		beaconState = 'locked',
 		onbeacon,
 		greenhouseState = 'locked',
-		ongreenhouse
+		ongreenhouse,
+		ferryState = 'locked',
+		onferry
 	}: {
 		locale?: Locale;
 		active?: string;
@@ -35,6 +38,8 @@
 		onbeacon?: () => void;
 		greenhouseState?: 'locked' | 'ready' | 'lit';
 		ongreenhouse?: () => void;
+		ferryState?: 'locked' | 'ready' | 'lit';
+		onferry?: () => void;
 	} = $props();
 
 	const sites: Record<MapStop, [number, number]> = {
@@ -45,7 +50,8 @@
 		workshop: [84, 55],
 		library: [50, 87],
 		beacon: [82.8, 84.2],
-		greenhouse: [20, 82]
+		greenhouse: [20, 82],
+		ferry: [49, 18]
 	};
 	const fireflies = [
 		[14, 38],
@@ -104,6 +110,12 @@
 	});
 	let m = $derived(getMessages(locale));
 	let copy = $derived(controls[locale]);
+	let ferryLabel = $derived({
+		name: nightCrossingText[locale].site,
+		locked: nightCrossingText[locale].view,
+		ready: nightCrossingText[locale].sail,
+		lit: nightCrossingText[locale].replay
+	});
 	let finales = $derived(
 		(
 			[
@@ -113,7 +125,8 @@
 					copy: greenhouseLabel,
 					state: greenhouseState,
 					visit: ongreenhouse
-				}
+				},
+				{ stop: 'ferry', copy: ferryLabel, state: ferryState, visit: onferry }
 			] as const
 		).filter((landmark) => landmark.visit)
 	);
@@ -123,6 +136,8 @@
 	let viewport = $state<HTMLDivElement>();
 	let activeSite = $derived(locationKeys.find((key) => key === active));
 	let destination: MapStop = $derived(activeFinale?.stop ?? activeSite ?? 'tree');
+	let destinationFinale = $derived(finales.find((landmark) => landmark.stop === destination));
+	let destinationStation = $derived(locationKeys.find((key) => key === destination));
 	let hydrated = $state(false);
 	onMount(() => {
 		hydrated = true;
@@ -389,15 +404,18 @@
 						class="quest-pin"
 						class:beacon={stop === 'beacon'}
 						class:greenhouse={stop === 'greenhouse'}
+						class:ferry={stop === 'ferry'}
 						class:ready={state === 'ready'}
 						class:lit={state === 'lit'}
 						data-site={stop}
 						disabled={!hydrated}
 						data-beacon={stop === 'beacon' ? state : undefined}
 						data-greenhouse={stop === 'greenhouse' ? state : undefined}
+						data-ferry={stop === 'ferry' ? state : undefined}
 						style:left={`${sites[stop][0]}%`}
 						style:top={`${sites[stop][1]}%`}
 						aria-label={`${label.name} · ${label[state]}`}
+						aria-current={destination === stop ? 'location' : undefined}
 						title={label[state]}
 						aria-haspopup={state === 'locked' ? undefined : 'dialog'}
 						onclick={() => {
@@ -427,7 +445,7 @@
 									stroke-width="1.1"
 								/>
 							</svg>
-						{:else}
+						{:else if stop === 'greenhouse'}
 							<span class="moon-glow" aria-hidden="true"></span>
 							<svg class="seed-house" viewBox="0 0 64 53" aria-hidden="true">
 								<ellipse cx="32" cy="48" rx="29" ry="4" fill="#192f32" opacity=".65" />
@@ -483,6 +501,52 @@
 								</g>
 							</svg>
 							<span class="moon-pollen" aria-hidden="true"></span>
+						{:else}
+							<svg class="river-ferry" viewBox="0 0 76 48" aria-hidden="true">
+								<g class="wake" fill="none" stroke-linecap="round">
+									<path d="M4 40q11 4 23 3m8 1q13 1 25-3" stroke="#a5dad4" stroke-width="1.9" />
+									<path d="M13 44q9 2 15 1m9 2 10-1" stroke="#f5da98" stroke-width="1.3" />
+								</g>
+								<g class="ferry-hull" stroke-linecap="round" stroke-linejoin="round">
+									<path
+										d="m9 31 14-5 43 1-10 9-34 1z"
+										fill="#b99563"
+										stroke="#34403b"
+										stroke-width="1.8"
+									/>
+									<path
+										d="m20 31 2-12 12-4 20 2 1 13-22 4z"
+										class="cabin"
+										stroke="#433c30"
+										stroke-width="2"
+									/>
+									<path d="m26 19 1 12m8-14 1 14m10-13 1 12" stroke="#67543a" stroke-width="2.4" />
+									<path
+										d="m17 19 7-8 20-3 13 8-23 3z"
+										fill="#b6674b"
+										stroke="#554131"
+										stroke-width="1.6"
+									/>
+									<path d="m24 12 20-3 9 6-23-1z" fill="#df9660" />
+									<path d="m57 26 1-19" stroke="#eee1aa" stroke-width="2" />
+									<path d="m58 7 11 2-11 4z" fill="#ab5141" stroke="#654334" />
+									<circle
+										class="bow-lamp"
+										cx="60"
+										cy="23"
+										r="3.2"
+										stroke="#63553f"
+										stroke-width="1"
+									/>
+									<path
+										d="M7 30q17 7 37 2l26-9q-5 11-19 16-18 4-35-1z"
+										fill="#35595c"
+										stroke="#263d40"
+										stroke-width="2.1"
+									/>
+									<path d="M8 31q18 8 38 2l23-9" fill="none" stroke="#f0c58b" stroke-width="2.5" />
+								</g>
+							</svg>
 						{/if}
 						<span class="quest-status" class:beacon-status={stop === 'beacon'} aria-hidden="true">
 							<Icon
@@ -501,15 +565,12 @@
 		<figcaption class="map-bar">
 			<span class="readout" role="status">
 				<Icon name="compass" size={20} /><span>
-					{destination === 'beacon'
-						? beaconLabels[locale].name
-						: destination === 'greenhouse'
-							? greenhouseLabel.name
-							: activeSite
-								? m[destination]
-								: zoomIndex
-									? copy.pan
-									: m.choosePlace}
+					{destinationFinale?.copy.name ??
+						(activeSite && destinationStation
+							? m[destinationStation]
+							: zoomIndex
+								? copy.pan
+								: m.choosePlace)}
 				</span>
 			</span>
 			<div class="magnification">
@@ -813,6 +874,36 @@
 	.quest-pin:focus-visible {
 		outline: 3px solid white;
 		outline-offset: 1px;
+		z-index: 4;
+	}
+	.river-ferry {
+		width: clamp(42px, 6.8cqw, 66px);
+		overflow: visible;
+		position: absolute;
+		filter: drop-shadow(0 1px 1px #21373b) drop-shadow(0 0 1px #f8e4ab);
+	}
+	.ferry .cabin {
+		fill: #8bb4ad;
+	}
+	.ferry .bow-lamp {
+		fill: #adbdb0;
+	}
+	.ferry.ready .bow-lamp,
+	.ferry.lit .bow-lamp {
+		fill: #fff1a4;
+		filter: drop-shadow(0 0 3px #ffcb5e);
+	}
+	.ferry.lit .cabin {
+		fill: #ffe5a0;
+	}
+	.ferry .wake {
+		opacity: 0.26;
+	}
+	.ferry.lit .wake {
+		opacity: 0.95;
+	}
+	.ferry.lit .pin-name {
+		border-color: #afd7cf;
 	}
 	.beacon-tower {
 		position: relative;
@@ -907,11 +998,36 @@
 		opacity: 0.9;
 	}
 	@media (prefers-reduced-motion: no-preference) {
+		.ferry.lit .ferry-hull {
+			transform-origin: 50% 75%;
+			animation: ferry-rock 4s ease-in-out infinite alternate;
+		}
+		.ferry.lit .wake {
+			animation: ferry-wake 4s ease-out infinite;
+		}
 		.greenhouse.ready .moon-glow {
 			animation: beckon 2.6s ease-in-out infinite alternate;
 		}
 		.greenhouse.lit .moon-pollen {
 			animation: pollen-drift 3.2s ease-in-out infinite;
+		}
+	}
+	@keyframes ferry-rock {
+		from {
+			transform: rotate(-1.5deg);
+		}
+		to {
+			transform: translateY(-1px) rotate(1deg);
+		}
+	}
+	@keyframes ferry-wake {
+		from {
+			transform: translate(0, -1px);
+			opacity: 0.9;
+		}
+		to {
+			transform: translate(-4px, 1px);
+			opacity: 0.25;
 		}
 	}
 	@keyframes pollen-drift {
@@ -999,6 +1115,10 @@
 			display: block;
 			top: auto;
 			bottom: calc(100% - 3px);
+		}
+		.ferry:focus-visible .pin-name {
+			top: calc(100% - 3px);
+			bottom: auto;
 		}
 	}
 	.map-bar {

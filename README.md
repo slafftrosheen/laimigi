@@ -31,6 +31,8 @@ The public `/atlas` and the signed-in hero world share six expeditions and two s
 - [Light the river beacon](https://laimigi.vercel.app/atlas?trail=beacon#river-beacon) connects the observatory, workshop and meeting tree to a mirror puzzle inside the lighthouse.
 - [Wake the moon garden](https://laimigi.vercel.app/atlas?trail=moon-garden#moon-garden) takes explorers through the botanical garden, library and House of Knowledge. In the greenhouse, children plan a seed cart’s route through the planting beds.
 
+Restoring both landmarks opens [the night crossing](https://laimigi.vercel.app/atlas?place=ferry#night-crossing). The ferry carries moonflowers from the greenhouse to the lighthouse. Ages 4–6 navigate by pictures, ages 7–9 plan island deliveries within an oil allowance, and ages 10–12 also time their passage through signal-controlled channels. Each age band earns its own entry in the ferry log.
+
 One station stamp at any age counts toward its story. The field journal also records which age-band challenge the explorer completed at each station. Earlier stamps still unlock both stories, and earn an age mark when the explorer plays that band. Stamps, marks and completed finales stay in the current browser, with a separate collection for guests and for each hero. Published lesson progress and XP use Supabase.
 
 Live classrooms, video storage, subscriptions/payments, staff invitations and editorial translation linking are **not implemented** in this release. Nothing charges a family or automatically publishes generated content.
