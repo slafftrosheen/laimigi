@@ -43,11 +43,22 @@ test('a visitor can enter the atlas or follow a field guide entry straight to it
 	await expectPageToFit(page);
 
 	await page.goto('/');
+	await page.getByLabel('Explorer age').selectOption('4-6');
+	await expect(page.getByRole('link', { name: 'Open the atlas', exact: true })).toHaveAttribute(
+		'href',
+		/[?&]age=4-6(?:&|$)/
+	);
+	await expect(page.locator('a[href*="trail=moon-garden"]').first()).toHaveAttribute(
+		'href',
+		/[?&]age=4-6(?:&|#|$)/
+	);
 	await page
 		.locator('#world')
 		.getByRole('link', { name: /Observatory/ })
 		.click();
-	await expect(page).toHaveURL(/\/atlas\?place=observatory$/);
+	await expect(page.getByLabel('Explorer age')).toHaveValue('4-6');
+	expect(new URL(page.url()).searchParams.get('place')).toBe('observatory');
+	expect(new URL(page.url()).searchParams.get('age')).toBe('4-6');
 	const station = page.locator('[data-place="observatory"]').filter({
 		has: page.getByRole('button', { name: 'Start expedition', exact: true })
 	});
@@ -56,9 +67,16 @@ test('a visitor can enter the atlas or follow a field guide entry straight to it
 	await open.focus();
 	await open.press('Enter');
 	const expedition = page.getByRole('dialog');
-	await expect(expedition.getByRole('button', { name: 'Star 1', exact: true })).toBeVisible();
+	for (let star = 1; star <= 4; star++) {
+		await expedition.getByRole('button', { name: `Star ${star}`, exact: true }).click();
+	}
+	await expedition.getByRole('button', { name: /Try ages 7.9/ }).click();
+	await expect(expedition.locator('[data-coordinate="B4"]')).toBeVisible();
+	await expect(expedition.getByText('Discovery made!', { exact: true })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(expedition).not.toBeVisible();
+	await expect(page.getByLabel('Explorer age')).toHaveValue('7-9');
+	expect(new URL(page.url()).searchParams.get('age')).toBeNull();
 	await expect(open).toBeFocused();
 });
 
@@ -93,19 +111,44 @@ test.describe('touch atlas', () => {
 
 		await age.selectOption('10-12');
 		await start.tap();
-		await expect(stars).toHaveCount(6);
+		await expect(dialog.locator('[data-coordinate="A4"]')).toBeVisible();
+		const challenge = dialog.locator('[data-round]');
+		const firstSighting = dialog.locator('[data-star-survey]').getByRole('status').first();
+		await expect(challenge).toHaveAttribute('data-round', '0');
+		await expect(firstSighting).toContainText('A4');
 		await expectPageToFit(page);
 		// A correctly sized dialog can still conceal its own overflowing scroll content.
 		expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-		for (let index = 1; index <= 6; index++) {
-			await dialog.getByRole('button', { name: `Star ${index}`, exact: true }).tap();
+		for (const coordinate of ['A4', 'D2', 'B1', 'E3', 'C5']) {
+			await dialog.locator(`[data-coordinate="${coordinate}"]`).tap();
 		}
 		await expect(dialog.getByText('Discovery made!', { exact: true })).toBeVisible();
 		await dialog.getByRole('button', { name: 'Close expedition', exact: true }).tap();
 		await expect(stamp).toContainText('Stamp collected');
+		await expect(stamp.locator('[data-band="10-12"]')).toHaveAttribute('data-earned', 'true');
+		await expect(stamp.locator('[data-band="4-6"]')).toHaveAttribute('data-earned', 'false');
 		await page.reload();
 		await expect(stamp).toContainText('Stamp collected');
-		await expect(journal.getByRole('status')).toHaveText(/1\s*\/\s*6/);
+		await expect(stamp.locator('[data-band="10-12"]')).toHaveAttribute('data-earned', 'true');
+		await page
+			.locator('[data-place="observatory"]')
+			.getByRole('button', { name: 'Play again' })
+			.tap();
+		await expect(challenge).toHaveAttribute('data-round', '1');
+		await expect(firstSighting).toContainText('D5');
+		await dialog.getByRole('button', { name: 'Close expedition', exact: true }).tap();
+		await age.selectOption('4-6');
+		await expect(stamp.locator('[data-band="4-6"]')).toHaveAttribute('data-current', 'true');
+		await page.locator('[data-place="observatory"]').getByRole('button').tap();
+		for (let index = 1; index <= 4; index++) {
+			await dialog.getByRole('button', { name: `Star ${index}`, exact: true }).tap();
+		}
+		await dialog.getByRole('button', { name: 'Close expedition', exact: true }).tap();
+		await expect(stamp.locator('[data-band="4-6"]')).toHaveAttribute('data-earned', 'true');
+		await expect(stamp.locator('[data-band="7-9"]')).toHaveAttribute('data-earned', 'false');
+		await expect(journal.getByRole('status').filter({ hasText: 'Stamps collected' })).toHaveText(
+			/1\s*\/\s*6/
+		);
 		await expectPageToFit(page);
 	});
 });

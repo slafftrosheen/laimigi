@@ -1,14 +1,27 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { getMessages, locationKeys, type Locale, type LocationKey } from '#lib/i18n/index';
+	import {
+		formatMessage,
+		getMessages,
+		locationKeys,
+		type Locale,
+		type LocationKey
+	} from '#lib/i18n/index';
+	import { fieldMasteryCopy } from '#lib/i18n/field-mastery';
+	import { fieldMark, type FieldMark } from '#lib/learning/field-mastery';
+	import { AGE_BANDS, type AgeBand } from '#lib/types';
 
 	let {
 		locale,
 		completed,
+		ageBand,
+		mastery,
 		onselect
 	}: {
 		locale: Locale;
 		completed: readonly LocationKey[];
+		ageBand?: AgeBand;
+		mastery?: readonly FieldMark[];
 		onselect?: (location: LocationKey) => void;
 	} = $props();
 
@@ -52,6 +65,20 @@
 	let m = $derived(getMessages(locale));
 	let t = $derived(copy[locale]);
 	let count = $derived(locationKeys.filter((place) => completed.includes(place)).length);
+	let bandCopy = $derived(fieldMasteryCopy[locale]);
+	let earnedMarks = $derived(new Set(mastery));
+	let bandCount = $derived.by(() => {
+		const band = ageBand;
+		return band
+			? locationKeys.filter((place) => earnedMarks.has(fieldMark(place, band))).length
+			: 0;
+	});
+	let hasUnrecorded = $derived(
+		completed.some((place) => AGE_BANDS.every((band) => !earnedMarks.has(fieldMark(place, band))))
+	);
+	function printBand(band: AgeBand) {
+		return band.replace('-', '–');
+	}
 </script>
 
 <section class="journal" aria-labelledby={headingId}>
@@ -66,9 +93,22 @@
 			{count}<span class="denominator">/ {locationKeys.length}</span>
 		</span>
 	</header>
+	{#if ageBand && mastery}
+		<div class="band-summary">
+			<span data-band-progress={ageBand}>
+				{formatMessage(bandCopy.progress, {
+					band: printBand(ageBand),
+					count: bandCount,
+					total: locationKeys.length
+				})}
+			</span>
+			{#if hasUnrecorded}<span class="legacy">{bandCopy.legacy}</span>{/if}
+		</div>
+	{/if}
 	<ul class="stamps">
 		{#each locationKeys as place (place)}
 			{@const earned = completed.includes(place)}
+			{@const bands = AGE_BANDS.filter((band) => earnedMarks.has(fieldMark(place, band)))}
 			<li style:--ink={seals[place].ink} style:--tilt={seals[place].tilt} class:earned>
 				{#snippet stamp()}
 					<span class="seal" aria-hidden="true">
@@ -79,6 +119,29 @@
 					</span>
 					<span class="place-name">{m[place]}</span>
 					<span class="sr">{earned ? t.earned : t.empty}</span>
+					{#if mastery}
+						<span class="bands" aria-hidden="true">
+							{#each AGE_BANDS as band (band)}
+								<span
+									class="band"
+									data-band={band}
+									data-earned={bands.includes(band)}
+									data-current={band === ageBand}
+								>
+									{#if bands.includes(band)}<Icon
+											name="check"
+											size={9}
+											stroke={3}
+										/>{/if}{printBand(band)}
+								</span>
+							{/each}
+						</span>
+						<span class="sr">
+							{bands.length
+								? formatMessage(bandCopy.recorded, { bands: bands.map(printBand).join(', ') })
+								: bandCopy.none}
+						</span>
+					{/if}
 				{/snippet}
 				{#if onselect}
 					<button type="button" class="stamp" onclick={() => onselect?.(place)}>
@@ -148,6 +211,22 @@
 	}
 	.denominator {
 		font-weight: 500;
+	}
+	.band-summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 3px 15px;
+		margin-top: 12px;
+		color: #365947;
+		font-size: 0.85rem;
+		line-height: 1.45;
+		font-weight: 700;
+	}
+	.legacy {
+		color: #536254;
+		font-size: 0.8rem;
+		font-weight: 450;
 	}
 	.stamps {
 		display: grid;
@@ -226,6 +305,34 @@
 		line-height: 1.3;
 		overflow-wrap: anywhere;
 	}
+	.bands {
+		display: inline-flex;
+		justify-content: center;
+		align-items: center;
+		gap: 3px;
+		margin-top: auto;
+	}
+	.band {
+		display: inline-flex;
+		align-items: center;
+		gap: 1px;
+		white-space: nowrap;
+		padding: 2px 3px;
+		border-radius: 4px;
+		border: 1px solid #adae91;
+		color: #4f594d;
+		font: 600 0.66rem/1.2 var(--font-body, sans-serif);
+		font-variant-numeric: tabular-nums;
+	}
+	.band[data-earned='true'] {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: #fffdf0;
+	}
+	.band[data-current='true'] {
+		outline: 1.5px solid var(--ink);
+		outline-offset: 1px;
+	}
 	.sr {
 		position: absolute;
 		width: 1px;
@@ -259,10 +366,15 @@
 			}
 		}
 	}
-	@media (max-width: 680px) {
+	@media (max-width: 850px) {
 		.stamps {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 			gap: 18px 8px;
+		}
+	}
+	@media (max-width: 470px) {
+		.stamps {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 	@media (max-width: 380px) {

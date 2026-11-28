@@ -1,15 +1,17 @@
 <script lang="ts">
 	import type { PuzzleProps } from '#lib/learning/field-puzzles';
-	let { labels, level, round, solved, finish }: PuzzleProps = $props();
+	import NumberPress from './NumberPress.svelte';
+	let { labels, locale, level, round, solved, finish }: PuzzleProps = $props();
 	let count = $state(0);
 	let mistake = $state(false);
 	const motifs = [
 		[0, 1],
+		[0, 0, 1],
 		[0, 1, 2],
 		[0, 1, 1]
 	] as const;
-	let motif = $derived(motifs[level].map((shape) => (shape + round) % 3));
-	let needed = $derived(level === 0 ? 2 : 3);
+	let motif = $derived(motifs[round % motifs.length].map((shape) => (shape + round) % 3));
+	let needed = $derived(motif.length);
 	const glyphs = ['●', '▲', '◆'];
 	function stamp(shape: number) {
 		if (solved) return;
@@ -20,39 +22,43 @@
 	}
 </script>
 
-<div class="press">
-	<div class="strip">
-		{#each [...motif, ...motif] as shape, i (i)}
-			<span data-shape={shape} aria-label={labels.shapes[shape]} role="img">{glyphs[shape]}</span>
-		{/each}
-		{#each Array(needed) as _, i (i)}
-			{@const shape = motif[i % motif.length]}
-			<span
-				class="slot"
-				class:next={i === count}
-				data-shape={i < count ? shape : null}
-				aria-label={i < count ? labels.shapes[shape] : '?'}
-				role="img"
-			>
-				{i < count ? glyphs[shape] : '·'}
-			</span>
-		{/each}
+{#if level > 0}
+	<NumberPress {locale} {level} {round} {solved} {finish} />
+{:else}
+	<div class="press">
+		<div class="strip">
+			{#each [...motif, ...motif] as shape, i (i)}
+				<span data-shape={shape} aria-label={labels.shapes[shape]} role="img">{glyphs[shape]}</span>
+			{/each}
+			{#each Array(needed) as _, i (i)}
+				{@const shape = motif[i % motif.length]}
+				<span
+					class="slot"
+					class:next={i === count}
+					data-shape={i < count ? shape : null}
+					aria-label={i < count ? labels.shapes[shape] : '?'}
+					role="img"
+				>
+					{i < count ? glyphs[shape] : '·'}
+				</span>
+			{/each}
+		</div>
+		<div class="stamp-tray">
+			{#each glyphs as glyph, shape (shape)}
+				<button
+					type="button"
+					data-stamp={shape}
+					disabled={solved}
+					onclick={() => stamp(shape)}
+					aria-label={labels.stamp + ' · ' + labels.shapes[shape]}
+				>
+					<span aria-hidden="true">{glyph}</span><small>{labels.shapes[shape]}</small>
+				</button>
+			{/each}
+		</div>
 	</div>
-	<div class="stamp-tray">
-		{#each glyphs as glyph, shape (shape)}
-			<button
-				type="button"
-				data-stamp={shape}
-				disabled={solved}
-				onclick={() => stamp(shape)}
-				aria-label={labels.stamp + ' · ' + labels.shapes[shape]}
-			>
-				<span aria-hidden="true">{glyph}</span><small>{labels.shapes[shape]}</small>
-			</button>
-		{/each}
-	</div>
-</div>
-<p class="field-feedback" role="status">{mistake ? labels.retry : ''}</p>
+	<p class="field-feedback" role="status">{mistake ? labels.retry : ''}</p>
+{/if}
 
 <style>
 	.press {

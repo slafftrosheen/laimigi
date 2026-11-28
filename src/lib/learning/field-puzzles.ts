@@ -1,6 +1,8 @@
 import type { fieldLabels } from '#lib/i18n/field-activities';
+import type { Locale } from '#lib/types';
 
 export type PuzzleProps = {
+	locale: Locale;
 	labels: (typeof fieldLabels)['lv'];
 	level: number;
 	round: number;

@@ -1,9 +1,14 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import AtlasAgePicker from '#lib/components/AtlasAgePicker.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { getMessages, type LocationKey } from '#lib/i18n/index';
 	import { landing } from '#lib/i18n/landing';
+	import { fieldBrief } from '#lib/i18n/field-brief';
+	import { readAtlasAge, setAtlasAge } from '#lib/learning/atlas';
+	import { AGE_BANDS } from '#lib/types';
 	import { questCopy } from '#lib/i18n/quests';
 	import { openFieldJournal } from '#lib/learning/field-journal';
 	import { openQuestRecord, questRoute, quests } from '#lib/learning/quests';
@@ -12,6 +17,16 @@
 	let { data }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
 	let copy = $derived(landing[data.locale]);
+	let age = $derived(readAtlasAge(page.url.searchParams.get('age')));
+	let level = $derived(AGE_BANDS.indexOf(age));
+
+	function atlasHref(search = '', hash = '') {
+		const url = new URL(resolve('/atlas'), page.url);
+		url.search = search;
+		url.hash = hash;
+		const link = setAtlasAge(url, age);
+		return link.pathname + link.search + link.hash;
+	}
 
 	const storyOrder = ['moon-garden', 'beacon'] as const;
 	let mounted = $state(false);
@@ -120,7 +135,7 @@
 			<h1 id="adventure-title">{copy.headline[0]} <em>{copy.headline[1]}</em></h1>
 			<p>{copy.intro}</p>
 			<div class="start-actions">
-				<a class="start" href={resolve('/atlas')}>
+				<a class="start" href={atlasHref()}>
 					<Icon name="compass" size={21} />{copy.explore}<Icon name="arrow" size={17} />
 				</a>
 				<a class="family-link" href={resolve(data.user ? '/family' : '/auth/signup')}>
@@ -139,7 +154,7 @@
 			</button>
 			<div class="wayfinder-copy">
 				<small>{copy.nextStop}</small>
-				<a href={resolve(`/atlas?place=${featured}`)} aria-live="polite">
+				<a href={atlasHref('place=' + featured)} aria-live="polite">
 					{m[featured]}<Icon name="arrow" size={15} />
 				</a>
 			</div>
@@ -165,7 +180,7 @@
 			<a
 				class="story-cover"
 				class:garden={id === 'moon-garden'}
-				href={resolve(`/atlas?trail=${id}#${quests[id].anchor}`)}
+				href={atlasHref('trail=' + id, quests[id].anchor)}
 				aria-labelledby={id + '-cover-title ' + id + '-cover-action'}
 				aria-describedby={route.collected.length
 					? `${id}-cover-premise ${id}-cover-progress`
@@ -207,11 +222,11 @@
 			<div class="section-tag"><Icon name="compass" size={17} />{copy.destinations}</div>
 			<h2 id="guide-title">{copy.pick}</h2>
 		</div>
-		<span class="guide-age"><Icon name="family" size={16} />{m.ages}</span>
+		<AtlasAgePicker locale={data.locale} light />
 	</div>
 	<div class="locations">
 		{#each places as place (place)}
-			<a class="location" href={resolve(`/atlas?place=${place}`)}>
+			<a class="location" href={atlasHref('place=' + place)}>
 				<div class="picture">
 					<img
 						src={asset(`world/places/${place}.webp`)}
@@ -225,7 +240,9 @@
 				</div>
 				<div class="entry">
 					<h3>{m[place]}</h3>
-					<p>{copy.tasks[place]}</p>
+					<p>
+						{level === 0 ? copy.tasks[place] : fieldBrief(data.locale, place, level).instruction}
+					</p>
 					<span class="open"><Icon name="arrow" size={17} /></span>
 				</div>
 			</a>
@@ -293,8 +310,7 @@
 	}
 	.kicker,
 	.section-tag,
-	.wayfinder small,
-	.guide-age {
+	.wayfinder small {
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -654,11 +670,6 @@
 		margin-top: 10px;
 		text-wrap: balance;
 	}
-	.guide-age {
-		font-size: 0.65rem;
-		color: #4d6355;
-		padding-bottom: 4px;
-	}
 	.locations {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -906,10 +917,8 @@
 		}
 		.guide-heading {
 			align-items: flex-start;
+			flex-wrap: wrap;
 			margin-bottom: 18px;
-		}
-		.guide-age {
-			display: none;
 		}
 		.locations {
 			gap: 11px;

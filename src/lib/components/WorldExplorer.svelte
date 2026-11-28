@@ -6,10 +6,11 @@
 	import { formatMessage, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import { atlasText } from '#lib/i18n/atlas';
 	import { questCopy, stationCopy } from '#lib/i18n/quests';
-	import { fieldActivities } from '#lib/i18n/field-activities';
-	import { nextStation, readPlace } from '#lib/learning/atlas';
+	import { fieldBrief } from '#lib/i18n/field-brief';
+	import { nextStation, readAtlasAge, readPlace, setAtlasAge } from '#lib/learning/atlas';
 	import { createAtlasSound } from '#lib/learning/atlas-sound';
 	import { openFieldJournal } from '#lib/learning/field-journal';
+	import { fieldMark, openFieldMastery } from '#lib/learning/field-mastery';
 	import {
 		quests,
 		questRoute,
@@ -17,7 +18,8 @@
 		readQuest,
 		type QuestId
 	} from '#lib/learning/quests';
-	import { AGE_BANDS, type AgeBand, type ChildProfile } from '#lib/types';
+	import { AGE_BANDS, LOCATIONS, type AgeBand, type ChildProfile } from '#lib/types';
+	import AtlasAgePicker from './AtlasAgePicker.svelte';
 	import BeaconChamber from './BeaconChamber.svelte';
 	import MoonGarden from './MoonGarden.svelte';
 	import QuestBook from './QuestBook.svelte';
@@ -61,6 +63,11 @@
 	let m = $derived(getMessages(locale));
 	let mounted = $state(false);
 	let journal = $derived(openFieldJournal(heroId, mounted ? undefined : null));
+	let mastery = $derived(openFieldMastery(heroId, mounted ? undefined : null));
+	let band = $derived(ageBand ?? readAtlasAge(page.url.searchParams.get('age')));
+	let level = $derived(AGE_BANDS.indexOf(band));
+	let nextBand = $derived(AGE_BANDS[level + 1]);
+	let bandStamps = $derived(LOCATIONS.filter((site) => $mastery.includes(fieldMark(site, band))));
 	let beacon = $derived(openQuestRecord('beacon', heroId, mounted ? undefined : null));
 	let garden = $derived(openQuestRecord('moon-garden', heroId, mounted ? undefined : null));
 	let routes = $derived({
@@ -87,8 +94,8 @@
 	let stageCopy = $derived(questCopy(locale, questId));
 	let finaleLabel = $derived(questId === 'beacon' ? t.beacon : t.greenhouse);
 	let enterLabel = $derived(questId === 'beacon' ? t.enterBeacon : t.enterGreenhouse);
-	let station = $derived(selected || (storyEntry && route.next) || nextStation($journal) || 'tree');
-	let brief = $derived(fieldActivities[contentLocale][station]);
+	let station = $derived(selected || (storyEntry && route.next) || nextChallenge() || 'tree');
+	let brief = $derived(fieldBrief(contentLocale, station, level));
 	let featured = $derived(
 		selectedFinale
 			? {
@@ -109,11 +116,12 @@
 					image: asset(art[station]),
 					summary: brief.instruction,
 					icon: station,
-					action: $journal.includes(station) ? t.replay : t.play
+					action: bandStamps.includes(station) ? t.replay : t.play
 				}
 	);
-	let guestAge = $state<AgeBand>('7-9');
 	let playing = $state<Scene | null>(null);
+	let initialRound = $state(0);
+	const nextPracticeRound = new Map<string, number>();
 	let questStep = $state<LocationKey | null>(null);
 	let finished = $state(false);
 	let soundOn = $state(false);
@@ -173,6 +181,7 @@
 
 	async function showScene(scene: Scene) {
 		finished = false;
+		if (!isFinale(scene)) initialRound = practiceRound(scene, band);
 		playing = scene;
 		if (soundOn) void sound.play('launch');
 		await tick();
@@ -216,10 +225,34 @@
 		modal.close();
 		atlasGrid.querySelector<HTMLButtonElement>(`[data-site="${quests[questId].finale}"]`)?.focus();
 	}
-	function collect(place: LocationKey) {
+	function practiceRound(place: LocationKey, age: AgeBand) {
+		const mark = fieldMark(place, age);
+		return $mastery.includes(mark) ? (nextPracticeRound.get(`${heroId ?? ''}/${mark}`) ?? 1) : 0;
+	}
+
+	function collect(place: LocationKey, round: number) {
 		journal.stamp(place);
+		mastery.earn(place, band);
+		nextPracticeRound.set(`${heroId ?? ''}/${fieldMark(place, band)}`, round + 1);
 		finished = true;
 		if (soundOn) void sound.play('stamp');
+	}
+
+	function nextChallenge(current?: LocationKey) {
+		return nextStation($journal, current) ?? nextStation(bandStamps, current);
+	}
+
+	async function tryNextBand() {
+		if (ageBand || !nextBand || !playing || isFinale(playing)) return;
+		initialRound = practiceRound(playing, nextBand);
+		await goto(setAtlasAge(page.url, nextBand), {
+			replaceState: true,
+			noScroll: true,
+			keepFocus: true
+		});
+		finished = false;
+		modal.scrollTop = 0;
+		sceneHeading?.focus({ preventScroll: true });
 	}
 
 	async function continueJourney() {
@@ -228,7 +261,7 @@
 			else await openFinale(questId);
 			return;
 		}
-		const next = nextStation($journal, playing && !isFinale(playing) ? playing : undefined);
+		const next = nextChallenge(playing && !isFinale(playing) ? playing : undefined);
 		modal.close();
 		if (next) await selectPlace(next, true);
 		else journalBlock.focus();
@@ -245,14 +278,7 @@
 	<p><Icon name="compass" size={19} />{t.choose}</p>
 	<div class="atlas-settings">
 		{#if !ageBand}
-			<label>
-				<span>{t.age}</span>
-				<select bind:value={guestAge}>
-					{#each AGE_BANDS as band (band)}<option value={band}>
-							{band.replace('-', '–')}
-						</option>{/each}
-				</select>
-			</label>
+			<AtlasAgePicker {locale} />
 		{/if}
 		<button type="button" aria-label={t.sound} aria-pressed={soundOn} onclick={toggleSound}>
 			<svg
@@ -334,7 +360,13 @@
 	/>
 </div>
 <div class="journal-block" id="field-journal" tabindex="-1" bind:this={journalBlock}>
-	<FieldJournal {locale} completed={$journal} onselect={(place) => void selectPlace(place, true)} />
+	<FieldJournal
+		{locale}
+		completed={$journal}
+		ageBand={band}
+		mastery={$mastery}
+		onselect={(place) => void selectPlace(place, true)}
+	/>
 	<p class="local-note">{t.local}</p>
 </div>
 
@@ -348,7 +380,7 @@
 	aria-label={isFinale(playing)
 		? finaleLabel
 		: playing
-			? fieldActivities[contentLocale][playing].title
+			? fieldBrief(contentLocale, playing, level).title
 			: t.station}
 >
 	{#if playing}
@@ -377,7 +409,7 @@
 			<div class="activity-pad" lang={contentLocale}>
 				<Game
 					locale={contentLocale}
-					ageBand={ageBand ?? guestAge}
+					ageBand={band}
 					oncomplete={completeQuest}
 					onrestart={() => (finished = false)}
 				/>
@@ -409,8 +441,9 @@
 					<FieldActivity
 						location={current}
 						locale={contentLocale}
-						ageBand={ageBand ?? guestAge}
-						oncomplete={() => collect(current)}
+						ageBand={band}
+						{initialRound}
+						oncomplete={(round) => collect(current, round)}
 						onrestart={() => (finished = false)}
 					/>
 				{/key}
@@ -427,10 +460,15 @@
 							? route.next
 								? formatMessage(t.goTo, { place: m[route.next] })
 								: enterLabel
-							: nextStation($journal, current)
+							: nextChallenge(current)
 								? t.next
 								: t.complete}<Icon name="arrow" size={16} />
 					</button>
+					{#if !ageBand && nextBand}
+						<button type="button" class="next-band" onclick={tryNextBand}>
+							{formatMessage(t.tryBand, { band: nextBand.replace('-', '–') })}
+						</button>
+					{/if}
 				</div>
 			{/if}
 		{/if}
@@ -499,7 +537,6 @@
 	.atlas-tools p,
 	.atlas-settings,
 	.atlas-settings button,
-	.atlas-settings label,
 	.station-actions a,
 	.expedition-top,
 	.expedition-top span,
@@ -527,8 +564,7 @@
 		flex-wrap: wrap;
 		gap: 8px;
 	}
-	.atlas-settings button,
-	.atlas-settings label {
+	.atlas-settings button {
 		border: 1px solid #41626b;
 		border-radius: 30px;
 		background: #152f39;
@@ -537,15 +573,6 @@
 		padding: 0 12px;
 		min-height: 44px;
 		font-size: 0.76rem;
-	}
-	.atlas-settings select {
-		cursor: pointer;
-		appearance: auto;
-		background: #152f39;
-		color: #ffdd9e;
-		border: none;
-		font-weight: 700;
-		min-height: 40px;
 	}
 	.atlas-settings button b {
 		color: #ffdd9e;
@@ -728,6 +755,12 @@
 		font-size: 0.82rem;
 		gap: 6px;
 	}
+	.stamp-receipt .next-band {
+		color: #194b3f;
+		background: transparent;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
 	@keyframes arrive {
 		from {
 			opacity: 0.35;
@@ -790,8 +823,7 @@
 		.atlas-settings {
 			gap: 6px;
 		}
-		.atlas-settings button,
-		.atlas-settings label {
+		.atlas-settings button {
 			padding: 0 9px;
 		}
 		.station-card {

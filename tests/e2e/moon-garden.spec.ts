@@ -14,17 +14,19 @@ test('the moon garden story opens from the home page and blooms separately from 
 	const dialog = page.getByRole('dialog');
 	await expect(story).toHaveAttribute('data-story-state', 'locked');
 	await story.getByRole('button', { name: 'Visit the botanical garden', exact: true }).click();
-	for (const stage of ['Seed', 'Sprout', 'Leaves', 'Flower']) {
-		await dialog.getByRole('button', { name: stage, exact: true }).click();
-	}
+	await dialog.locator('[data-tray="B"]').click();
+	await dialog.locator('[data-check-trays]').click();
+	await dialog.locator('[data-gain="7"]').click();
 	await dialog.getByRole('button', { name: 'Go to Library', exact: true }).click();
-	for (const move of ['Down', 'Down', 'Right', 'Right', 'Up', 'Up', 'Right']) {
-		await dialog.getByRole('button', { name: move, exact: true }).click();
+	for (const direction of [2, 2, 1, 1, 1, 1, 0, 0, 2, 2]) {
+		await dialog.locator(`[data-code-dir="${direction}"]`).click();
 	}
-	await dialog.getByRole('button', { name: /Run/ }).click();
+	await dialog.locator('[data-code-run]').click();
 	await dialog.getByRole('button', { name: /Go to House of knowledge/i }).click();
-	for (const shape of ['Circle', 'Triangle', 'Diamond']) {
-		await dialog.getByRole('button', { name: new RegExp('^Stamp.*' + shape) }).click();
+	for (const answer of ['15', '6', '18']) {
+		const input = dialog.locator('[data-machine-answer]');
+		await input.fill(answer);
+		await input.press('Enter');
 	}
 	await dialog.getByRole('button', { name: 'Enter the greenhouse', exact: true }).click();
 
@@ -61,7 +63,7 @@ test.describe('a returning explorer on a phone', () => {
 		viewport: { width: 360, height: 780 },
 		isMobile: true,
 		hasTouch: true,
-		reducedMotion: 'reduce'
+		contextOptions: { reducedMotion: 'reduce' }
 	});
 
 	test('legacy guest stamps open a shared greenhouse link and a second tab sees it bloom', async ({

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import ArchiveBeetle from './ArchiveBeetle.svelte';
 	import { libraryBoard, moveBeetle, steps, type PuzzleProps } from '#lib/learning/field-puzzles';
-	let { labels, level, round, solved, finish }: PuzzleProps = $props();
+	let { locale, labels, level, round, solved, finish }: PuzzleProps = $props();
 	let board = $derived(libraryBoard(level, round));
 	let program = $state<number[]>([]);
 	let cursor = $state<number | null>(null);
@@ -52,106 +53,110 @@
 	}
 </script>
 
-<div class="beetle-room">
-	<div class="shelf-grid" style:--columns={board.width}>
-		{#each Array(board.width * board.height) as _, cell (cell)}
-			{@const isBeetle = cell === (cursor ?? board.start)}
-			{@const object = isBeetle
-				? labels.beetle
-				: cell === board.goal
-					? labels.book
-					: board.shelves.includes(cell)
-						? labels.shelf
-						: ''}
-			<div
-				class="cell"
-				class:shelf={board.shelves.includes(cell)}
-				class:goal={cell === board.goal}
-				role="img"
-				aria-label={labels.row +
-					' ' +
-					(Math.floor(cell / board.width) + 1) +
-					', ' +
-					labels.column +
-					' ' +
-					((cell % board.width) + 1) +
-					(object ? ' · ' + object : '')}
-			>
-				{#if isBeetle}
-					<svg viewBox="0 0 42 42" class="bug" aria-hidden="true">
-						<path
-							d="m13 11-3-6m19 5 4-5M10 19l-5-3m5 9-6 1m9 6-5 5m23-18 5-3m-5 9 6 1m-9 6 5 5"
-							stroke="#d2efac"
-							stroke-width="2.6"
-							fill="none"
-							stroke-linecap="round"
-						/>
-						<ellipse cx="21" cy="15" rx="8" ry="7" fill="#e9c684" /><ellipse
-							cx="21"
-							cy="25"
-							rx="12"
-							ry="11"
-							fill="#99d7a9"
-						/><path d="M21 15v21" stroke="#356c5c" stroke-width="2.5" /><g fill="#356c5c">
-							<circle cx="15" cy="21" r="2.2" /><circle cx="27" cy="27" r="2.2" />
-						</g>
-					</svg>
-				{:else if cell === board.goal}<Icon name="library" size={26} />
-				{:else if board.shelves.includes(cell)}<span class="spines" aria-hidden="true"></span>
-				{:else}<span class="floor-dot" aria-hidden="true"></span>{/if}
-			</div>
-		{/each}
-	</div>
-	<div class="controller">
-		<div class="directions">
-			{#each steps as arrow, d (d)}<button
-					type="button"
-					class="field-key"
-					aria-label={labels.directions[d]}
-					disabled={solved || running}
-					onclick={() => edit([...program, d])}
-				>
-					{arrow}
-				</button>{/each}
-		</div>
-		<div class="tape" role="group" aria-label={labels.program}>
-			{#each program as d, i (i)}<span
-					class:executed={i < index}
+{#if level > 0}
+	<ArchiveBeetle {locale} {labels} {level} {round} {solved} {finish} />
+{:else}
+	<div class="beetle-room">
+		<div class="shelf-grid" style:--columns={board.width}>
+			{#each Array(board.width * board.height) as _, cell (cell)}
+				{@const isBeetle = cell === (cursor ?? board.start)}
+				{@const object = isBeetle
+					? labels.beetle
+					: cell === board.goal
+						? labels.book
+						: board.shelves.includes(cell)
+							? labels.shelf
+							: ''}
+				<div
+					class="cell"
+					class:shelf={board.shelves.includes(cell)}
+					class:goal={cell === board.goal}
 					role="img"
-					aria-label={i + 1 + ' · ' + labels.directions[d]}
+					aria-label={labels.row +
+						' ' +
+						(Math.floor(cell / board.width) + 1) +
+						', ' +
+						labels.column +
+						' ' +
+						((cell % board.width) + 1) +
+						(object ? ' · ' + object : '')}
 				>
-					{steps[d]}
-				</span>{:else}<span class="ghost">···</span>{/each}
+					{#if isBeetle}
+						<svg viewBox="0 0 42 42" class="bug" aria-hidden="true">
+							<path
+								d="m13 11-3-6m19 5 4-5M10 19l-5-3m5 9-6 1m9 6-5 5m23-18 5-3m-5 9 6 1m-9 6 5 5"
+								stroke="#d2efac"
+								stroke-width="2.6"
+								fill="none"
+								stroke-linecap="round"
+							/>
+							<ellipse cx="21" cy="15" rx="8" ry="7" fill="#e9c684" /><ellipse
+								cx="21"
+								cy="25"
+								rx="12"
+								ry="11"
+								fill="#99d7a9"
+							/><path d="M21 15v21" stroke="#356c5c" stroke-width="2.5" /><g fill="#356c5c">
+								<circle cx="15" cy="21" r="2.2" /><circle cx="27" cy="27" r="2.2" />
+							</g>
+						</svg>
+					{:else if cell === board.goal}<Icon name="library" size={26} />
+					{:else if board.shelves.includes(cell)}<span class="spines" aria-hidden="true"></span>
+					{:else}<span class="floor-dot" aria-hidden="true"></span>{/if}
+				</div>
+			{/each}
 		</div>
-		<div class="command-row">
-			<button
-				type="button"
-				class="field-action"
-				disabled={solved || running || !program.length}
-				onclick={run}
-			>
-				▷ {labels.run}
-			</button>
-			<button
-				type="button"
-				class="field-action quiet"
-				disabled={solved || running || !program.length}
-				onclick={() => edit(program.slice(0, -1))}
-			>
-				{labels.undo}
-			</button>
-			<button
-				type="button"
-				class="field-action quiet"
-				disabled={solved || running || !program.length}
-				onclick={() => edit([])}
-			>
-				{labels.clear}
-			</button>
+		<div class="controller">
+			<div class="directions">
+				{#each steps as arrow, d (d)}<button
+						type="button"
+						class="field-key"
+						aria-label={labels.directions[d]}
+						disabled={solved || running}
+						onclick={() => edit([...program, d])}
+					>
+						{arrow}
+					</button>{/each}
+			</div>
+			<div class="tape" role="group" aria-label={labels.program}>
+				{#each program as d, i (i)}<span
+						class:executed={i < index}
+						role="img"
+						aria-label={i + 1 + ' · ' + labels.directions[d]}
+					>
+						{steps[d]}
+					</span>{:else}<span class="ghost">···</span>{/each}
+			</div>
+			<div class="command-row">
+				<button
+					type="button"
+					class="field-action"
+					disabled={solved || running || !program.length}
+					onclick={run}
+				>
+					▷ {labels.run}
+				</button>
+				<button
+					type="button"
+					class="field-action quiet"
+					disabled={solved || running || !program.length}
+					onclick={() => edit(program.slice(0, -1))}
+				>
+					{labels.undo}
+				</button>
+				<button
+					type="button"
+					class="field-action quiet"
+					disabled={solved || running || !program.length}
+					onclick={() => edit([])}
+				>
+					{labels.clear}
+				</button>
+			</div>
 		</div>
 	</div>
-</div>
-<p class="field-feedback" role="status">{message ? labels[message] : ''}</p>
+	<p class="field-feedback" role="status">{message ? labels[message] : ''}</p>
+{/if}
 
 <style>
 	.beetle-room {

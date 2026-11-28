@@ -30,7 +30,7 @@ export const beaconCopy: Record<Locale, BeaconCopy> = {
 		stations: {
 			observatory: {
 				item: 'Star chart',
-				goal: 'Trace the stars to find the chart that shows where the beacon should shine.',
+				goal: 'Read the night sky to find the chart that shows where the beacon should shine.',
 				visit: 'Visit the observatory'
 			},
 			workshop: {
@@ -59,7 +59,7 @@ export const beaconCopy: Record<Locale, BeaconCopy> = {
 		stations: {
 			observatory: {
 				item: 'Zvaigžņu karte',
-				goal: 'Savieno zvaigznes un iegūsti karti, kas parāda, kurp vērst bākas gaismu.',
+				goal: 'Izpēti zvaigžņotās debesis un iegūsti karti, kas parāda, kurp vērst bākas gaismu.',
 				visit: 'Doties uz observatoriju'
 			},
 			workshop: {
@@ -88,7 +88,7 @@ export const beaconCopy: Record<Locale, BeaconCopy> = {
 		stations: {
 			observatory: {
 				item: 'Звёздная карта',
-				goal: 'Соедини звёзды и получи карту, которая покажет, куда направить свет маяка.',
+				goal: 'Исследуй звёздное небо и получи карту, которая покажет, куда направить свет маяка.',
 				visit: 'К обсерватории'
 			},
 			workshop: {

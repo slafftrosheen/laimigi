@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PuzzleProps } from '#lib/learning/field-puzzles';
-	let { labels, level, round, solved, finish }: PuzzleProps = $props();
+	import BalanceTrial from './BalanceTrial.svelte';
+	let { labels, locale, level, round, solved, finish }: PuzzleProps = $props();
 	let target = $derived([3, 5, 8][level] + (round % 2));
 	let weights = $state<number[]>([]);
 	let total = $derived(weights.reduce((sum, mass) => sum + mass, 0));
@@ -25,97 +26,101 @@
 	}
 </script>
 
-<div class="balance">
-	<div
-		class="illustration"
-		role="img"
-		aria-label={labels.compare +
-			' · ' +
-			labels.target +
-			' ' +
-			target +
-			', ' +
-			labels.yourPan +
-			' ' +
-			total}
-	>
-		<svg viewBox="0 0 300 125" aria-hidden="true">
-			<path d="M139 112q8-24 8-55h7q-1 34 8 55l12 5h-46Z" fill="#866843" />
-			<path d="M139 65q-15 0-18-12 16-2 18 12m21-9q3-15 17-16-1 14-17 16" fill="#97b176" />
-			<g class="beam" style:transform={'rotate(' + tilt + 'deg)'}>
-				<path
-					d="M47 52q61-5 103-2t103-1"
-					fill="none"
-					stroke="#b9985f"
-					stroke-width="7"
-					stroke-linecap="round"
-				/>
-				{#each [52, 248] as x, i (x)}
-					<g
-						class="pan"
-						style:transform-origin={x + 'px 50px'}
-						style:transform={'rotate(' + -tilt + 'deg)'}
-					>
-						<path
-							d={'M' + (x - 26) + ' 91l26-41 26 41'}
-							fill="none"
-							stroke="#b9c39d"
-							stroke-width="1.6"
-						/>
-						<path d={'M' + (x - 28) + ' 91h56q-8 15-28 15t-28-15Z'} fill="#d3a75f" />
-						<rect
-							x={x - 13}
-							y="69"
-							width="26"
-							height="21"
-							rx="5"
-							fill={i ? '#b7d9ba' : '#edc879'}
-						/>
-						<text
-							{x}
-							y="85"
-							text-anchor="middle"
-							fill="#273f35"
-							font-size="14"
-							font-family="system-ui"
-							font-weight="700"
+{#if level > 0}
+	<BalanceTrial {locale} {level} {round} {solved} {finish} />
+{:else}
+	<div class="balance">
+		<div
+			class="illustration"
+			role="img"
+			aria-label={labels.compare +
+				' · ' +
+				labels.target +
+				' ' +
+				target +
+				', ' +
+				labels.yourPan +
+				' ' +
+				total}
+		>
+			<svg viewBox="0 0 300 125" aria-hidden="true">
+				<path d="M139 112q8-24 8-55h7q-1 34 8 55l12 5h-46Z" fill="#866843" />
+				<path d="M139 65q-15 0-18-12 16-2 18 12m21-9q3-15 17-16-1 14-17 16" fill="#97b176" />
+				<g class="beam" style:transform={'rotate(' + tilt + 'deg)'}>
+					<path
+						d="M47 52q61-5 103-2t103-1"
+						fill="none"
+						stroke="#b9985f"
+						stroke-width="7"
+						stroke-linecap="round"
+					/>
+					{#each [52, 248] as x, i (x)}
+						<g
+							class="pan"
+							style:transform-origin={x + 'px 50px'}
+							style:transform={'rotate(' + -tilt + 'deg)'}
 						>
-							{i ? total : target}
-						</text>
-					</g>
-				{/each}
-				<circle cx="150" cy="50" r="5" fill="#e4bc71" />
-			</g>
-		</svg>
+							<path
+								d={'M' + (x - 26) + ' 91l26-41 26 41'}
+								fill="none"
+								stroke="#b9c39d"
+								stroke-width="1.6"
+							/>
+							<path d={'M' + (x - 28) + ' 91h56q-8 15-28 15t-28-15Z'} fill="#d3a75f" />
+							<rect
+								x={x - 13}
+								y="69"
+								width="26"
+								height="21"
+								rx="5"
+								fill={i ? '#b7d9ba' : '#edc879'}
+							/>
+							<text
+								{x}
+								y="85"
+								text-anchor="middle"
+								fill="#273f35"
+								font-size="14"
+								font-family="system-ui"
+								font-weight="700"
+							>
+								{i ? total : target}
+							</text>
+						</g>
+					{/each}
+					<circle cx="150" cy="50" r="5" fill="#e4bc71" />
+				</g>
+			</svg>
+		</div>
+		<div class="weights">
+			{#each [1, 2, 3] as mass (mass)}
+				<button
+					type="button"
+					class="field-key"
+					aria-label={labels.weight + ' +' + mass}
+					disabled={solved || weights.length >= target}
+					onclick={() => add(mass)}
+				>
+					+{mass}
+				</button>
+			{/each}
+		</div>
+		<div class="contents" aria-label={labels.yourPan} role="group">
+			{#each weights as mass, i (i)}<button
+					type="button"
+					disabled={solved}
+					aria-label={labels.remove + ' · ' + labels.weight + ' ' + mass}
+					onclick={() => remove(i)}
+				>
+					{mass} ×
+				</button>{/each}
+		</div>
+		<button class="field-action" type="button" disabled={solved || !weights.length} onclick={weigh}>
+			{labels.test}
+		</button>
 	</div>
-	<div class="weights">
-		{#each [1, 2, 3] as mass (mass)}
-			<button
-				type="button"
-				class="field-key"
-				aria-label={labels.weight + ' +' + mass}
-				disabled={solved || weights.length >= target}
-				onclick={() => add(mass)}
-			>
-				+{mass}
-			</button>
-		{/each}
-	</div>
-	<div class="contents" aria-label={labels.yourPan} role="group">
-		{#each weights as mass, i (i)}<button
-				type="button"
-				disabled={solved}
-				aria-label={labels.remove + ' · ' + labels.weight + ' ' + mass}
-				onclick={() => remove(i)}
-			>
-				{mass} ×
-			</button>{/each}
-	</div>
-	<button class="field-action" type="button" disabled={solved || !weights.length} onclick={weigh}>
-		{labels.test}
-	</button>
-</div>
-<p class="field-feedback" role="status">{message ? labels[message] : ''}</p>
+	<p class="field-feedback" role="status">{message ? labels[message] : ''}</p>
+{/if}
 
 <style>
 	.balance {

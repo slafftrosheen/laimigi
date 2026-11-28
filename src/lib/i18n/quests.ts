@@ -13,8 +13,7 @@ const moon = {
 		title: 'Wake the moon garden',
 		intro:
 			'Behind the greenhouse glass, the moonflower beds are empty. Gather seeds, find the planting plan and unlock the seed cart.',
-		ready:
-			'The seed cart is packed. Draw a route through every marked bed and finish at the gate.',
+		ready: 'The seed cart is packed. Draw a route through every marked bed and finish at the gate.',
 		done: 'The greenhouse is full of moonflowers. Follow their soft glow from the gate to the last bed you planted.',
 		parts: 'supplies',
 		collected: 'Supply collected',
@@ -24,17 +23,17 @@ const moon = {
 		stations: {
 			garden: {
 				item: 'Moonflower seeds',
-				goal: 'Put the sunflower pictures in order to earn a packet of moonflower seeds for the greenhouse.',
+				goal: 'Find out how plants grow to earn moonflower seeds for the greenhouse.',
 				visit: 'Visit the botanical garden'
 			},
 			library: {
 				item: 'Planting plan',
-				goal: 'Guide the beetle to the book with the planting plan inside.',
+				goal: 'Send the beetle through the library to recover the planting plan.',
 				visit: 'Visit the library'
 			},
 			school: {
 				item: 'Pattern key',
-				goal: 'Finish the shape pattern to unlock the seed cart.',
+				goal: 'Find the rule that unlocks the seed cart.',
 				visit: 'Visit the House of Knowledge'
 			}
 		}
@@ -54,17 +53,17 @@ const moon = {
 		stations: {
 			garden: {
 				item: 'Mēnesspuķu sēklas',
-				goal: 'Sakārto saulespuķes attēlus pareizā secībā un iegūsti mēnesspuķu sēklu paciņu siltumnīcai.',
+				goal: 'Izpēti, kā aug augi, un iegūsti mēnesspuķu sēklas siltumnīcai.',
 				visit: 'Doties uz botānisko dārzu'
 			},
 			library: {
 				item: 'Stādīšanas plāns',
-				goal: 'Aizved vaboli līdz grāmatai, kurā glabājas stādīšanas plāns.',
+				goal: 'Vadi vaboli pa bibliotēku, lai atrastu stādīšanas plānu.',
 				visit: 'Doties uz bibliotēku'
 			},
 			school: {
 				item: 'Raksta atslēga',
-				goal: 'Pabeidz figūru virkni un atslēdz sēklu ratiņus.',
+				goal: 'Atrodi likumsakarību, kas atslēdz sēklu ratiņus.',
 				visit: 'Doties uz Zinību māju'
 			}
 		}
@@ -84,17 +83,17 @@ const moon = {
 		stations: {
 			garden: {
 				item: 'Семена лунных цветов',
-				goal: 'Разложи картинки по порядку роста подсолнуха и получи пакетик семян лунных цветов для теплицы.',
+				goal: 'Исследуй, как растут растения, и получи семена лунных цветов для теплицы.',
 				visit: 'В ботанический сад'
 			},
 			library: {
 				item: 'План посадки',
-				goal: 'Проведи жука к книге, в которой спрятан план посадки.',
+				goal: 'Проведи жука по библиотеке и найди план посадки.',
 				visit: 'В библиотеку'
 			},
 			school: {
 				item: 'Ключ с узором',
-				goal: 'Продолжи узор из фигур, чтобы открыть тележку с семенами.',
+				goal: 'Найди закономерность и открой тележку с семенами.',
 				visit: 'В Дом знаний'
 			}
 		}

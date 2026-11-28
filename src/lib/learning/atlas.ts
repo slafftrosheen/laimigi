@@ -1,4 +1,16 @@
 import { locationKeys, type LocationKey } from '#lib/i18n/index';
+import { AGE_BANDS, type AgeBand } from '#lib/types';
+
+export function readAtlasAge(value: string | null): AgeBand {
+	return AGE_BANDS.find((band) => band === value) ?? '7-9';
+}
+
+export function setAtlasAge(url: URL, band: AgeBand) {
+	const next = new URL(url);
+	if (band === '7-9') next.searchParams.delete('age');
+	else next.searchParams.set('age', band);
+	return next;
+}
 
 export function readPlace(value: string | null): LocationKey | '' {
 	return locationKeys.find((place) => place === value) ?? '';

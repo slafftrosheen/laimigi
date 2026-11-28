@@ -1,61 +1,75 @@
 <script lang="ts">
 	import type { PuzzleProps } from '#lib/learning/field-puzzles';
-	let { labels, level, round, solved, finish }: PuzzleProps = $props();
+	import { skyPatternLabels } from '#lib/i18n/sky-patterns';
+	import StarSurvey from './StarSurvey.svelte';
+	let { labels, locale, level, round, solved, finish }: PuzzleProps = $props();
 	const points = [
 		[12, 68],
 		[30, 28],
 		[47, 60],
-		[63, 23],
-		[76, 73],
-		[88, 41]
+		[72, 23]
 	];
-	let stars = $derived(points.slice(0, 4 + level).map(([x, y]) => [round % 2 ? 100 - x : x, y]));
+	let backwards = $derived(round % 2 === 1);
+	let order = $derived(backwards ? [3, 2, 1, 0] : [0, 1, 2, 3]);
+	let stars = $derived(points.map(([x, y]) => [backwards ? 100 - x : x, y]));
+	let words = $derived(skyPatternLabels[locale]);
 	let count = $state(0);
 	let mistake = $state(false);
 	function connect(index: number) {
 		if (solved) return;
-		mistake = index !== count;
+		mistake = index !== order[count];
 		if (mistake) return;
 		count++;
 		if (count === stars.length) finish();
 	}
 </script>
 
-<div class="sky">
-	<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-		<polyline
-			points={stars
-				.slice(0, count)
-				.map(([x, y]) => x + ',' + y)
-				.join(' ')}
-			fill="none"
-			stroke="#f7d073"
-			stroke-width="2.5"
-			vector-effect="non-scaling-stroke"
-			stroke-linejoin="round"
-		/>
-	</svg>
-	{#each stars as [x, y], i (i)}
-		<button
-			type="button"
-			class="star"
-			class:lit={i < count}
-			style:left={x + '%'}
-			style:top={y + '%'}
-			aria-label={labels.star + ' ' + (i + 1)}
-			aria-pressed={i < count}
-			disabled={solved}
-			onclick={() => connect(i)}
-		>
-			<span aria-hidden="true">✦</span><b>{i + 1}</b>
-		</button>
-	{/each}
-</div>
-<p class="field-feedback" role="status">
-	{solved ? '' : (mistake ? labels.retry + ' ' : '') + labels.nextStar + ' · ' + (count + 1)}
-</p>
+{#if level > 0}
+	<StarSurvey {locale} {level} {round} {solved} {finish} />
+{:else}
+	<p class="direction">{backwards ? words.backward : words.forward}</p>
+	<div class="sky">
+		<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+			<polyline
+				points={order
+					.slice(0, count)
+					.map((i) => stars[i].join(','))
+					.join(' ')}
+				fill="none"
+				stroke="#f7d073"
+				stroke-width="2.5"
+				vector-effect="non-scaling-stroke"
+				stroke-linejoin="round"
+			/>
+		</svg>
+		{#each stars as [x, y], i (i)}
+			<button
+				type="button"
+				class="star"
+				class:lit={order.indexOf(i) < count}
+				style:left={x + '%'}
+				style:top={y + '%'}
+				aria-label={labels.star + ' ' + (i + 1)}
+				aria-pressed={order.indexOf(i) < count}
+				disabled={solved}
+				onclick={() => connect(i)}
+			>
+				<span aria-hidden="true">✦</span><b>{i + 1}</b>
+			</button>
+		{/each}
+	</div>
+	<p class="field-feedback" role="status">
+		{solved
+			? ''
+			: (mistake ? labels.retry + ' ' : '') + labels.nextStar + ' · ' + (order[count] + 1)}
+	</p>
+{/if}
 
 <style>
+	.direction {
+		margin: 0 0 5px;
+		font-weight: 700;
+	}
 	.sky {
 		position: relative;
 		height: clamp(175px, 21vw, 215px);

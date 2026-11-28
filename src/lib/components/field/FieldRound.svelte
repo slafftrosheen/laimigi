@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { fieldActivities, fieldLabels } from '#lib/i18n/field-activities';
+	import { fieldLabels } from '#lib/i18n/field-activities';
+	import { fieldBrief } from '#lib/i18n/field-brief';
 	import type { Locale, LocationKey } from '#lib/i18n/index';
 	import Icon from '#lib/components/Icon.svelte';
 	import PatternPress from './PatternPress.svelte';
@@ -14,13 +15,15 @@
 		location,
 		locale,
 		level,
+		initialRound = 0,
 		oncomplete,
 		onrestart
 	}: {
 		location: LocationKey;
 		locale: Locale;
 		level: number;
-		oncomplete: () => void;
+		initialRound?: number;
+		oncomplete: (round: number) => void;
 		onrestart?: () => void;
 	} = $props();
 	const puzzles = {
@@ -33,21 +36,22 @@
 	};
 	let Puzzle = $derived(puzzles[location]);
 	let labels = $derived(fieldLabels[locale]);
-	let brief = $derived(fieldActivities[locale][location]);
+	let brief = $derived(fieldBrief(locale, location, level));
 	let solved = $state(false);
-	let round = $state(0);
+	let replays = $state(0);
+	let round = $derived(initialRound + replays);
 	let heading = $state<HTMLHeadingElement>();
 	let result = $state<HTMLDivElement>();
 
 	async function finish() {
 		if (solved) return;
 		solved = true;
-		oncomplete();
+		oncomplete(round);
 		await tick();
 		result?.focus({ preventScroll: true });
 	}
 	async function replay() {
-		round++;
+		replays++;
 		solved = false;
 		onrestart?.();
 		await tick();
@@ -55,10 +59,10 @@
 	}
 </script>
 
-<section class="field-game" aria-label={brief.title} lang={locale}>
+<section class="field-game" data-round={round} aria-label={brief.title} lang={locale}>
 	<h3 tabindex="-1" bind:this={heading}>{brief.title}</h3>
 	<p class="instruction">{brief.instruction}</p>
-	{#key round}<Puzzle {level} {round} {labels} {solved} {finish} />{/key}
+	{#key round}<Puzzle {locale} {level} {round} {labels} {solved} {finish} />{/key}
 	{#if solved}
 		<div class="discovery" tabindex="-1" bind:this={result}>
 			<div class="seal"><Icon name="check" size={22} /></div>

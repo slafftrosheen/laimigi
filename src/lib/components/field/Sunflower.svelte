@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { PuzzleProps } from '#lib/learning/field-puzzles';
 	import GrowthPlate from './GrowthPlate.svelte';
-	let { labels, level, round, solved, finish }: PuzzleProps = $props();
+	import GrowthTrial from './GrowthTrial.svelte';
+	let { labels, locale, level, round, solved, finish }: PuzzleProps = $props();
 	let stages = $derived(
 		[
 			[0, 1, 4],
@@ -24,26 +25,30 @@
 	}
 </script>
 
-<div class="potting-bench">
-	<div class="row">
-		{#each stages as stage, i (stage)}
-			<div class="plot" class:planted={i < count}>
-				{#if i < count}<GrowthPlate {stage} /><span class="sr-only">{labels.stages[stage]}</span>
-				{:else}<span>{i + 1}</span>{/if}
-			</div>
-		{/each}
+{#if level > 0}
+	<GrowthTrial {locale} {level} {round} {solved} {finish} />
+{:else}
+	<div class="potting-bench">
+		<div class="row">
+			{#each stages as stage, i (stage)}
+				<div class="plot" class:planted={i < count}>
+					{#if i < count}<GrowthPlate {stage} /><span class="sr-only">{labels.stages[stage]}</span>
+					{:else}<span>{i + 1}</span>{/if}
+				</div>
+			{/each}
+		</div>
+		<div class="seed-rack">
+			{#each tiles as stage (stage)}<button
+					type="button"
+					disabled={solved || stages.indexOf(stage) < count}
+					onclick={() => plant(stage)}
+				>
+					<GrowthPlate {stage} /><span>{labels.stages[stage]}</span>
+				</button>{/each}
+		</div>
 	</div>
-	<div class="seed-rack">
-		{#each tiles as stage (stage)}<button
-				type="button"
-				disabled={solved || stages.indexOf(stage) < count}
-				onclick={() => plant(stage)}
-			>
-				<GrowthPlate {stage} /><span>{labels.stages[stage]}</span>
-			</button>{/each}
-	</div>
-</div>
-<p class="field-feedback" role="status">{mistake ? labels.retry : ''}</p>
+	<p class="field-feedback" role="status">{mistake ? labels.retry : ''}</p>
+{/if}
 
 <style>
 	.potting-bench {

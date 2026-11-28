@@ -14,17 +14,24 @@ test('the river expedition leads through three stations and lights the beacon', 
 	await expect(story).toHaveAttribute('data-story-state', 'locked');
 	await expect(story.getByRole('button', { name: 'Light the beacon', exact: true })).toHaveCount(0);
 	await story.getByRole('button', { name: 'Visit the observatory' }).click();
-	for (let star = 1; star <= 5; star++) {
-		await dialog.getByRole('button', { name: `Star ${star}`, exact: true }).click();
+	for (const coordinate of ['B4', 'D3', 'C1', 'A2']) {
+		await dialog.locator(`[data-coordinate="${coordinate}"]`).click();
 	}
 	await dialog.getByRole('button', { name: 'Go to Creative workshop' }).click();
-	for (const pipe of [1, 2, 3, 3, 3]) {
-		await dialog.getByRole('button', { name: new RegExp(`^Turn pipe ${pipe}\\.`) }).click();
+	for (const [cell, turns] of [
+		[1, 1],
+		[2, 2],
+		[5, 1],
+		[9, 3],
+		[10, 1]
+	]) {
+		const pipe = dialog.locator(`[data-network-cell="${cell}"]`);
+		for (let i = 0; i < turns; i++) await pipe.click();
 	}
+	await dialog.locator('[data-test-water]').click();
 	await dialog.getByRole('button', { name: 'Go to Meeting tree' }).click();
-	await dialog.getByRole('button', { name: /Weight \+2/ }).click();
-	await dialog.getByRole('button', { name: /Weight \+3/ }).click();
-	await dialog.getByRole('button', { name: 'Test balance' }).click();
+	for (const mass of [4, 7]) await dialog.locator(`[data-mass="${mass}"]`).click();
+	await dialog.locator('[data-check-balance]').click();
 	await dialog.getByRole('button', { name: 'Enter the beacon' }).click();
 	await expect(dialog.getByRole('button', { name: /^Turn mirror / })).toHaveCount(4);
 	await dialog.getByRole('button', { name: 'Show a hint' }).click();
@@ -51,7 +58,7 @@ test.describe('returning explorer on a small screen', () => {
 		viewport: { width: 360, height: 780 },
 		hasTouch: true,
 		isMobile: true,
-		reducedMotion: 'reduce'
+		contextOptions: { reducedMotion: 'reduce' }
 	});
 
 	test('previously earned stamps open the chamber and a second tab sees the beacon light', async ({
@@ -59,6 +66,9 @@ test.describe('returning explorer on a small screen', () => {
 		context
 	}) => {
 		await page.goto('/atlas');
+		expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(
+			true
+		);
 		// These are the guest stamp keys released before the beacon existed.
 		await page.evaluate(() => {
 			for (const place of ['tree', 'workshop', 'observatory']) {
@@ -68,6 +78,8 @@ test.describe('returning explorer on a small screen', () => {
 		await page.reload();
 		const story = page.getByRole('region', { name: 'Light the river beacon' });
 		await expect(story).toHaveAttribute('data-story-state', 'ready');
+		const journal = page.locator('#field-journal');
+		await expect(journal.locator('[data-band][data-earned="true"]')).toHaveCount(0);
 		const second = await context.newPage();
 		await second.goto('/atlas');
 		const otherStory = second.getByRole('region', { name: 'Light the river beacon' });

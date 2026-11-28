@@ -26,12 +26,12 @@ A multilingual family learning portal for the Daugavpils centre: one adult accou
 | Staff AI          | Text draft generation through a chosen enabled provider; output remains a draft for human review.                              |
 | Engineering       | Versioned SQL migration, local configuration, CI, lockfile, deployment guide and documented boundaries.                        |
 
-The public `/atlas` and the signed-in hero world share six age-adjusted expeditions and two story quests. Open `/atlas?place=observatory` to start at a particular landmark.
+The public `/atlas` and the signed-in hero world share six expeditions and two story quests. The homepage field guide previews the activities for each age band. A public link such as `/atlas?place=observatory&age=10-12` opens that challenge directly. A hero uses the age and learning language on their profile.
 
 - [Light the river beacon](https://laimigi.vercel.app/atlas?trail=beacon#river-beacon) connects the observatory, workshop and meeting tree to a mirror puzzle inside the lighthouse.
 - [Wake the moon garden](https://laimigi.vercel.app/atlas?trail=moon-garden#moon-garden) takes explorers through the botanical garden, library and House of Knowledge. In the greenhouse, children plan a seed cart’s route through the planting beds.
 
-Earlier stamps count toward both stories. Stamps and completed finales stay in the current browser, with a separate collection for guests and for each hero. Published lesson progress and XP use Supabase.
+One station stamp at any age counts toward its story. The field journal also records which age-band challenge the explorer completed at each station. Earlier stamps still unlock both stories, and earn an age mark when the explorer plays that band. Stamps, marks and completed finales stay in the current browser, with a separate collection for guests and for each hero. Published lesson progress and XP use Supabase.
 
 Live classrooms, video storage, subscriptions/payments, staff invitations and editorial translation linking are **not implemented** in this release. Nothing charges a family or automatically publishes generated content.
 
