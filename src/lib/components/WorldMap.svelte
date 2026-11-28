@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { asset } from '$app/paths';
+	import { atlasText } from '#lib/i18n/atlas';
+	import { bookLabels } from '#lib/i18n/quests';
 	import Icon from '#lib/components/Icon.svelte';
 	import { locationKeys, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import {
@@ -19,7 +21,9 @@
 		completed = [],
 		avatar = 'compass',
 		beaconState = 'locked',
-		onbeacon
+		onbeacon,
+		greenhouseState = 'locked',
+		ongreenhouse
 	}: {
 		locale?: Locale;
 		active?: string;
@@ -29,6 +33,8 @@
 		avatar?: string;
 		beaconState?: 'locked' | 'ready' | 'lit';
 		onbeacon?: () => void;
+		greenhouseState?: 'locked' | 'ready' | 'lit';
+		ongreenhouse?: () => void;
 	} = $props();
 
 	const sites: Record<MapStop, [number, number]> = {
@@ -38,7 +44,8 @@
 		tree: [52, 55],
 		workshop: [84, 55],
 		library: [50, 87],
-		beacon: [82.8, 84.2]
+		beacon: [82.8, 84.2],
+		greenhouse: [20, 82]
 	};
 	const fireflies = [
 		[14, 38],
@@ -89,16 +96,33 @@
 			lit: 'Beacon lit'
 		}
 	};
+	let greenhouseLabel = $derived({
+		name: bookLabels[locale]['moon-garden'],
+		locked: atlasText[locale].viewTrail,
+		ready: atlasText[locale].enterGreenhouse,
+		lit: atlasText[locale].blooming
+	});
 	let m = $derived(getMessages(locale));
 	let copy = $derived(controls[locale]);
-	let beaconCopy = $derived(beaconLabels[locale]);
+	let finales = $derived(
+		(
+			[
+				{ stop: 'beacon', copy: beaconLabels[locale], state: beaconState, visit: onbeacon },
+				{
+					stop: 'greenhouse',
+					copy: greenhouseLabel,
+					state: greenhouseState,
+					visit: ongreenhouse
+				}
+			] as const
+		).filter((landmark) => landmark.visit)
+	);
+	let activeFinale = $derived(finales.find((landmark) => landmark.stop === active));
 	let zoomIndex = $state(0);
 	let zoom = $derived(zoomLevels[zoomIndex]);
 	let viewport = $state<HTMLDivElement>();
 	let activeSite = $derived(locationKeys.find((key) => key === active));
-	let destination: MapStop = $derived(
-		active === 'beacon' && onbeacon ? 'beacon' : (activeSite ?? 'tree')
-	);
+	let destination: MapStop = $derived(activeFinale?.stop ?? activeSite ?? 'tree');
 	let hydrated = $state(false);
 	onMount(() => {
 		hydrated = true;
@@ -153,11 +177,6 @@
 		onselect?.(site);
 	}
 
-	function visitBeacon() {
-		destination = 'beacon';
-		onbeacon?.();
-	}
-
 	function centerOn(element: HTMLDivElement, x: number, y: number, travel = false) {
 		const animate = travel && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		element.scrollTo({
@@ -171,7 +190,7 @@
 		if (!viewport || index === zoomIndex || index < 0 || index >= zoomLevels.length) return;
 		const element = viewport;
 		const [x, y] =
-			activeSite || destination === 'beacon'
+			activeSite || finales.some((landmark) => landmark.stop === destination)
 				? sites[destination]
 				: [
 						((element.scrollLeft + element.clientWidth / 2) / element.scrollWidth) * 100,
@@ -242,7 +261,10 @@
 		const [x, y] = sites[from];
 		let nearest: MapStop | undefined;
 		let minimum = Infinity;
-		const stops: readonly MapStop[] = onbeacon ? [...locationKeys, 'beacon'] : locationKeys;
+		const stops: readonly MapStop[] = [
+			...locationKeys,
+			...finales.map((landmark) => landmark.stop)
+		];
 		for (const key of stops) {
 			const dx = (sites[key][0] - x) * 1.5;
 			const dy = sites[key][1] - y;
@@ -361,53 +383,117 @@
 						{/if}
 					</button>
 				{/each}
-				{#if onbeacon}
+				{#each finales as { stop, copy: label, state, visit } (stop)}
 					<button
 						type="button"
-						class="beacon"
-						class:ready={beaconState === 'ready'}
-						class:lit={beaconState === 'lit'}
-						data-site="beacon"
+						class="quest-pin"
+						class:beacon={stop === 'beacon'}
+						class:greenhouse={stop === 'greenhouse'}
+						class:ready={state === 'ready'}
+						class:lit={state === 'lit'}
+						data-site={stop}
 						disabled={!hydrated}
-						data-beacon={beaconState}
-						style:left={`${sites.beacon[0]}%`}
-						style:top={`${sites.beacon[1]}%`}
-						aria-label={`${beaconCopy.name} · ${beaconCopy[beaconState]}`}
-						title={beaconCopy[beaconState]}
-						aria-haspopup={beaconState === 'locked' ? undefined : 'dialog'}
-						onclick={visitBeacon}
-						onkeydown={(event) => moveFocus(event, 'beacon')}
+						data-beacon={stop === 'beacon' ? state : undefined}
+						data-greenhouse={stop === 'greenhouse' ? state : undefined}
+						style:left={`${sites[stop][0]}%`}
+						style:top={`${sites[stop][1]}%`}
+						aria-label={`${label.name} · ${label[state]}`}
+						title={label[state]}
+						aria-haspopup={state === 'locked' ? undefined : 'dialog'}
+						onclick={() => {
+							destination = stop;
+							visit?.();
+						}}
+						onkeydown={(event) => moveFocus(event, stop)}
 					>
-						<span class="beacon-light" aria-hidden="true"></span>
-						<svg viewBox="0 0 40 48" class="beacon-tower" aria-hidden="true">
-							<ellipse cx="20" cy="44" rx="17" ry="3.2" fill="#182e2d" opacity=".65" />
-							<path
-								d="m12 41 2-20h12l3 20 3 3H8z"
-								fill="#e5c58b"
-								stroke="#46392d"
-								stroke-width="1.6"
-							/>
-							<path d="m13 28 13-5 1 6-14 5z" fill="#a85b48" />
-							<path d="M10 18h20v4H10z" fill="#496269" stroke="#273d3c" />
-							<path d="M13 9h14v10H13z" class="lamp" stroke="#47392a" stroke-width="1.5" />
-							<path d="M17 10v8m6-8v8m-11 0h16" fill="none" stroke="#776642" stroke-width="1.5" />
-							<path
-								d="m9 9 10-7V0h2v2l10 7v2H9z"
-								fill="#405359"
-								stroke="#b1996c"
-								stroke-width="1.1"
-							/>
-						</svg>
-						<span class="beacon-status" aria-hidden="true">
+						{#if stop === 'beacon'}
+							<span class="beacon-light" aria-hidden="true"></span>
+							<svg viewBox="0 0 40 48" class="beacon-tower" aria-hidden="true">
+								<ellipse cx="20" cy="44" rx="17" ry="3.2" fill="#182e2d" opacity=".65" />
+								<path
+									d="m12 41 2-20h12l3 20 3 3H8z"
+									fill="#e5c58b"
+									stroke="#46392d"
+									stroke-width="1.6"
+								/>
+								<path d="m13 28 13-5 1 6-14 5z" fill="#a85b48" />
+								<path d="M10 18h20v4H10z" fill="#496269" stroke="#273d3c" />
+								<path d="M13 9h14v10H13z" class="lamp" stroke="#47392a" stroke-width="1.5" />
+								<path d="M17 10v8m6-8v8m-11 0h16" fill="none" stroke="#776642" stroke-width="1.5" />
+								<path
+									d="m9 9 10-7V0h2v2l10 7v2H9z"
+									fill="#405359"
+									stroke="#b1996c"
+									stroke-width="1.1"
+								/>
+							</svg>
+						{:else}
+							<span class="moon-glow" aria-hidden="true"></span>
+							<svg class="seed-house" viewBox="0 0 64 53" aria-hidden="true">
+								<ellipse cx="32" cy="48" rx="29" ry="4" fill="#192f32" opacity=".65" />
+								<g stroke-linejoin="round">
+									<path
+										d="m5 28 16-19 26-4 13 18-26 7z"
+										fill="#aadad1"
+										stroke="#263d40"
+										stroke-width="2.6"
+									/>
+									<path d="m21 9 26-4 13 18-26 7z" fill="#6799aa" />
+									<path
+										d="m6 28 15-18 13 20v16L6 43z"
+										fill="#417a79"
+										stroke="#294649"
+										stroke-width="2.4"
+									/>
+									<path
+										class="glass"
+										d="m34 30 25-7v18l-25 6z"
+										fill="#729f91"
+										stroke="#294649"
+										stroke-width="2.4"
+									/>
+									<path d="m8 27 13-15 11 17z" fill="#c4ddd0" />
+									<path
+										d="m13 43 1-13 12 1v13z"
+										fill="#294e50"
+										stroke="#dcc49a"
+										stroke-width="1.5"
+									/>
+									<g class="moon-flowers">
+										<path
+											d="M39 44q2-6 2-10m6 8q-1-5 2-12m3 10 2-8"
+											fill="none"
+											stroke="#b6e1a1"
+											stroke-width="1.6"
+										/>
+										<path
+											d="m37 34 2-3 2 2 2-3 2 3-3 4h-2zm8-4 2-3 2 2 2-3 2 3-3 4h-2zm7 3 1-3 2 1 2-2 1 3-3 3z"
+											fill="#ffdb9f"
+											stroke="#b47974"
+											stroke-width=".7"
+										/>
+									</g>
+									<path
+										d="m32 7 14 20v17m-3-38 13 18M5 28l29 3 26-8M6 43l28 4 25-6"
+										fill="none"
+										stroke="#d6c498"
+										stroke-width="2"
+									/>
+									<path d="m18 7 29-4" stroke="#4c6262" stroke-width="3" stroke-linecap="round" />
+								</g>
+							</svg>
+							<span class="moon-pollen" aria-hidden="true"></span>
+						{/if}
+						<span class="quest-status" class:beacon-status={stop === 'beacon'} aria-hidden="true">
 							<Icon
-								name={beaconState === 'lit' ? 'check' : beaconState === 'ready' ? 'spark' : 'lock'}
+								name={state === 'lit' ? 'check' : state === 'ready' ? 'spark' : 'lock'}
 								size={10}
 								stroke={2.6}
 							/>
 						</span>
-						<span class="pin-name" aria-hidden="true">{beaconCopy.name}</span>
+						<span class="pin-name" aria-hidden="true">{label.name}</span>
 					</button>
-				{/if}
+				{/each}
 			{/if}
 		</div>
 	</div>
@@ -416,12 +502,14 @@
 			<span class="readout" role="status">
 				<Icon name="compass" size={20} /><span>
 					{destination === 'beacon'
-						? beaconCopy.name
-						: activeSite
-							? m[destination]
-							: zoomIndex
-								? copy.pan
-								: m.choosePlace}
+						? beaconLabels[locale].name
+						: destination === 'greenhouse'
+							? greenhouseLabel.name
+							: activeSite
+								? m[destination]
+								: zoomIndex
+									? copy.pan
+									: m.choosePlace}
 				</span>
 			</span>
 			<div class="magnification">
@@ -708,7 +796,7 @@
 			transform: translateY(-2px) rotate(4deg);
 		}
 	}
-	.beacon {
+	.quest-pin {
 		position: absolute;
 		z-index: 2;
 		transform: translate(-50%, -50%);
@@ -722,7 +810,7 @@
 		place-items: center;
 		color: #fff2c7;
 	}
-	.beacon:focus-visible {
+	.quest-pin:focus-visible {
 		outline: 3px solid white;
 		outline-offset: 1px;
 	}
@@ -744,7 +832,7 @@
 	.beacon:focus-visible .beacon-tower {
 		transform: translateY(-2px);
 	}
-	.beacon-status {
+	.quest-status {
 		position: absolute;
 		right: 1px;
 		bottom: 3px;
@@ -757,13 +845,88 @@
 		background: #223b40;
 		border: 1px solid #e4d8af;
 	}
-	.beacon.ready .beacon-status {
+	.quest-pin.ready .quest-status {
 		color: #483219;
 		background: #ffdd91;
 	}
-	.beacon.lit .beacon-status {
+	.quest-pin.lit .quest-status {
 		color: #103c35;
 		background: #a4f1b6;
+	}
+	.seed-house {
+		position: relative;
+		width: 56px;
+		height: 47px;
+		filter: drop-shadow(0 1px 1px #1d393c) drop-shadow(0 0 1px #fff0c7);
+		transition: transform 180ms ease-out;
+	}
+	.greenhouse:hover .seed-house,
+	.greenhouse:focus-visible .seed-house {
+		transform: translateY(-2px);
+	}
+	.greenhouse.ready .glass {
+		fill: #a7bea1;
+	}
+	.greenhouse.lit .glass {
+		fill: #819b95;
+	}
+	.moon-flowers {
+		opacity: 0;
+	}
+	.greenhouse.lit .moon-flowers {
+		opacity: 1;
+	}
+	.moon-glow,
+	.moon-pollen {
+		position: absolute;
+		pointer-events: none;
+		opacity: 0;
+	}
+	.moon-glow {
+		inset: -14px -20px;
+		background: radial-gradient(ellipse at center, #ffe79dba, #e8a5b757 45%, transparent 70%);
+	}
+	.greenhouse.ready .moon-glow,
+	.greenhouse.lit .moon-glow {
+		opacity: 1;
+	}
+	.moon-pollen {
+		left: 10%;
+		top: 0;
+		width: 3px;
+		height: 3px;
+		border-radius: 50%;
+		color: #fff5b9;
+		background: currentColor;
+		box-shadow:
+			11px -3px 0 currentColor,
+			41px 12px 0 #ffe7af,
+			36px -5px 0 #d6eeef;
+	}
+	.greenhouse.lit .moon-pollen {
+		opacity: 0.9;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.greenhouse.ready .moon-glow {
+			animation: beckon 2.6s ease-in-out infinite alternate;
+		}
+		.greenhouse.lit .moon-pollen {
+			animation: pollen-drift 3.2s ease-in-out infinite;
+		}
+	}
+	@keyframes pollen-drift {
+		0% {
+			transform: translateY(6px);
+			opacity: 0;
+		}
+		25%,
+		65% {
+			opacity: 0.9;
+		}
+		100% {
+			transform: translate(4px, -6px);
+			opacity: 0;
+		}
 	}
 	.beacon-light {
 		position: absolute;
@@ -812,7 +975,7 @@
 			transform: rotate(16deg);
 		}
 	}
-	.beacon .pin-name {
+	.quest-pin .pin-name {
 		top: 100%;
 	}
 	.beacon.lit .pin-name {
@@ -820,15 +983,19 @@
 		border-color: #d1b263;
 	}
 	@container (max-width: 550px) {
+		.seed-house {
+			width: 40px;
+			height: 34px;
+		}
 		.beacon-tower {
 			width: 27px;
 			height: 34px;
 		}
-		.beacon-status {
+		.quest-status {
 			right: 4px;
 			bottom: 5px;
 		}
-		.beacon:focus-visible .pin-name {
+		.quest-pin:focus-visible .pin-name {
 			display: block;
 			top: auto;
 			bottom: calc(100% - 3px);
@@ -914,6 +1081,7 @@
 			opacity: 0.45;
 		}
 		.travel-trace,
+		.seed-house,
 		.beacon-tower,
 		.pin-face {
 			transition: none;

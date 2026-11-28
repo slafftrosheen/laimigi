@@ -1,53 +1,93 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
+	import { onMount } from 'svelte';
 	import { getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
-	import { beaconCopy } from '#lib/i18n/beacon-story';
-	import { BEACON_STATIONS, beaconRoute, type BeaconStation } from '#lib/learning/beacon-story';
+	import { questCopy } from '#lib/i18n/quests';
+	import { BEACON_STATIONS, type BeaconStation } from '#lib/learning/beacon-story';
+	import { quests, questRoute, type QuestId } from '#lib/learning/quests';
 	import Icon from './Icon.svelte';
 
-	let {
-		locale,
-		completed,
-		lit,
-		onstation,
-		onbeacon
-	}: {
+	type TrailProps = {
 		locale: Locale;
 		completed: readonly LocationKey[];
-		lit: boolean;
-		onstation: (station: BeaconStation) => void;
-		onbeacon: () => void;
-	} = $props();
+	} & (
+		| {
+				quest?: never;
+				lit: boolean;
+				onstation: (station: BeaconStation) => void;
+				onbeacon: () => void;
+		  }
+		| {
+				quest: QuestId;
+				finished: boolean;
+				onstation: (station: LocationKey) => void;
+				onfinale: () => void;
+		  }
+	);
+	let props: TrailProps = $props();
+	let quest = $derived(props.quest ?? 'beacon');
+	let completed = $derived(props.completed);
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
 
 	const heading = $props.id();
-	const marks: Record<BeaconStation, string> = {
+	const marks: Record<LocationKey, string> = {
 		observatory: 'M3 5l6-2 6 3 6-2v16l-6 2-6-3-6 2z M9 3v6m0 5v5m6-13v4m0 6v6 M6 14l4-4 4 3 4-5',
 		workshop:
 			'M9.5 3h5l.6 2.7 2 1.2 2.6-.8 2 3.5-2 2v1.2l2 2-2 3.5-2.6-.8-2 1.2-.6 2.7h-5l-.6-2.7-2-1.2-2.6.8-2-3.5 2-2v-1.2l-2-2 2-3.5 2.6.8 2-1.2z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
-		tree: 'M8.5 8a3.5 3.5 0 1 1 7 0 M6 8h12l3 12H3z M9 15h6'
+		tree: 'M8.5 8a3.5 3.5 0 1 1 7 0 M6 8h12l3 12H3z M9 15h6',
+		garden: 'M5 4h14l-1 16H6z M5 7h14 M10 16c0-4 1-6 5-7 0 4-1 7-5 7Z M9.5 17l4-5',
+		library: 'm3 5 5-2 7 2 6-2v16l-6 2-7-2-5 2z M8 4v3m7 9v4 M6 15l4-5 4 3 4-5 M16 8h2v2',
+		school: 'm5 3 6 3v6l-6 3-4-3V6z M4 8h3v3H4z M10 13l9 8 3-3-2-2-2 2-2-2 1-2-5-4'
 	};
-	let route = $derived(beaconRoute(completed));
-	let shining = $derived(lit && route.ready);
-	let t = $derived(beaconCopy[locale]);
-	let m = $derived(getMessages(locale));
+	let route = $derived(questRoute(quest, completed));
+	let restored = $derived(route.ready && ('finished' in props ? props.finished : props.lit));
+	let t = $derived(questCopy(props.locale, quest));
+	let m = $derived(getMessages(props.locale));
+
+	function visit(station: LocationKey) {
+		if (props.quest) props.onstation(station);
+		else {
+			const beaconStation = BEACON_STATIONS.find((site) => site === station);
+			if (beaconStation) props.onstation(beaconStation);
+		}
+	}
+	function enter() {
+		if ('onfinale' in props) props.onfinale();
+		else props.onbeacon();
+	}
 </script>
 
 <section
 	class="story"
-	data-story-state={shining ? 'lit' : route.ready ? 'ready' : 'locked'}
+	class:moon={quest === 'moon-garden'}
+	data-quest={quest}
+	data-story-state={restored
+		? quest === 'beacon'
+			? 'lit'
+			: 'blooming'
+		: route.ready
+			? 'ready'
+			: 'locked'}
 	aria-labelledby={heading}
 >
 	<div class="chamber-art" aria-hidden="true">
-		<img src={asset('world/beacon-chamber.webp')} alt="" loading="lazy" decoding="async" />
-		{#if shining}<div class="beam"></div>{/if}
+		<img src={asset(quests[quest].image)} alt="" loading="lazy" decoding="async" />
+		{#if restored}
+			{#if quest === 'beacon'}<div class="beam"></div>
+			{:else}<div class="pollen"><i></i><i></i><i></i><i></i><i></i></div>
+			{/if}
+		{/if}
 	</div>
 	<div class="story-content">
 		<div class="briefing">
 			<h2 id={heading}>{t.title}</h2>
-			<p>{shining ? t.lit : route.ready ? t.ready : t.intro}</p>
+			<p>{restored ? t.done : route.ready ? t.ready : t.intro}</p>
 		</div>
 		<ul class="route" aria-label={t.parts}>
-			{#each BEACON_STATIONS as station (station)}
+			{#each quests[quest].stations as station (station)}
 				{@const earned = completed.includes(station)}
 				<li
 					data-station={station}
@@ -55,7 +95,7 @@
 					class:earned
 					class:up-next={route.next === station}
 				>
-					<button type="button" onclick={() => onstation(station)}>
+					<button type="button" disabled={!mounted} onclick={() => visit(station)}>
 						<span class="medallion" aria-hidden="true">
 							<svg
 								width="22"
@@ -80,16 +120,16 @@
 		<div class="trail-footer">
 			{#if route.next}
 				{@const next = route.next}
-				<button type="button" class="next" onclick={() => onstation(next)}>
+				<button type="button" class="next" disabled={!mounted} onclick={() => visit(next)}>
 					{t.stations[next].visit}<Icon name="arrow" size={17} />
 				</button>
 			{:else}
-				<button type="button" class="next" onclick={onbeacon}>
-					{shining ? t.replay : t.light}<Icon name="arrow" size={17} />
+				<button type="button" class="next" disabled={!mounted} onclick={enter}>
+					{restored ? t.replay : t.launch}<Icon name="arrow" size={17} />
 				</button>
 			{/if}
 			<span class="progress" role="status" aria-atomic="true">
-				{route.collected.length} / {BEACON_STATIONS.length}
+				{route.collected.length} / {quests[quest].stations.length}
 				{t.parts}
 			</span>
 		</div>
@@ -126,7 +166,8 @@
 	.story[data-story-state='ready'] .chamber-art img {
 		filter: saturate(0.76) brightness(0.84);
 	}
-	.story[data-story-state='lit'] .chamber-art img {
+	.story[data-story-state='lit'] .chamber-art img,
+	.story[data-story-state='blooming'] .chamber-art img {
 		filter: saturate(1.1) brightness(1.06);
 	}
 	.chamber-art::after {
@@ -286,7 +327,86 @@
 		clip-path: polygon(0 0, 100% 47%, 100% 53%, 0 100%);
 		transform: rotate(-10deg);
 	}
+	.moon {
+		background: #182d33;
+		border-color: #52797b;
+	}
+	.moon h2 {
+		color: #e0f6dd;
+	}
+	.moon .chamber-art img {
+		object-position: 70% 56%;
+	}
+	.moon .next {
+		background: #b9e4cd;
+		border-color: #d7f3dc;
+		color: #183c36;
+	}
+	.moon .next:hover {
+		background: #d4f0d8;
+	}
+	.moon .up-next .medallion {
+		color: #d0f1d9;
+		border-color: #a4e2c0;
+		box-shadow: 0 0 0 3px #a4e2c023;
+	}
+	.moon .earned .medallion {
+		color: #1a473d;
+		background: #b0dac5;
+	}
+	.pollen {
+		position: absolute;
+		inset: 0 0 0 50%;
+		pointer-events: none;
+	}
+	.pollen i {
+		position: absolute;
+		left: 31%;
+		top: 52%;
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: #edffe9;
+		box-shadow: 0 0 7px 2px #a1f5d6ad;
+	}
+	.pollen i:nth-child(2) {
+		left: 48%;
+		top: 38%;
+		animation-delay: -1.1s;
+	}
+	.pollen i:nth-child(3) {
+		left: 61%;
+		top: 56%;
+		animation-delay: -2.6s;
+	}
+	.pollen i:nth-child(4) {
+		left: 82%;
+		top: 62%;
+		animation-delay: -3.4s;
+	}
+	.pollen i:nth-child(5) {
+		left: 68%;
+		top: 29%;
+		animation-delay: -1.9s;
+	}
 	@media (prefers-reduced-motion: no-preference) {
+		.pollen i {
+			animation-name: float-pollen;
+			animation-duration: 4.2s;
+			animation-iteration-count: infinite;
+			animation-timing-function: ease-in-out;
+		}
+		@keyframes float-pollen {
+			0%,
+			100% {
+				opacity: 0.24;
+				transform: translate(0, 1px);
+			}
+			55% {
+				opacity: 1;
+				transform: translate(3px, -7px);
+			}
+		}
 		.chamber-art img {
 			transition: filter 0.6s ease-out;
 		}

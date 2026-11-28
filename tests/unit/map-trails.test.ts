@@ -15,6 +15,15 @@ describe('painted atlas trails', () => {
 		}
 	});
 
+	it('takes the riverside path directly from the garden to the greenhouse', () => {
+		const route = planTrail(moorings.garden, 'greenhouse');
+		expect(route.points.every((point, i) => !i || point[1] > route.points[i - 1][1])).toBe(true);
+		const halfway = trailPosition(route, 0.5);
+		const back = planTrail(halfway, 'garden');
+		expect(back.total).toBeCloseTo(route.total / 2, 6);
+		expect(trailPosition(back, 1)).toEqual(moorings.garden);
+	});
+
 	it('turns down a branch mid-walk without jumping back to the previous door', () => {
 		const journey = planTrail(moorings.observatory, 'beacon');
 		const interruption = trailPosition(journey, 0.46);

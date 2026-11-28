@@ -5,15 +5,22 @@
 	import { onMount, tick } from 'svelte';
 	import { formatMessage, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import { atlasText } from '#lib/i18n/atlas';
-	import { beaconCopy } from '#lib/i18n/beacon-story';
+	import { questCopy, stationCopy } from '#lib/i18n/quests';
 	import { fieldActivities } from '#lib/i18n/field-activities';
 	import { nextStation, readPlace } from '#lib/learning/atlas';
 	import { createAtlasSound } from '#lib/learning/atlas-sound';
 	import { openFieldJournal } from '#lib/learning/field-journal';
-	import { beaconRoute, openBeaconRecord, type BeaconStation } from '#lib/learning/beacon-story';
+	import {
+		quests,
+		questRoute,
+		openQuestRecord,
+		readQuest,
+		type QuestId
+	} from '#lib/learning/quests';
 	import { AGE_BANDS, type AgeBand, type ChildProfile } from '#lib/types';
 	import BeaconChamber from './BeaconChamber.svelte';
-	import StoryTrail from './StoryTrail.svelte';
+	import MoonGarden from './MoonGarden.svelte';
+	import QuestBook from './QuestBook.svelte';
 	import FieldActivity from './FieldActivity.svelte';
 	import FieldJournal from './FieldJournal.svelte';
 	import WorldMap from './WorldMap.svelte';
@@ -42,28 +49,59 @@
 		tree: 'world/places/tree.webp'
 	} as const;
 
+	const chambers = { beacon: BeaconChamber, greenhouse: MoonGarden } as const;
+	type Finale = keyof typeof chambers;
+	type Scene = LocationKey | Finale;
+
+	function isFinale(value: string | null): value is Finale {
+		return value === 'beacon' || value === 'greenhouse';
+	}
+
 	let t = $derived(atlasText[locale]);
 	let m = $derived(getMessages(locale));
 	let mounted = $state(false);
 	let journal = $derived(openFieldJournal(heroId, mounted ? undefined : null));
-	let record = $derived(openBeaconRecord(heroId, mounted ? undefined : null));
-	let route = $derived(beaconRoute($journal));
-	let beaconLit = $derived(route.ready && $record);
-	let storyCopy = $derived(beaconCopy[contentLocale]);
-	let selected = $derived(readPlace(page.url.searchParams.get('place')));
-	let beaconSelected = $derived(page.url.searchParams.get('place') === 'beacon');
-	let storyEntry = $derived(page.url.searchParams.get('trail') === 'beacon');
+	let beacon = $derived(openQuestRecord('beacon', heroId, mounted ? undefined : null));
+	let garden = $derived(openQuestRecord('moon-garden', heroId, mounted ? undefined : null));
+	let routes = $derived({
+		beacon: questRoute('beacon', $journal),
+		'moon-garden': questRoute('moon-garden', $journal)
+	});
+	let cleared = $derived({
+		beacon: routes.beacon.ready && $beacon,
+		'moon-garden': routes['moon-garden'].ready && $garden
+	});
+	let placeParam = $derived(page.url.searchParams.get('place'));
+	let selected = $derived(readPlace(placeParam));
+	let selectedFinale = $derived(isFinale(placeParam) ? placeParam : null);
+	let storyEntry = $derived(readQuest(page.url.searchParams.get('trail')));
+	let questId: QuestId = $derived(
+		selectedFinale === 'greenhouse'
+			? 'moon-garden'
+			: selectedFinale === 'beacon'
+				? 'beacon'
+				: (storyEntry ?? 'beacon')
+	);
+	let route = $derived(routes[questId]);
+	let storyCopy = $derived(questCopy(contentLocale, questId));
+	let stageCopy = $derived(questCopy(locale, questId));
+	let finaleLabel = $derived(questId === 'beacon' ? t.beacon : t.greenhouse);
+	let enterLabel = $derived(questId === 'beacon' ? t.enterBeacon : t.enterGreenhouse);
 	let station = $derived(selected || (storyEntry && route.next) || nextStation($journal) || 'tree');
 	let brief = $derived(fieldActivities[contentLocale][station]);
 	let featured = $derived(
-		beaconSelected
+		selectedFinale
 			? {
-					name: t.beacon,
+					name: finaleLabel,
 					title: storyCopy.title,
-					image: asset('world/beacon-chamber.webp'),
-					summary: beaconLit ? storyCopy.lit : route.ready ? storyCopy.ready : storyCopy.intro,
-					icon: 'spark',
-					action: route.ready ? t.enterBeacon : t.viewTrail
+					image: asset(quests[questId].image),
+					summary: cleared[questId]
+						? storyCopy.done
+						: route.ready
+							? storyCopy.ready
+							: storyCopy.intro,
+					icon: selectedFinale === 'beacon' ? 'spark' : 'garden',
+					action: route.ready ? enterLabel : t.viewTrail
 				}
 			: {
 					name: m[station],
@@ -75,8 +113,8 @@
 				}
 	);
 	let guestAge = $state<AgeBand>('7-9');
-	let playing = $state<LocationKey | 'beacon' | null>(null);
-	let questStep = $state<BeaconStation | null>(null);
+	let playing = $state<Scene | null>(null);
+	let questStep = $state<LocationKey | null>(null);
 	let finished = $state(false);
 	let soundOn = $state(false);
 	let modal: HTMLDialogElement;
@@ -108,15 +146,15 @@
 	}
 
 	async function selectPlace(
-		place: LocationKey | 'beacon',
+		place: Scene,
 		focusButton = false,
-		story = false,
+		story: QuestId | null = null,
 		playArrival = true
 	) {
-		if (place !== page.url.searchParams.get('place') || (story && !storyEntry)) {
+		if (place !== placeParam || (story && story !== storyEntry)) {
 			const url = new URL(page.url.href);
 			url.searchParams.set('place', place);
-			if (story) url.searchParams.set('trail', 'beacon');
+			if (story) url.searchParams.set('trail', story);
 			url.hash = '';
 			if (playArrival && soundOn) void sound.play('arrive');
 			await goto(url, { noScroll: true, keepFocus: true });
@@ -124,7 +162,16 @@
 		if (focusButton) stationButton?.focus();
 	}
 
-	async function showScene(scene: LocationKey | 'beacon') {
+	async function selectQuest(id: QuestId) {
+		if (id === questId) return;
+		const url = new URL(page.url.href);
+		url.searchParams.set('trail', id);
+		url.searchParams.delete('place');
+		url.hash = quests[id].anchor;
+		await goto(url, { noScroll: true, keepFocus: true });
+	}
+
+	async function showScene(scene: Scene) {
 		finished = false;
 		playing = scene;
 		if (soundOn) void sound.play('launch');
@@ -135,36 +182,39 @@
 		sceneHeading?.focus({ preventScroll: true });
 	}
 
-	async function openStation(place: LocationKey, step: BeaconStation | null = null) {
-		questStep = step;
+	async function openStation(place: LocationKey, story: QuestId | null = null) {
+		questStep = story ? place : null;
 		await showScene(place);
-		await selectPlace(place, false, Boolean(step), false);
+		await selectPlace(place, false, story, false);
 	}
 
-	function openBeacon() {
-		void selectPlace('beacon', false, true, false);
-		if (!route.ready) {
+	async function openFinale(id: QuestId) {
+		const site = quests[id].finale;
+		await selectPlace(site, false, id, false);
+		if (selectedFinale !== site) return;
+		if (!routes[id].ready) {
 			storyBlock.focus();
 			storyBlock.scrollIntoView({ block: 'nearest' });
 			return;
 		}
 		questStep = null;
-		void showScene('beacon');
+		await showScene(site);
 	}
 
-	function lightBeacon() {
+	function completeQuest() {
 		if (!route.ready) {
 			modal.close();
 			storyBlock.focus();
 			return;
 		}
-		record.light($journal);
+		const record = questId === 'beacon' ? beacon : garden;
+		record.finish($journal);
 		finished = true;
-		if (soundOn) void sound.play('beacon');
+		if (soundOn) void sound.play(questId === 'beacon' ? 'beacon' : 'bloom');
 	}
-	function returnToBeacon() {
+	function returnToMap() {
 		modal.close();
-		atlasGrid.querySelector<HTMLButtonElement>('[data-beacon]')?.focus();
+		atlasGrid.querySelector<HTMLButtonElement>(`[data-site="${quests[questId].finale}"]`)?.focus();
 	}
 	function collect(place: LocationKey) {
 		journal.stamp(place);
@@ -174,11 +224,11 @@
 
 	async function continueJourney() {
 		if (questStep) {
-			if (route.next) await openStation(route.next, route.next);
-			else openBeacon();
+			if (route.next) await openStation(route.next, questId);
+			else await openFinale(questId);
 			return;
 		}
-		const next = nextStation($journal, playing && playing !== 'beacon' ? playing : undefined);
+		const next = nextStation($journal, playing && !isFinale(playing) ? playing : undefined);
 		modal.close();
 		if (next) await selectPlace(next, true);
 		else journalBlock.focus();
@@ -230,17 +280,19 @@
 	<WorldMap
 		{locale}
 		{avatar}
-		beaconState={beaconLit ? 'lit' : route.ready ? 'ready' : 'locked'}
-		onbeacon={openBeacon}
-		active={beaconSelected ? 'beacon' : station}
+		beaconState={cleared.beacon ? 'lit' : routes.beacon.ready ? 'ready' : 'locked'}
+		greenhouseState={cleared['moon-garden']
+			? 'lit'
+			: routes['moon-garden'].ready
+				? 'ready'
+				: 'locked'}
+		onbeacon={() => void openFinale('beacon')}
+		ongreenhouse={() => void openFinale('moon-garden')}
+		active={selectedFinale ?? station}
 		completed={$journal}
 		onselect={(place) => void selectPlace(place)}
 	/>
-	<article
-		class="station-card"
-		data-place={beaconSelected ? 'beacon' : station}
-		aria-label={featured.name}
-	>
+	<article class="station-card" data-place={selectedFinale ?? station} aria-label={featured.name}>
 		{#key featured.image}
 			<div class="station-art">
 				<img src={featured.image} alt="" />
@@ -258,9 +310,9 @@
 				disabled={!mounted}
 				bind:this={stationButton}
 				onclick={() =>
-					beaconSelected
-						? openBeacon()
-						: openStation(station, storyEntry && station === route.next ? route.next : null)}
+					selectedFinale
+						? openFinale(questId)
+						: openStation(station, storyEntry && station === route.next ? questId : null)}
 			>
 				{featured.action}<Icon name="arrow" size={20} />
 			</button>
@@ -270,13 +322,15 @@
 		</div>
 	</article>
 </div>
-<div class="story-block" id="river-beacon" tabindex="-1" bind:this={storyBlock}>
-	<StoryTrail
+<div class="story-block" id={quests[questId].anchor} tabindex="-1" bind:this={storyBlock}>
+	<QuestBook
 		{locale}
+		selected={questId}
 		completed={$journal}
-		lit={beaconLit}
-		onstation={(place) => void openStation(place, place)}
-		onbeacon={openBeacon}
+		finished={cleared}
+		onselect={selectQuest}
+		onstation={(place) => void openStation(place, questId)}
+		onfinale={() => void openFinale(questId)}
 	/>
 </div>
 <div class="journal-block" id="field-journal" tabindex="-1" bind:this={journalBlock}>
@@ -291,8 +345,8 @@
 		playing = null;
 		questStep = null;
 	}}
-	aria-label={playing === 'beacon'
-		? t.beacon
+	aria-label={isFinale(playing)
+		? finaleLabel
 		: playing
 			? fieldActivities[contentLocale][playing].title
 			: t.station}
@@ -301,31 +355,42 @@
 		{@const current = playing}
 		<div class="expedition-top">
 			<span tabindex="-1" bind:this={sceneHeading}>
-				<Icon name={current === 'beacon' ? 'spark' : current} size={19} />{current === 'beacon'
-					? t.beacon
-					: m[current]}
+				<Icon
+					name={current === 'beacon' ? 'spark' : current === 'greenhouse' ? 'garden' : current}
+					size={19}
+				/>{isFinale(current) ? finaleLabel : m[current]}
 			</span>
 			<button type="button" aria-label={t.close} onclick={() => modal.close()}>
 				<Icon name="close" size={20} />
 			</button>
 		</div>
-		{#if current === 'beacon'}
-			<div class="beacon-window" aria-hidden="true" class:glowing={beaconLit}>
-				<img src={asset('world/beacon-chamber.webp')} alt="" />
+		{#if isFinale(current)}
+			{@const Game = chambers[current]}
+			<div
+				class="beacon-window"
+				class:garden-window={current === 'greenhouse'}
+				aria-hidden="true"
+				class:glowing={cleared[questId]}
+			>
+				<img src={asset(quests[questId].image)} alt="" />
 			</div>
 			<div class="activity-pad" lang={contentLocale}>
-				<BeaconChamber
+				<Game
 					locale={contentLocale}
 					ageBand={ageBand ?? guestAge}
-					oncomplete={lightBeacon}
+					oncomplete={completeQuest}
 					onrestart={() => (finished = false)}
 				/>
 			</div>
 			{#if finished}
-				<div class="stamp-receipt beacon-receipt">
-					<span role="status"><Icon name="spark" size={20} />{t.beaconLit}</span>
-					<button type="button" onclick={returnToBeacon}>
-						{t.seeBeacon}<Icon name="arrow" size={16} />
+				<div class="stamp-receipt" class:beacon-receipt={current === 'beacon'}>
+					<span role="status">
+						<Icon name={current === 'beacon' ? 'spark' : 'garden'} size={20} />{current === 'beacon'
+							? t.beaconLit
+							: t.blooming}
+					</span>
+					<button type="button" onclick={returnToMap}>
+						{current === 'beacon' ? t.seeBeacon : t.seeGarden}<Icon name="arrow" size={16} />
 					</button>
 				</div>
 			{/if}
@@ -335,7 +400,7 @@
 					<Icon name="compass" size={22} />
 					<div>
 						<strong>{storyCopy.title}</strong>
-						<p>{storyCopy.stations[questStep].goal}</p>
+						<p>{stationCopy(contentLocale, questStep).goal}</p>
 					</div>
 				</div>
 			{/if}
@@ -354,14 +419,14 @@
 				<div class="stamp-receipt">
 					<span role="status">
 						<Icon name="check" size={19} />{questStep
-							? beaconCopy[locale].stations[questStep].item + ' · ' + beaconCopy[locale].collected
+							? stationCopy(locale, questStep).item + ' · ' + stageCopy.collected
 							: t.stamped}
 					</span>
 					<button type="button" onclick={continueJourney}>
 						{questStep
 							? route.next
 								? formatMessage(t.goTo, { place: m[route.next] })
-								: t.enterBeacon
+								: enterLabel
 							: nextStation($journal, current)
 								? t.next
 								: t.complete}<Icon name="arrow" size={16} />
@@ -420,6 +485,12 @@
 		inset: 0;
 		background: linear-gradient(105deg, transparent 15%, #ffcf7666 50%, transparent 85%);
 		mix-blend-mode: screen;
+	}
+	.garden-window img {
+		object-position: 70% 56%;
+	}
+	.garden-window.glowing::after {
+		background: radial-gradient(ellipse at 78% 70%, #baf8db73, transparent 55%);
 	}
 	.stamp-receipt.beacon-receipt {
 		background: #ffe5a7;

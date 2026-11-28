@@ -60,7 +60,7 @@ export function childRouteAllowed(
 		(pathname.startsWith('/_app/') ||
 			pathname === '/favicon.svg' ||
 			pathname === '/robots.txt' ||
-			/^\/world\/(?:discovery-(?:atlas|hero)|beacon-chamber|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
+			/^\/world\/(?:discovery-(?:atlas|hero)|beacon-chamber|moon-garden|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
 				pathname
 			))
 	);

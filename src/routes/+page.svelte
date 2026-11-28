@@ -1,13 +1,26 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { getMessages, type LocationKey } from '#lib/i18n/index';
 	import { landing } from '#lib/i18n/landing';
+	import { questCopy } from '#lib/i18n/quests';
+	import { openFieldJournal } from '#lib/learning/field-journal';
+	import { openQuestRecord, questRoute, quests } from '#lib/learning/quests';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
 	let copy = $derived(landing[data.locale]);
+
+	const storyOrder = ['moon-garden', 'beacon'] as const;
+	let mounted = $state(false);
+	let guestJournal = $derived(openFieldJournal(null, mounted ? undefined : null));
+	let gardenRecord = $derived(openQuestRecord('moon-garden', null, mounted ? undefined : null));
+	let beaconRecord = $derived(openQuestRecord('beacon', null, mounted ? undefined : null));
+	onMount(() => {
+		mounted = true;
+	});
 
 	const places = [
 		'observatory',
@@ -134,31 +147,58 @@
 	</div>
 </section>
 
-<section class="dispatch container" aria-labelledby="beacon-title">
-	<a
-		class="beacon-story"
-		href={resolve('/atlas?trail=beacon#river-beacon')}
-		aria-labelledby="beacon-title beacon-link-label"
-		aria-describedby="beacon-premise"
-	>
-		<div class="beacon-illustration">
-			<img
-				src={asset('world/beacon-chamber.webp')}
-				width="1080"
-				height="720"
-				alt=""
-				loading="lazy"
-				decoding="async"
-			/>
-		</div>
-		<div class="beacon-letter">
-			<h2 id="beacon-title">{copy.beacon.title}</h2>
-			<p id="beacon-premise">{copy.beacon.premise}</p>
-			<span class="beacon-link" id="beacon-link-label">
-				{copy.beacon.enter}<Icon name="arrow" size={17} />
-			</span>
-		</div>
-	</a>
+<section class="dispatch container" aria-labelledby="story-heading">
+	<h2 id="story-heading">{copy.stories.heading}</h2>
+	<div class="story-shelf">
+		{#each storyOrder as id (id)}
+			{@const story = questCopy(data.locale, id)}
+			{@const route = questRoute(id, $guestJournal)}
+			{@const progress = `${route.collected.length} / ${quests[id].stations.length}`}
+			{@const finished = route.ready && (id === 'beacon' ? $beaconRecord : $gardenRecord)}
+			{@const action = finished
+				? story.replay
+				: route.ready
+					? story.launch
+					: route.collected.length
+						? copy.stories.resume
+						: copy.stories.start}
+			<a
+				class="story-cover"
+				class:garden={id === 'moon-garden'}
+				href={resolve(`/atlas?trail=${id}#${quests[id].anchor}`)}
+				aria-labelledby={id + '-cover-title ' + id + '-cover-action'}
+				aria-describedby={route.collected.length
+					? `${id}-cover-premise ${id}-cover-progress`
+					: `${id}-cover-premise`}
+			>
+				<img
+					src={asset(quests[id].image)}
+					width="1080"
+					height="720"
+					alt=""
+					loading="lazy"
+					decoding="async"
+				/>
+				<div class="cover-letter">
+					<h3 id={id + '-cover-title'}>{story.title}</h3>
+					<p id={id + '-cover-premise'}>
+						{id === 'beacon' ? copy.stories.beacon : copy.stories.garden}
+					</p>
+					<div class="cover-foot">
+						<span class="cover-action" id={id + '-cover-action'}>
+							{action}<Icon name="arrow" size={17} />
+						</span>
+						{#if route.collected.length}
+							<span class="cover-progress" id={id + '-cover-progress'}>
+								<Icon name={finished ? 'check' : 'compass'} size={15} />{progress}
+								<span class="sr-only">{story.parts}</span>
+							</span>
+						{/if}
+					</div>
+				</div>
+			</a>
+		{/each}
+	</div>
 </section>
 
 <section class="guide container" id="world" aria-labelledby="guide-title">
@@ -464,82 +504,134 @@
 	.dispatch {
 		padding-top: clamp(32px, 4vw, 60px);
 	}
-	.beacon-story {
+	.dispatch > h2 {
+		margin: 0 0 clamp(16px, 2.2vw, 28px);
+		color: #203b35;
+		text-wrap: balance;
+	}
+	.story-shelf {
 		display: grid;
-		grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-		overflow: hidden;
-		border: 1px solid #d5c9a9;
-		border-radius: 18px;
-		background: #f1ead5;
-		color: #213c35;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: clamp(12px, 1.8vw, 22px);
 	}
-	.beacon-illustration {
+	.story-cover {
+		--cover-night: #182a37;
+		--cover-ink: #ffda95;
 		position: relative;
+		isolation: isolate;
+		display: grid;
+		align-content: end;
+		border-radius: 18px;
 		overflow: hidden;
-		min-height: 175px;
-		background: #19333c;
+		border: 1px solid #28464c;
+		background: var(--cover-night);
+		color: #fff9e8;
+		min-height: clamp(255px, 28vw, 368px);
 	}
-	.beacon-illustration img {
+	.story-cover.garden {
+		--cover-night: #172e31;
+		--cover-ink: #c6efcf;
+	}
+	.story-cover img,
+	.story-cover::after {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
+		z-index: -1;
+	}
+	.story-cover img {
 		object-fit: cover;
-		object-position: 65% 35%;
+		object-position: 65% 38%;
 	}
-	.beacon-letter {
-		display: grid;
-		align-content: center;
-		justify-items: start;
-		padding: clamp(22px, 3vw, 42px);
+	.story-cover::after {
+		content: '';
+		background: linear-gradient(
+			0deg,
+			var(--cover-night) 0%,
+			var(--cover-night) 16%,
+			#10232be8 39%,
+			#132a3238 70%,
+			transparent
+		);
 	}
-	.beacon-letter h2 {
-		font-size: clamp(1.8rem, 3.5vw, 3.4rem);
-		line-height: 1.07;
+	.cover-letter {
+		min-width: 0;
+		padding: clamp(18px, 2.5vw, 34px);
+		padding-top: clamp(104px, 11vw, 155px);
+	}
+	.cover-letter h3 {
+		font: 500 clamp(1.65rem, 3vw, 2.85rem)/1.08 var(--font-display);
+		letter-spacing: -0.035em;
 		text-wrap: balance;
 	}
-	.beacon-letter p {
-		color: #465b4c;
-		max-width: 51ch;
-		font-size: 0.94rem;
-		line-height: 1.55;
-		margin-block: 11px 15px;
+	.cover-letter p {
+		margin: 8px 0 12px;
+		max-width: 47ch;
+		color: #f1f2e7;
+		font-size: clamp(0.84rem, 1.04vw, 0.94rem);
+		line-height: 1.5;
 	}
-	.beacon-link {
-		display: inline-flex;
-		gap: 10px;
+	.cover-foot,
+	.cover-action,
+	.cover-progress {
+		display: flex;
 		align-items: center;
-		border-bottom: 1px solid #9a986d;
-		padding-bottom: 3px;
-		font-size: 0.84rem;
-		font-weight: 700;
+		gap: 8px;
 	}
-	.beacon-story:focus-visible {
-		outline: 3px solid #7e571c;
+	.cover-foot {
+		gap: 12px;
+		flex-wrap: wrap;
+		justify-content: space-between;
+	}
+	.cover-action,
+	.cover-progress {
+		color: var(--cover-ink);
+		font-weight: 700;
+		font-size: 0.84rem;
+	}
+	.cover-action {
+		border-bottom: 1px solid currentColor;
+		padding-block: 3px;
+	}
+	.cover-progress {
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+	.story-cover:focus-visible {
+		outline: 3px solid #977126;
 		outline-offset: 4px;
 	}
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-		.beacon-illustration img,
-		.beacon-link :global(svg) {
-			transition: transform 0.4s ease;
+		.story-cover img,
+		.cover-action :global(svg) {
+			transition: transform 0.45s ease;
 		}
-		.beacon-story:hover .beacon-illustration img {
+		.story-cover:is(:hover, :focus-visible) img {
 			transform: scale(1.035);
 		}
-		.beacon-story:hover .beacon-link :global(svg) {
+		.story-cover:is(:hover, :focus-visible) .cover-action :global(svg) {
 			transform: translateX(3px);
 		}
 	}
-	@media (max-width: 640px) {
-		.beacon-story {
+	@media (max-width: 650px) {
+		.story-shelf {
 			grid-template-columns: 1fr;
 		}
-		.beacon-illustration {
-			min-height: 0;
-			aspect-ratio: 2.65;
+		.story-cover {
+			min-height: 225px;
 		}
-		.beacon-letter {
-			padding: 19px 20px 22px;
+		.cover-letter {
+			padding: 88px 17px 17px;
+		}
+		.story-cover::after {
+			background: linear-gradient(
+				0deg,
+				var(--cover-night) 5%,
+				#13272eeb 40%,
+				#13272e36 78%,
+				transparent
+			);
 		}
 	}
 	.guide {

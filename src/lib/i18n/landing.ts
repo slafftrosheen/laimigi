@@ -7,7 +7,13 @@ interface LandingCopy {
 	explore: string;
 	spin: string;
 	nextStop: string;
-	beacon: { title: string; premise: string; enter: string };
+	stories: {
+		heading: string;
+		start: string;
+		resume: string;
+		garden: string;
+		beacon: string;
+	};
 	destinations: string;
 	pick: string;
 	tasks: Record<LocationKey, string>;
@@ -18,11 +24,14 @@ interface LandingCopy {
 
 export const landing: Record<Locale, LandingCopy> = {
 	lv: {
-		beacon: {
-			title: 'Iededz upes bāku',
-			premise:
-				'Bākas tornī spīd lampa. Iegūsti trīs staciju zīmogus un pagriez spoguļus, lai tās stars spīdētu pāri Daugavai.',
-			enter: 'Doties pa bākas taku'
+		stories: {
+			heading: 'Izvēlies savu piedzīvojumu',
+			start: 'Sākt piedzīvojumu',
+			resume: 'Turpināt piedzīvojumu',
+			garden:
+				'Atrodi sēklas un izplāno ratiņiem ceļu pa dobēm. Kad tās būs apsētas, uzziedēs mēnesspuķes.',
+			beacon:
+				'Savāc bākas detaļas un pagriez spoguļus, lai gaismas stars aizsniegtu laivas uz Daugavas.'
 		},
 		eyebrow: 'Daugavpils piedzīvojumu atlants',
 		headline: ['Mežs ir', 'pamodies.'],
@@ -47,11 +56,13 @@ export const landing: Record<Locale, LandingCopy> = {
 			'Nodarbības paredzētas 4–12 gadus veciem bērniem. Pieaugušais izveido vienu kontu ģimenei, un katrs bērns izvēlas savu segvārdu un emblēmu. Iesākto nodarbību var turpināt nākamreiz.'
 	},
 	ru: {
-		beacon: {
-			title: 'Зажги речной маяк',
-			premise:
-				'В башне горит лампа. Собери три штампа на станциях, а затем поверни зеркала, чтобы её луч осветил Даугаву.',
-			enter: 'Пойти по тропе к маяку'
+		stories: {
+			heading: 'Выбери своё приключение',
+			start: 'Начать приключение',
+			resume: 'Продолжить приключение',
+			garden:
+				'Найди семена и проложи для тележки путь по грядкам. Там, где она посеет семена, распустятся лунные цветы.',
+			beacon: 'Собери детали маяка и поверни зеркала так, чтобы луч указал путь лодкам на Даугаве.'
 		},
 		eyebrow: 'Атлас приключений Даугавпилса',
 		headline: ['Лес', 'проснулся.'],
@@ -76,11 +87,14 @@ export const landing: Record<Locale, LandingCopy> = {
 			'Занятия рассчитаны на детей от 4 до 12 лет. Взрослый создаёт один аккаунт для семьи, а каждый ребёнок выбирает имя и эмблему героя. К начатому занятию можно вернуться в следующий раз.'
 	},
 	en: {
-		beacon: {
-			title: 'Light the river beacon',
-			premise:
-				'A lamp glows high in the tower. Collect three station stamps, then turn the mirrors to send its beam across the Daugava.',
-			enter: 'Follow the beacon trail'
+		stories: {
+			heading: 'Choose your adventure',
+			start: 'Start this trail',
+			resume: 'Continue the trail',
+			garden:
+				'Find the seeds and plan a path for the little cart. Moonflowers bloom in the beds it sows.',
+			beacon:
+				'Gather the missing parts for the lighthouse. Turn its mirrors to send a beam across the Daugava.'
 		},
 		eyebrow: 'Daugavpils adventure atlas',
 		headline: ['The forest', 'is awake.'],
