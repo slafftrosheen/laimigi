@@ -58,6 +58,7 @@
 			<WorldExplorer
 				locale={data.locale}
 				heroId={data.hero.id}
+				avatar={data.hero.avatar}
 				ageBand={data.hero.age_band}
 				contentLocale={data.hero.locale}
 			/>

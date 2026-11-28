@@ -3,13 +3,17 @@
 	import { page } from '$app/state';
 	import { asset } from '$app/paths';
 	import { onMount, tick } from 'svelte';
-	import { getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
+	import { formatMessage, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import { atlasText } from '#lib/i18n/atlas';
+	import { beaconCopy } from '#lib/i18n/beacon-story';
 	import { fieldActivities } from '#lib/i18n/field-activities';
 	import { nextStation, readPlace } from '#lib/learning/atlas';
 	import { createAtlasSound } from '#lib/learning/atlas-sound';
 	import { openFieldJournal } from '#lib/learning/field-journal';
-	import { AGE_BANDS, type AgeBand } from '#lib/types';
+	import { beaconRoute, openBeaconRecord, type BeaconStation } from '#lib/learning/beacon-story';
+	import { AGE_BANDS, type AgeBand, type ChildProfile } from '#lib/types';
+	import BeaconChamber from './BeaconChamber.svelte';
+	import StoryTrail from './StoryTrail.svelte';
 	import FieldActivity from './FieldActivity.svelte';
 	import FieldJournal from './FieldJournal.svelte';
 	import WorldMap from './WorldMap.svelte';
@@ -18,11 +22,13 @@
 	let {
 		locale,
 		heroId,
+		avatar,
 		ageBand,
 		contentLocale = locale
 	}: {
 		locale: Locale;
 		heroId?: string;
+		avatar?: ChildProfile['avatar'];
 		ageBand?: AgeBand;
 		contentLocale?: Locale;
 	} = $props();
@@ -40,16 +46,45 @@
 	let m = $derived(getMessages(locale));
 	let mounted = $state(false);
 	let journal = $derived(openFieldJournal(heroId, mounted ? undefined : null));
+	let record = $derived(openBeaconRecord(heroId, mounted ? undefined : null));
+	let route = $derived(beaconRoute($journal));
+	let beaconLit = $derived(route.ready && $record);
+	let storyCopy = $derived(beaconCopy[contentLocale]);
 	let selected = $derived(readPlace(page.url.searchParams.get('place')));
-	let station = $derived(selected || nextStation($journal) || 'tree');
+	let beaconSelected = $derived(page.url.searchParams.get('place') === 'beacon');
+	let storyEntry = $derived(page.url.searchParams.get('trail') === 'beacon');
+	let station = $derived(selected || (storyEntry && route.next) || nextStation($journal) || 'tree');
 	let brief = $derived(fieldActivities[contentLocale][station]);
+	let featured = $derived(
+		beaconSelected
+			? {
+					name: t.beacon,
+					title: storyCopy.title,
+					image: asset('world/beacon-chamber.webp'),
+					summary: beaconLit ? storyCopy.lit : route.ready ? storyCopy.ready : storyCopy.intro,
+					icon: 'spark',
+					action: route.ready ? t.enterBeacon : t.viewTrail
+				}
+			: {
+					name: m[station],
+					title: brief.title,
+					image: asset(art[station]),
+					summary: brief.instruction,
+					icon: station,
+					action: $journal.includes(station) ? t.replay : t.play
+				}
+	);
 	let guestAge = $state<AgeBand>('7-9');
-	let playing = $state<LocationKey | null>(null);
+	let playing = $state<LocationKey | 'beacon' | null>(null);
+	let questStep = $state<BeaconStation | null>(null);
 	let finished = $state(false);
 	let soundOn = $state(false);
 	let modal: HTMLDialogElement;
+	let sceneHeading = $state<HTMLSpanElement>();
 	let stationButton: HTMLButtonElement;
 	let journalBlock: HTMLDivElement;
+	let storyBlock: HTMLDivElement;
+	let atlasGrid: HTMLDivElement;
 	const sound = createAtlasSound();
 
 	onMount(() => {
@@ -72,25 +107,64 @@
 		}
 	}
 
-	async function selectPlace(place: LocationKey, focusButton = false) {
-		if (place !== selected) {
+	async function selectPlace(
+		place: LocationKey | 'beacon',
+		focusButton = false,
+		story = false,
+		playArrival = true
+	) {
+		if (place !== page.url.searchParams.get('place') || (story && !storyEntry)) {
 			const url = new URL(page.url.href);
 			url.searchParams.set('place', place);
+			if (story) url.searchParams.set('trail', 'beacon');
 			url.hash = '';
-			if (soundOn) void sound.play('arrive');
+			if (playArrival && soundOn) void sound.play('arrive');
 			await goto(url, { noScroll: true, keepFocus: true });
 		}
 		if (focusButton) stationButton?.focus();
 	}
 
-	async function launch() {
+	async function showScene(scene: LocationKey | 'beacon') {
 		finished = false;
-		playing = station;
+		playing = scene;
 		if (soundOn) void sound.play('launch');
-		if (!selected) await selectPlace(station);
 		await tick();
-		modal.showModal();
+		if (playing !== scene) return;
+		if (!modal.open) modal.showModal();
 		modal.scrollTop = 0;
+		sceneHeading?.focus({ preventScroll: true });
+	}
+
+	async function openStation(place: LocationKey, step: BeaconStation | null = null) {
+		questStep = step;
+		await showScene(place);
+		await selectPlace(place, false, Boolean(step), false);
+	}
+
+	function openBeacon() {
+		void selectPlace('beacon', false, true, false);
+		if (!route.ready) {
+			storyBlock.focus();
+			storyBlock.scrollIntoView({ block: 'nearest' });
+			return;
+		}
+		questStep = null;
+		void showScene('beacon');
+	}
+
+	function lightBeacon() {
+		if (!route.ready) {
+			modal.close();
+			storyBlock.focus();
+			return;
+		}
+		record.light($journal);
+		finished = true;
+		if (soundOn) void sound.play('beacon');
+	}
+	function returnToBeacon() {
+		modal.close();
+		atlasGrid.querySelector<HTMLButtonElement>('[data-beacon]')?.focus();
 	}
 	function collect(place: LocationKey) {
 		journal.stamp(place);
@@ -99,12 +173,23 @@
 	}
 
 	async function continueJourney() {
-		const next = nextStation($journal, playing ?? undefined);
+		if (questStep) {
+			if (route.next) await openStation(route.next, route.next);
+			else openBeacon();
+			return;
+		}
+		const next = nextStation($journal, playing && playing !== 'beacon' ? playing : undefined);
 		modal.close();
 		if (next) await selectPlace(next, true);
 		else journalBlock.focus();
 	}
 </script>
+
+<svelte:window
+	onpopstate={() => {
+		if (modal?.open) modal.close();
+	}}
+/>
 
 <div class="atlas-tools">
 	<p><Icon name="compass" size={19} />{t.choose}</p>
@@ -141,34 +226,58 @@
 	</div>
 </div>
 
-<div class="atlas-grid">
+<div class="atlas-grid" bind:this={atlasGrid}>
 	<WorldMap
 		{locale}
-		active={station}
+		{avatar}
+		beaconState={beaconLit ? 'lit' : route.ready ? 'ready' : 'locked'}
+		onbeacon={openBeacon}
+		active={beaconSelected ? 'beacon' : station}
 		completed={$journal}
 		onselect={(place) => void selectPlace(place)}
 	/>
-	<article class="station-card" data-place={station} aria-label={m[station]}>
-		{#key station}
+	<article
+		class="station-card"
+		data-place={beaconSelected ? 'beacon' : station}
+		aria-label={featured.name}
+	>
+		{#key featured.image}
 			<div class="station-art">
-				<img src={asset(art[station])} alt="" />
-				<span class="station-emblem"><Icon name={station} size={27} /></span>
+				<img src={featured.image} alt="" />
+				<span class="station-emblem"><Icon name={featured.icon} size={27} /></span>
 			</div>
 			<div class="station-description">
-				<span class="station-name">{m[station]}</span>
-				<h2 lang={contentLocale}>{brief.title}</h2>
-				<p lang={contentLocale}>{brief.instruction}</p>
+				<span class="station-name">{featured.name}</span>
+				<h2 lang={contentLocale}>{featured.title}</h2>
+				<p lang={contentLocale}>{featured.summary}</p>
 			</div>
 		{/key}
 		<div class="station-actions">
-			<button class="launch" bind:this={stationButton} onclick={launch}>
-				{$journal.includes(station) ? t.replay : t.play}<Icon name="arrow" size={20} />
+			<button
+				class="launch"
+				disabled={!mounted}
+				bind:this={stationButton}
+				onclick={() =>
+					beaconSelected
+						? openBeacon()
+						: openStation(station, storyEntry && station === route.next ? route.next : null)}
+			>
+				{featured.action}<Icon name="arrow" size={20} />
 			</button>
 			{#if heroId && selected}
 				<a href="#materials">{t.lessons}<Icon name="down" size={14} /></a>
 			{/if}
 		</div>
 	</article>
+</div>
+<div class="story-block" id="river-beacon" tabindex="-1" bind:this={storyBlock}>
+	<StoryTrail
+		{locale}
+		completed={$journal}
+		lit={beaconLit}
+		onstation={(place) => void openStation(place, place)}
+		onbeacon={openBeacon}
+	/>
 </div>
 <div class="journal-block" id="field-journal" tabindex="-1" bind:this={journalBlock}>
 	<FieldJournal {locale} completed={$journal} onselect={(place) => void selectPlace(place, true)} />
@@ -180,39 +289,141 @@
 	bind:this={modal}
 	onclose={() => {
 		playing = null;
+		questStep = null;
 	}}
-	aria-label={playing ? fieldActivities[contentLocale][playing].title : t.station}
+	aria-label={playing === 'beacon'
+		? t.beacon
+		: playing
+			? fieldActivities[contentLocale][playing].title
+			: t.station}
 >
 	{#if playing}
 		{@const current = playing}
 		<div class="expedition-top">
-			<span><Icon name={current} size={19} />{m[current]}</span>
+			<span tabindex="-1" bind:this={sceneHeading}>
+				<Icon name={current === 'beacon' ? 'spark' : current} size={19} />{current === 'beacon'
+					? t.beacon
+					: m[current]}
+			</span>
 			<button type="button" aria-label={t.close} onclick={() => modal.close()}>
 				<Icon name="close" size={20} />
 			</button>
 		</div>
-		<div class="activity-pad" lang={contentLocale}>
-			{#key current}
-				<FieldActivity
-					location={current}
+		{#if current === 'beacon'}
+			<div class="beacon-window" aria-hidden="true" class:glowing={beaconLit}>
+				<img src={asset('world/beacon-chamber.webp')} alt="" />
+			</div>
+			<div class="activity-pad" lang={contentLocale}>
+				<BeaconChamber
 					locale={contentLocale}
 					ageBand={ageBand ?? guestAge}
-					oncomplete={() => collect(current)}
+					oncomplete={lightBeacon}
+					onrestart={() => (finished = false)}
 				/>
-			{/key}
-		</div>
-		{#if finished}
-			<div class="stamp-receipt">
-				<span role="status"><Icon name="check" size={19} />{t.stamped}</span>
-				<button type="button" onclick={continueJourney}>
-					{nextStation($journal, current) ? t.next : t.complete}<Icon name="arrow" size={16} />
-				</button>
 			</div>
+			{#if finished}
+				<div class="stamp-receipt beacon-receipt">
+					<span role="status"><Icon name="spark" size={20} />{t.beaconLit}</span>
+					<button type="button" onclick={returnToBeacon}>
+						{t.seeBeacon}<Icon name="arrow" size={16} />
+					</button>
+				</div>
+			{/if}
+		{:else}
+			{#if questStep}
+				<div class="quest-brief" lang={contentLocale}>
+					<Icon name="compass" size={22} />
+					<div>
+						<strong>{storyCopy.title}</strong>
+						<p>{storyCopy.stations[questStep].goal}</p>
+					</div>
+				</div>
+			{/if}
+			<div class="activity-pad" lang={contentLocale}>
+				{#key current}
+					<FieldActivity
+						location={current}
+						locale={contentLocale}
+						ageBand={ageBand ?? guestAge}
+						oncomplete={() => collect(current)}
+						onrestart={() => (finished = false)}
+					/>
+				{/key}
+			</div>
+			{#if finished}
+				<div class="stamp-receipt">
+					<span role="status">
+						<Icon name="check" size={19} />{questStep
+							? beaconCopy[locale].stations[questStep].item + ' · ' + beaconCopy[locale].collected
+							: t.stamped}
+					</span>
+					<button type="button" onclick={continueJourney}>
+						{questStep
+							? route.next
+								? formatMessage(t.goTo, { place: m[route.next] })
+								: t.enterBeacon
+							: nextStation($journal, current)
+								? t.next
+								: t.complete}<Icon name="arrow" size={16} />
+					</button>
+				</div>
+			{/if}
 		{/if}
 	{/if}
 </dialog>
 
 <style>
+	.story-block {
+		margin-top: clamp(16px, 2.4vw, 28px);
+		scroll-margin-top: 16px;
+	}
+	.story-block:focus-visible {
+		outline: 2px solid #ffd28d;
+		outline-offset: 4px;
+		border-radius: 18px;
+	}
+	.quest-brief {
+		display: flex;
+		gap: 12px;
+		align-items: center;
+		background: #e2ead9;
+		padding: 12px 18px;
+		color: #253f38;
+	}
+	.quest-brief :global(svg) {
+		flex: none;
+	}
+	.quest-brief strong {
+		font-size: 0.82rem;
+	}
+	.quest-brief p {
+		font-size: 0.86rem;
+		line-height: 1.4;
+		margin: 2px 0 0;
+	}
+	.beacon-window {
+		position: relative;
+		height: clamp(90px, 18vh, 148px);
+		overflow: hidden;
+		background: #20343e;
+	}
+	.beacon-window img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 50% 34%;
+		display: block;
+	}
+	.beacon-window.glowing::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(105deg, transparent 15%, #ffcf7666 50%, transparent 85%);
+		mix-blend-mode: screen;
+	}
+	.stamp-receipt.beacon-receipt {
+		background: #ffe5a7;
+	}
 	.atlas-tools,
 	.atlas-tools p,
 	.atlas-settings,

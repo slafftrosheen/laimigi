@@ -134,6 +134,33 @@
 	</div>
 </section>
 
+<section class="dispatch container" aria-labelledby="beacon-title">
+	<a
+		class="beacon-story"
+		href={resolve('/atlas?trail=beacon#river-beacon')}
+		aria-labelledby="beacon-title beacon-link-label"
+		aria-describedby="beacon-premise"
+	>
+		<div class="beacon-illustration">
+			<img
+				src={asset('world/beacon-chamber.webp')}
+				width="1080"
+				height="720"
+				alt=""
+				loading="lazy"
+				decoding="async"
+			/>
+		</div>
+		<div class="beacon-letter">
+			<h2 id="beacon-title">{copy.beacon.title}</h2>
+			<p id="beacon-premise">{copy.beacon.premise}</p>
+			<span class="beacon-link" id="beacon-link-label">
+				{copy.beacon.enter}<Icon name="arrow" size={17} />
+			</span>
+		</div>
+	</a>
+</section>
+
 <section class="guide container" id="world" aria-labelledby="guide-title">
 	<div class="guide-heading">
 		<div>
@@ -432,6 +459,87 @@
 		to {
 			opacity: 0.42;
 			transform: translate(9px, -14px);
+		}
+	}
+	.dispatch {
+		padding-top: clamp(32px, 4vw, 60px);
+	}
+	.beacon-story {
+		display: grid;
+		grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+		overflow: hidden;
+		border: 1px solid #d5c9a9;
+		border-radius: 18px;
+		background: #f1ead5;
+		color: #213c35;
+	}
+	.beacon-illustration {
+		position: relative;
+		overflow: hidden;
+		min-height: 175px;
+		background: #19333c;
+	}
+	.beacon-illustration img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 65% 35%;
+	}
+	.beacon-letter {
+		display: grid;
+		align-content: center;
+		justify-items: start;
+		padding: clamp(22px, 3vw, 42px);
+	}
+	.beacon-letter h2 {
+		font-size: clamp(1.8rem, 3.5vw, 3.4rem);
+		line-height: 1.07;
+		text-wrap: balance;
+	}
+	.beacon-letter p {
+		color: #465b4c;
+		max-width: 51ch;
+		font-size: 0.94rem;
+		line-height: 1.55;
+		margin-block: 11px 15px;
+	}
+	.beacon-link {
+		display: inline-flex;
+		gap: 10px;
+		align-items: center;
+		border-bottom: 1px solid #9a986d;
+		padding-bottom: 3px;
+		font-size: 0.84rem;
+		font-weight: 700;
+	}
+	.beacon-story:focus-visible {
+		outline: 3px solid #7e571c;
+		outline-offset: 4px;
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.beacon-illustration img,
+		.beacon-link :global(svg) {
+			transition: transform 0.4s ease;
+		}
+		.beacon-story:hover .beacon-illustration img {
+			transform: scale(1.035);
+		}
+		.beacon-story:hover .beacon-link :global(svg) {
+			transform: translateX(3px);
+		}
+	}
+	@media (max-width: 640px) {
+		.beacon-story {
+			grid-template-columns: 1fr;
+		}
+		.beacon-illustration {
+			min-height: 0;
+			aspect-ratio: 2.65;
+		}
+		.beacon-letter {
+			padding: 19px 20px 22px;
 		}
 	}
 	.guide {

@@ -132,6 +132,7 @@ describe('child route boundary', () => {
 		expect(childRouteAllowed(null, 'POST', {}, '/_app/fake', mode)).toBe(false);
 		expect(childRouteAllowed(null, 'GET', {}, '/_app/immutable/chunk.js', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/discovery-atlas.webp', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'GET', {}, '/world/beacon-chamber.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'HEAD', {}, '/world/places/tree.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/unknown.webp', mode)).toBe(false);
 		expect(childRouteAllowed(null, 'POST', {}, '/world/places/tree.webp', mode)).toBe(false);

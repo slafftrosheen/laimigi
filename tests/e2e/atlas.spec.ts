@@ -52,6 +52,7 @@ test('a visitor can enter the atlas or follow a field guide entry straight to it
 		has: page.getByRole('button', { name: 'Start expedition', exact: true })
 	});
 	const open = station.getByRole('button', { name: 'Start expedition', exact: true });
+	await expect(open).toBeEnabled();
 	await open.focus();
 	await open.press('Enter');
 	const expedition = page.getByRole('dialog');

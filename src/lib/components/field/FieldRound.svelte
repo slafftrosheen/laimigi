@@ -14,12 +14,14 @@
 		location,
 		locale,
 		level,
-		oncomplete
+		oncomplete,
+		onrestart
 	}: {
 		location: LocationKey;
 		locale: Locale;
 		level: number;
 		oncomplete: () => void;
+		onrestart?: () => void;
 	} = $props();
 	const puzzles = {
 		school: PatternPress,
@@ -47,6 +49,7 @@
 	async function replay() {
 		round++;
 		solved = false;
+		onrestart?.();
 		await tick();
 		heading?.focus({ preventScroll: true });
 	}

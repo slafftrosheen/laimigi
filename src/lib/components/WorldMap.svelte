@@ -1,30 +1,44 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { asset } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import { locationKeys, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
+	import {
+		moorings,
+		planTrail,
+		trailPosition,
+		type MapPoint,
+		type MapStop
+	} from '#lib/learning/map-trails';
 
 	let {
 		locale = 'lv',
 		active = '',
 		onselect,
 		compact = false,
-		completed = []
+		completed = [],
+		avatar = 'compass',
+		beaconState = 'locked',
+		onbeacon
 	}: {
 		locale?: Locale;
 		active?: string;
 		onselect?: (key: LocationKey) => void;
 		compact?: boolean;
 		completed?: readonly LocationKey[];
+		avatar?: string;
+		beaconState?: 'locked' | 'ready' | 'lit';
+		onbeacon?: () => void;
 	} = $props();
 
-	const sites: Record<LocationKey, [number, number]> = {
+	const sites: Record<MapStop, [number, number]> = {
 		observatory: [22, 25],
 		school: [80, 26],
 		garden: [24, 56],
 		tree: [52, 55],
 		workshop: [84, 55],
-		library: [50, 87]
+		library: [50, 87],
+		beacon: [82.8, 84.2]
 	};
 	const fireflies = [
 		[14, 38],
@@ -55,13 +69,94 @@
 		}
 	};
 	const zoomLevels = [1, 1.5, 2];
+	const beaconLabels = {
+		lv: {
+			name: 'Upes bāka',
+			locked: 'Apskatīt uzdevumu',
+			ready: 'Iededz bāku',
+			lit: 'Bāka ir iedegta'
+		},
+		ru: {
+			name: 'Речной маяк',
+			locked: 'Посмотреть задание',
+			ready: 'Зажги маяк',
+			lit: 'Маяк зажжён'
+		},
+		en: {
+			name: 'River beacon',
+			locked: 'See the quest',
+			ready: 'Light the beacon',
+			lit: 'Beacon lit'
+		}
+	};
 	let m = $derived(getMessages(locale));
 	let copy = $derived(controls[locale]);
+	let beaconCopy = $derived(beaconLabels[locale]);
 	let zoomIndex = $state(0);
 	let zoom = $derived(zoomLevels[zoomIndex]);
 	let viewport = $state<HTMLDivElement>();
 	let activeSite = $derived(locationKeys.find((key) => key === active));
-	let traveler = $derived(sites[activeSite ?? 'tree']);
+	let destination: MapStop = $derived(
+		active === 'beacon' && onbeacon ? 'beacon' : (activeSite ?? 'tree')
+	);
+	let hydrated = $state(false);
+	onMount(() => {
+		hydrated = true;
+	});
+	let walker = $state.raw<MapPoint | null>(null);
+	let trail = $state.raw<MapPoint[]>([]);
+	let walking = $state(false);
+	let position = $derived(walker ?? moorings[destination]);
+	let crest = $derived(avatar === 'leaf' || avatar === 'crystal' ? avatar : 'compass');
+
+	$effect(() => {
+		const stop = destination;
+		if (!onselect) return;
+		const from = untrack(() => walker);
+		const end = moorings[stop];
+		const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+		if (!from || preference.matches || (from[0] === end[0] && from[1] === end[1])) {
+			walker = end;
+			walking = false;
+			return;
+		}
+		const route = planTrail(from, stop);
+		trail = route.points;
+		walking = true;
+		const duration = Math.min(1250, Math.max(380, route.total * 15));
+		const start = performance.now();
+		let frame = 0;
+		function finish() {
+			cancelAnimationFrame(frame);
+			walker = end;
+			walking = false;
+		}
+		function move(time: number) {
+			const ratio = Math.min(1, (time - start) / duration);
+			if (ratio >= 1 || preference.matches) {
+				finish();
+				return;
+			}
+			walker = trailPosition(route, ratio * ratio * (3 - 2 * ratio));
+			frame = requestAnimationFrame(move);
+		}
+		frame = requestAnimationFrame(move);
+		preference.addEventListener('change', finish);
+		return () => {
+			cancelAnimationFrame(frame);
+			preference.removeEventListener('change', finish);
+		};
+	});
+
+	function selectSite(site: LocationKey) {
+		destination = site;
+		onselect?.(site);
+	}
+
+	function visitBeacon() {
+		destination = 'beacon';
+		onbeacon?.();
+	}
 
 	function centerOn(element: HTMLDivElement, x: number, y: number, travel = false) {
 		const animate = travel && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75,19 +170,20 @@
 	async function setZoom(index: number) {
 		if (!viewport || index === zoomIndex || index < 0 || index >= zoomLevels.length) return;
 		const element = viewport;
-		const [x, y] = activeSite
-			? sites[activeSite]
-			: [
-					((element.scrollLeft + element.clientWidth / 2) / element.scrollWidth) * 100,
-					((element.scrollTop + element.clientHeight / 2) / element.scrollHeight) * 100
-				];
+		const [x, y] =
+			activeSite || destination === 'beacon'
+				? sites[destination]
+				: [
+						((element.scrollLeft + element.clientWidth / 2) / element.scrollWidth) * 100,
+						((element.scrollTop + element.clientHeight / 2) / element.scrollHeight) * 100
+					];
 		zoomIndex = index;
 		await tick();
 		centerOn(element, x, y);
 	}
 
 	$effect(() => {
-		const key = activeSite;
+		const key = destination;
 		const element = viewport;
 		if (key && element && untrack(() => zoomIndex > 0)) {
 			centerOn(element, ...sites[key], true);
@@ -133,7 +229,7 @@
 		return { destroy: () => controller.abort() };
 	}
 
-	function moveFocus(event: KeyboardEvent, from: LocationKey) {
+	function moveFocus(event: KeyboardEvent, from: MapStop) {
 		const directions: Record<string, [number, number]> = {
 			ArrowLeft: [-1, 0],
 			ArrowRight: [1, 0],
@@ -144,9 +240,10 @@
 		if (!direction || event.altKey || event.ctrlKey || event.metaKey || !viewport) return;
 		event.preventDefault();
 		const [x, y] = sites[from];
-		let nearest: LocationKey | undefined;
+		let nearest: MapStop | undefined;
 		let minimum = Infinity;
-		for (const key of locationKeys) {
+		const stops: readonly MapStop[] = onbeacon ? [...locationKeys, 'beacon'] : locationKeys;
+		for (const key of stops) {
 			const dx = (sites[key][0] - x) * 1.5;
 			const dy = sites[key][1] - y;
 			const forward = dx * direction[0] + dy * direction[1];
@@ -184,27 +281,75 @@
 				{/each}
 			</div>
 			{#if onselect}
+				<svg
+					class="travel-trace"
+					class:walking
+					aria-hidden="true"
+					viewBox="0 0 150 100"
+					preserveAspectRatio="none"
+				>
+					<polyline
+						points={trail.map(([x, y]) => `${x * 1.5},${y}`).join(' ')}
+						vector-effect="non-scaling-stroke"
+					/>
+				</svg>
 				<span
-					class="traveler"
-					class:visible={!!activeSite}
-					style:left={`${traveler[0]}%`}
-					style:top={`${traveler[1]}%`}
+					class="walker-layer"
+					style:left={`${position[0]}%`}
+					style:top={`${position[1]}%`}
 					aria-hidden="true"
 				>
-					<Icon name="spark" size={16} stroke={2.2} />
+					<span
+						class="walker"
+						class:walking
+						class:leaf={crest === 'leaf'}
+						class:crystal={crest === 'crystal'}
+					>
+						<svg class="pawn" viewBox="0 0 34 42" fill="none">
+							<ellipse cx="17" cy="39" rx="12" ry="2.5" fill="#162e28" fill-opacity=".6" />
+							<path
+								d="m11 31-1 7h5l2-6m2 0 2 6h5l-3-8"
+								fill="#453b31"
+								stroke="#f3dcab"
+								stroke-width="1.4"
+							/>
+							<path
+								d="M11 19C7 22 6 29 4 33q11 6 24-1l-5-14z"
+								fill="var(--coat)"
+								stroke="#443d2d"
+								stroke-width="1.3"
+							/>
+							<path
+								d="M9 14q-1-11 9-11t10 12q-2 9-10 9T9 14Z"
+								fill="#efb77d"
+								stroke="#47332c"
+								stroke-width="1.4"
+							/>
+							<path
+								d="M7 15q1-10 7-11 5-6 11 0 2 5 6 8l-1 2q-9-3-16 1l-6 2z"
+								fill="var(--hat)"
+								stroke="#56452f"
+								stroke-width="1.4"
+							/>
+							<circle cx="23" cy="16" r="1.2" fill="#292c2b" />
+							<path d="m11 22 9 3 5-4" stroke="#fff0c2" stroke-width="3" stroke-linecap="round" />
+						</svg>
+						<span class="crest"><Icon name={crest} size={11} stroke={2.4} /></span>
+					</span>
 				</span>
 				{#each locationKeys as key (key)}
 					<button
 						type="button"
 						class="pin"
-						class:current={active === key}
+						class:current={!!activeSite && destination === key}
 						class:above={key === 'library'}
 						data-site={key}
+						disabled={!hydrated}
 						style:left={`${sites[key][0]}%`}
 						style:top={`${sites[key][1]}%`}
 						aria-label={completed.includes(key) ? `${m[key]} · ${m.completed}` : m[key]}
-						aria-pressed={active === key}
-						onclick={() => onselect?.(key)}
+						aria-pressed={!!activeSite && destination === key}
+						onclick={() => selectSite(key)}
 						onkeydown={(event) => moveFocus(event, key)}
 					>
 						<span class="pin-face"><Icon name={key} size={18} stroke={1.8} /></span>
@@ -216,6 +361,53 @@
 						{/if}
 					</button>
 				{/each}
+				{#if onbeacon}
+					<button
+						type="button"
+						class="beacon"
+						class:ready={beaconState === 'ready'}
+						class:lit={beaconState === 'lit'}
+						data-site="beacon"
+						disabled={!hydrated}
+						data-beacon={beaconState}
+						style:left={`${sites.beacon[0]}%`}
+						style:top={`${sites.beacon[1]}%`}
+						aria-label={`${beaconCopy.name} · ${beaconCopy[beaconState]}`}
+						title={beaconCopy[beaconState]}
+						aria-haspopup={beaconState === 'locked' ? undefined : 'dialog'}
+						onclick={visitBeacon}
+						onkeydown={(event) => moveFocus(event, 'beacon')}
+					>
+						<span class="beacon-light" aria-hidden="true"></span>
+						<svg viewBox="0 0 40 48" class="beacon-tower" aria-hidden="true">
+							<ellipse cx="20" cy="44" rx="17" ry="3.2" fill="#182e2d" opacity=".65" />
+							<path
+								d="m12 41 2-20h12l3 20 3 3H8z"
+								fill="#e5c58b"
+								stroke="#46392d"
+								stroke-width="1.6"
+							/>
+							<path d="m13 28 13-5 1 6-14 5z" fill="#a85b48" />
+							<path d="M10 18h20v4H10z" fill="#496269" stroke="#273d3c" />
+							<path d="M13 9h14v10H13z" class="lamp" stroke="#47392a" stroke-width="1.5" />
+							<path d="M17 10v8m6-8v8m-11 0h16" fill="none" stroke="#776642" stroke-width="1.5" />
+							<path
+								d="m9 9 10-7V0h2v2l10 7v2H9z"
+								fill="#405359"
+								stroke="#b1996c"
+								stroke-width="1.1"
+							/>
+						</svg>
+						<span class="beacon-status" aria-hidden="true">
+							<Icon
+								name={beaconState === 'lit' ? 'check' : beaconState === 'ready' ? 'spark' : 'lock'}
+								size={10}
+								stroke={2.6}
+							/>
+						</span>
+						<span class="pin-name" aria-hidden="true">{beaconCopy.name}</span>
+					</button>
+				{/if}
 			{/if}
 		</div>
 	</div>
@@ -223,7 +415,13 @@
 		<figcaption class="map-bar">
 			<span class="readout" role="status">
 				<Icon name="compass" size={20} /><span>
-					{activeSite ? m[activeSite] : zoomIndex ? copy.pan : m.choosePlace}
+					{destination === 'beacon'
+						? beaconCopy.name
+						: activeSite
+							? m[destination]
+							: zoomIndex
+								? copy.pan
+								: m.choosePlace}
 				</span>
 			</span>
 			<div class="magnification">
@@ -297,6 +495,7 @@
 	}
 	.terrain {
 		position: relative;
+		overflow: clip;
 		aspect-ratio: 3 / 2;
 		background: radial-gradient(ellipse at 54% 54%, #446e57, #214548 46%, #202f43);
 	}
@@ -427,25 +626,213 @@
 		background: #a4f1b6;
 		border: 1px solid #214739;
 	}
-	.traveler {
+	.travel-trace {
 		position: absolute;
-		z-index: 4;
-		color: #fff4ba;
-		opacity: 0;
-		line-height: 0;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 		pointer-events: none;
-		transform: translate(-34px, -27px);
-		filter: drop-shadow(0 0 3px #d38139) drop-shadow(0 1px 2px #6b3f26);
-		transition:
-			left 0.62s cubic-bezier(0.2, 0.65, 0.2, 1),
-			top 0.62s cubic-bezier(0.2, 0.65, 0.2, 1),
-			opacity 0.16s ease-out;
 	}
-	.traveler.visible {
+	.travel-trace {
+		z-index: 1;
+		fill: none;
+		stroke: #fff1ab;
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 1 7;
+		filter: drop-shadow(0 1px 1px #453d20);
+		opacity: 0;
+		transition: opacity 0.38s ease-out;
+	}
+	.travel-trace.walking {
 		opacity: 1;
+		transition-duration: 0.12s;
 	}
-	.traveler :global(svg) {
-		fill: #ffdd80;
+	.walker-layer {
+		position: absolute;
+		width: 0;
+		height: 0;
+		z-index: 2;
+		pointer-events: none;
+	}
+	.walker {
+		--coat: #ab693f;
+		--hat: #ffd77f;
+		position: absolute;
+		width: clamp(23px, 4.3cqw, 40px);
+		display: block;
+		left: 0;
+		top: 0;
+		transform: translate(-50%, -94%);
+		filter: drop-shadow(0 1px 1px #001e24) drop-shadow(0 0 1px #fff3c9);
+	}
+	.walker.leaf {
+		--coat: #5f9763;
+		--hat: #d1e989;
+	}
+	.walker.crystal {
+		--coat: #6777b2;
+		--hat: #e8bfff;
+	}
+	.pawn {
+		display: block;
+		width: 100%;
+	}
+	.walker.walking .pawn {
+		animation: footsteps 0.23s ease-in-out infinite alternate;
+		transform-origin: 50% 95%;
+	}
+	.crest {
+		position: absolute;
+		left: 5%;
+		bottom: 19%;
+		display: grid;
+		place-items: center;
+		background: #30473e;
+		color: #ffedbf;
+		border: 1px solid #f8dea8;
+		border-radius: 50%;
+		width: 36%;
+		aspect-ratio: 1;
+	}
+	.crest :global(svg) {
+		width: 82%;
+		height: 82%;
+	}
+	@keyframes footsteps {
+		from {
+			transform: rotate(-4deg);
+		}
+		to {
+			transform: translateY(-2px) rotate(4deg);
+		}
+	}
+	.beacon {
+		position: absolute;
+		z-index: 2;
+		transform: translate(-50%, -50%);
+		width: 48px;
+		height: 48px;
+		padding: 0;
+		border: 0;
+		border-radius: 13px;
+		background: transparent;
+		display: grid;
+		place-items: center;
+		color: #fff2c7;
+	}
+	.beacon:focus-visible {
+		outline: 3px solid white;
+		outline-offset: 1px;
+	}
+	.beacon-tower {
+		position: relative;
+		width: 36px;
+		height: 44px;
+		filter: drop-shadow(0 1px 2px #0e292a) drop-shadow(0 0 1px #fff1b7);
+		transition: transform 0.15s ease-out;
+	}
+	.beacon .lamp {
+		fill: #96abaa;
+	}
+	.beacon.ready .lamp,
+	.beacon.lit .lamp {
+		fill: #fff0a0;
+	}
+	.beacon:hover .beacon-tower,
+	.beacon:focus-visible .beacon-tower {
+		transform: translateY(-2px);
+	}
+	.beacon-status {
+		position: absolute;
+		right: 1px;
+		bottom: 3px;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		display: grid;
+		place-items: center;
+		color: #d9e4db;
+		background: #223b40;
+		border: 1px solid #e4d8af;
+	}
+	.beacon.ready .beacon-status {
+		color: #483219;
+		background: #ffdd91;
+	}
+	.beacon.lit .beacon-status {
+		color: #103c35;
+		background: #a4f1b6;
+	}
+	.beacon-light {
+		position: absolute;
+		left: 50%;
+		top: 34%;
+		width: 80px;
+		height: 45px;
+		transform: translate(-50%, -50%);
+		pointer-events: none;
+		opacity: 0;
+		border-radius: 50%;
+		background: radial-gradient(ellipse, #ffcd64b3, transparent 69%);
+	}
+	.beacon.ready .beacon-light {
+		animation: beckon 2.2s ease-in-out infinite alternate;
+	}
+	.beacon.lit .beacon-light {
+		opacity: 1;
+		width: 100px;
+	}
+	.beacon.lit .beacon-light::before {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 0;
+		width: 90px;
+		height: 44px;
+		clip-path: polygon(0 50%, 100% 5%, 100% 92%);
+		background: linear-gradient(90deg, #ffe7a9b8, transparent);
+		transform-origin: left center;
+		animation: lantern-sweep 4.5s ease-in-out infinite alternate;
+	}
+	@keyframes beckon {
+		from {
+			opacity: 0.3;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+	@keyframes lantern-sweep {
+		from {
+			transform: rotate(-13deg);
+		}
+		to {
+			transform: rotate(16deg);
+		}
+	}
+	.beacon .pin-name {
+		top: 100%;
+	}
+	.beacon.lit .pin-name {
+		color: #fff0c3;
+		border-color: #d1b263;
+	}
+	@container (max-width: 550px) {
+		.beacon-tower {
+			width: 27px;
+			height: 34px;
+		}
+		.beacon-status {
+			right: 4px;
+			bottom: 5px;
+		}
+		.beacon:focus-visible .pin-name {
+			display: block;
+			top: auto;
+			bottom: calc(100% - 3px);
+		}
 	}
 	.map-bar {
 		display: flex;
@@ -526,9 +913,18 @@
 			animation: none;
 			opacity: 0.45;
 		}
-		.traveler,
+		.travel-trace,
+		.beacon-tower,
 		.pin-face {
 			transition: none;
+		}
+		.walker.walking .pawn,
+		.beacon.ready .beacon-light,
+		.beacon.lit .beacon-light::before {
+			animation: none;
+		}
+		.beacon.ready .beacon-light {
+			opacity: 0.75;
 		}
 	}
 </style>
