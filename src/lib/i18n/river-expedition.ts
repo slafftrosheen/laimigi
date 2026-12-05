@@ -11,8 +11,8 @@ const en = {
 	begin: 'Start the river expedition',
 	resume: 'Continue the river expedition',
 	next: 'Next stop: {place}',
-	replay: 'Play the workshop again',
-	finished: 'The lighthouse keeper received your signal. Your expedition is complete.'
+
+	finished: 'Your map is filed in the River Archive. The expedition is complete.'
 };
 
 export const riverText: Record<Locale, typeof en> = {
@@ -28,8 +28,8 @@ export const riverText: Record<Locale, typeof en> = {
 		begin: 'Sākt upes ekspedīciju',
 		resume: 'Turpināt upes ekspedīciju',
 		next: 'Nākamā pietura: {place}',
-		replay: 'Spēlēt darbnīcā vēlreiz',
-		finished: 'Bākas sargs saņēma tavu signālu. Ekspedīcija ir pabeigta.'
+
+		finished: 'Tava karte ir Upes arhīvā. Ekspedīcija ir pabeigta.'
 	},
 	ru: {
 		title: 'Речная экспедиция',
@@ -42,7 +42,7 @@ export const riverText: Record<Locale, typeof en> = {
 		begin: 'Начать речную экспедицию',
 		resume: 'Продолжить речную экспедицию',
 		next: 'Следующая остановка: {place}',
-		replay: 'Снова сыграть в мастерской',
-		finished: 'Смотритель маяка получил твой сигнал. Экспедиция завершена.'
+
+		finished: 'Твоя карта в Речном архиве. Экспедиция завершена.'
 	}
 };

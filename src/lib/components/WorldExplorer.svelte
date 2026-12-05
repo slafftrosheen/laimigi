@@ -9,6 +9,7 @@
 	import { atlasProgressText } from '#lib/i18n/atlas-progress';
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import { riverText } from '#lib/i18n/river-expedition';
+	import { archiveText } from '#lib/i18n/river-archive';
 	import { signalText } from '#lib/i18n/signal-workshop';
 	import { questCopy, stationCopy } from '#lib/i18n/quests';
 	import { fieldBrief } from '#lib/i18n/field-brief';
@@ -23,6 +24,7 @@
 	import { openFieldJournal } from '#lib/learning/field-journal';
 	import { crossingOpen, openCrossingLog } from '#lib/learning/night-crossing';
 	import { openSignalLog } from '#lib/learning/signal-workshop';
+	import { openRiverArchive } from '#lib/learning/river-archive';
 	import { riverExpedition, type RiverChapter } from '#lib/learning/river-expedition';
 	import { fieldMark, openFieldMastery } from '#lib/learning/field-mastery';
 	import {
@@ -40,6 +42,7 @@
 	import NightFerry from './NightFerry.svelte';
 	import SignalLanding from './SignalLanding.svelte';
 	import RiverExpedition from './RiverExpedition.svelte';
+	import RiverArchive from './RiverArchive.svelte';
 	import SignalWorkshop from './SignalWorkshop.svelte';
 	import QuestBook from './QuestBook.svelte';
 	import FieldActivity from './FieldActivity.svelte';
@@ -71,11 +74,24 @@
 	} as const;
 
 	const chambers = { beacon: BeaconChamber, greenhouse: MoonGarden, ferry: NightFerry } as const;
-	type Finale = keyof typeof chambers | 'signal';
+	type Finale = keyof typeof chambers | 'signal' | 'archive';
 	type Scene = LocationKey | Finale;
 
 	function isFinale(value: string | null): value is Finale {
-		return value === 'beacon' || value === 'greenhouse' || value === 'ferry' || value === 'signal';
+		return value === 'beacon' || value === 'greenhouse' || riverAnchor(value) !== '';
+	}
+
+	function riverAnchor(place: string | null) {
+		switch (place) {
+			case 'ferry':
+				return 'night-crossing';
+			case 'signal':
+				return 'signal-workshop';
+			case 'archive':
+				return 'river-archive';
+			default:
+				return '';
+		}
 	}
 
 	let t = $derived(atlasText[locale]);
@@ -95,6 +111,7 @@
 	let garden = $derived(openQuestRecord('moon-garden', heroId, markStorage));
 	let ferryLog = $derived(openCrossingLog(heroId, markStorage));
 	let signalLog = $derived(openSignalLog(heroId, markStorage));
+	let archiveLog = $derived(openRiverArchive(heroId, markStorage));
 	let routes = $derived({
 		beacon: questRoute('beacon', $journal),
 		'moon-garden': questRoute('moon-garden', $journal)
@@ -107,12 +124,21 @@
 	let ferryOpen = $derived(crossingOpen(cleared));
 	let ferryText = $derived(nightCrossingText[locale]);
 	let workshopText = $derived(signalText[locale]);
+	let archiveCopy = $derived(archiveText[locale]);
 	let signalOpen = $derived(ferryOpen && $ferryLog.includes(band));
 	let signalState: 'locked' | 'ready' | 'lit' = $derived(
 		!signalOpen ? 'locked' : $signalLog.includes(band) ? 'lit' : 'ready'
 	);
+	let archiveOpen = $derived(signalOpen && $signalLog.includes(band));
+	let archiveState: 'locked' | 'ready' | 'lit' = $derived(
+		!archiveOpen ? 'locked' : $archiveLog.includes(band) ? 'lit' : 'ready'
+	);
 	let expedition = $derived(
-		riverExpedition(routes, cleared, $ferryLog.includes(band), $signalLog.includes(band))
+		riverExpedition(routes, cleared, {
+			sailed: $ferryLog.includes(band),
+			signalled: $signalLog.includes(band),
+			archived: $archiveLog.includes(band)
+		})
 	);
 	let expeditionDestination = $derived.by(() => {
 		const chapter = expedition.next;
@@ -125,9 +151,7 @@
 	let selected = $derived(readPlace(placeParam));
 	let selectedFinale = $derived(isFinale(placeParam) ? placeParam : null);
 	let storyEntry = $derived(
-		placeParam === 'ferry' || placeParam === 'signal'
-			? null
-			: readQuest(page.url.searchParams.get('trail'))
+		riverAnchor(placeParam) ? null : readQuest(page.url.searchParams.get('trail'))
 	);
 	let questId: QuestId = $derived(
 		selectedFinale === 'greenhouse'
@@ -175,6 +199,25 @@
 				glowing: signalState === 'lit',
 				arrival: workshopText.earned,
 				returnMap: workshopText.returnMap
+			};
+		}
+		if (site === 'archive') {
+			const copy = archiveText[contentLocale];
+			return {
+				name: archiveCopy.title,
+				title: copy.title,
+				image: asset('world/river-archive.webp'),
+				summary: archiveState === 'lit' ? copy.done : copy[archiveState],
+				icon: 'cartography',
+				action:
+					archiveState === 'lit'
+						? archiveCopy.replay
+						: archiveOpen
+							? archiveCopy.enter
+							: archiveCopy.workshop,
+				glowing: archiveState === 'lit',
+				arrival: archiveCopy.earned,
+				returnMap: archiveCopy.returnMap
 			};
 		}
 		const isBeacon = site === 'beacon';
@@ -275,17 +318,17 @@
 		story: QuestId | null = null,
 		playArrival = true
 	) {
-		const riverSite = place === 'ferry' || place === 'signal';
+		const anchor = riverAnchor(place);
 		if (
 			place !== placeParam ||
 			(story && story !== storyEntry) ||
-			(riverSite && page.url.searchParams.has('trail'))
+			(anchor && page.url.searchParams.has('trail'))
 		) {
 			const url = new SvelteURL(page.url.href);
 			url.searchParams.set('place', place);
 			if (story) url.searchParams.set('trail', story);
-			if (riverSite) url.searchParams.delete('trail');
-			url.hash = place === 'ferry' ? 'night-crossing' : place === 'signal' ? 'signal-workshop' : '';
+			if (anchor) url.searchParams.delete('trail');
+			url.hash = anchor;
 			if (playArrival && soundOn) void sound.play('arrive');
 			await navigateAtlas(url);
 		}
@@ -307,15 +350,16 @@
 	}
 
 	async function visitShore(id: QuestId) {
-		if (modal.open) modal.close();
+		if (modal.open) closeScene();
 		await selectQuest(id);
 		focusSection(storyBlock);
 	}
 
 	async function showScene(scene: Scene) {
 		finished = false;
-		if (scene === 'ferry' || scene === 'signal') {
-			const completed = scene === 'ferry' ? $ferryLog : $signalLog;
+		if (scene === 'ferry' || scene === 'signal' || scene === 'archive') {
+			const completed =
+				scene === 'ferry' ? $ferryLog : scene === 'signal' ? $signalLog : $archiveLog;
 			initialRound = completed.includes(band)
 				? (nextPracticeRound.get(`${heroId ?? ''}/${scene}/${band}`) ?? 1)
 				: 0;
@@ -352,7 +396,7 @@
 		await selectPlace('ferry', false, null, false);
 		if (selectedFinale !== 'ferry') return;
 		if (!ferryOpen) {
-			if (modal.open) modal.close();
+			if (modal.open) closeScene();
 			focusSection(ferryBlock);
 			return;
 		}
@@ -364,7 +408,7 @@
 		await selectPlace('signal', false, null, false);
 		if (selectedFinale !== 'signal') return;
 		if (!signalOpen) {
-			if (modal.open) modal.close();
+			if (modal.open) closeScene();
 			focusSection(signalBlock);
 			return;
 		}
@@ -372,9 +416,22 @@
 		await showScene('signal');
 	}
 
+	async function openArchive() {
+		await selectPlace('archive', false, null, false);
+		if (selectedFinale !== 'archive') return;
+		if (!archiveOpen) {
+			if (modal.open) closeScene();
+			stationButton?.focus();
+			return;
+		}
+		questStep = null;
+		await showScene('archive');
+	}
+
 	function resumeRiver(chapter: RiverChapter) {
 		if (chapter === 'ferry') return openFerry();
 		if (chapter === 'signal') return openSignal();
+		if (chapter === 'archive') return openArchive();
 		const next = routes[chapter].next;
 		return next ? openStation(next, chapter) : openFinale(chapter);
 	}
@@ -385,6 +442,8 @@
 				return openFerry();
 			case 'signal':
 				return openSignal();
+			case 'archive':
+				return archiveOpen ? openArchive() : openSignal();
 			case 'beacon':
 			case 'greenhouse':
 				return openFinale(questId);
@@ -397,7 +456,7 @@
 		if (playing !== site || !modal.open || finished) return;
 		if (site === 'ferry') {
 			if (!ferryOpen) {
-				modal.close();
+				closeScene();
 				focusSection(ferryBlock);
 				return;
 			}
@@ -409,7 +468,7 @@
 		}
 		if (site === 'signal') {
 			if (!signalOpen) {
-				modal.close();
+				closeScene();
 				focusSection(signalBlock);
 				return;
 			}
@@ -419,9 +478,21 @@
 			finished = true;
 			return;
 		}
+		if (site === 'archive') {
+			if (!archiveOpen) {
+				closeScene();
+				focusSection(expeditionBlock);
+				return;
+			}
+			archiveLog.mark(band);
+			nextPracticeRound.set(`${heroId ?? ''}/archive/${band}`, round + 1);
+			if (soundOn) void sound.play('stamp');
+			finished = true;
+			return;
+		}
 		const id = site === 'beacon' ? 'beacon' : 'moon-garden';
 		if (!routes[id].ready) {
-			modal.close();
+			closeScene();
 			focusSection(storyBlock);
 			return;
 		}
@@ -430,8 +501,14 @@
 		finished = true;
 		if (soundOn) void sound.play(site === 'beacon' ? 'beacon' : 'bloom');
 	}
+	function closeScene() {
+		playing = null;
+		questStep = null;
+		if (modal?.open) modal.close();
+	}
+
 	function returnToMap(site: Finale) {
-		modal.close();
+		closeScene();
 		atlasGrid.querySelector<HTMLButtonElement>(`[data-site="${site}"]`)?.focus();
 	}
 	function practiceRound(place: LocationKey, age: AgeBand) {
@@ -467,7 +544,7 @@
 			return;
 		}
 		const next = nextChallenge(playing && !isFinale(playing) ? playing : undefined);
-		modal.close();
+		closeScene();
 		if (next) await selectPlace(next, true);
 		else journalBlock.focus();
 	}
@@ -475,7 +552,7 @@
 
 <svelte:window
 	onpopstate={() => {
-		if (modal?.open) modal.close();
+		if (modal?.open) closeScene();
 	}}
 />
 
@@ -523,16 +600,23 @@
 		onferry={() => void openFerry()}
 		{signalState}
 		onsignal={() => void openSignal()}
+		{archiveState}
+		onarchive={() => void openArchive()}
 		active={selectedFinale ?? station}
 		completed={$journal}
 		onselect={(place) => void selectPlace(place)}
 	/>
-	<article class="station-card" data-place={selectedFinale ?? station} aria-label={featured.name}>
+	<article
+		class="station-card"
+		data-place={selectedFinale ?? station}
+		id={selectedFinale === 'archive' ? 'river-archive' : undefined}
+		aria-label={featured.name}
+	>
 		{#key featured.image}
 			<div
 				class="station-art"
 				class:ferry-art={selectedFinale === 'ferry'}
-				class:signal-art={selectedFinale === 'signal'}
+				class:signal-art={selectedFinale === 'signal' || selectedFinale === 'archive'}
 			>
 				<img src={featured.image} alt="" />
 				<span class="station-emblem"><Icon name={featured.icon} size={27} /></span>
@@ -620,9 +704,9 @@
 <dialog
 	class="expedition"
 	bind:this={modal}
-	onclose={() => {
-		playing = null;
-		questStep = null;
+	oncancel={(event) => {
+		event.preventDefault();
+		closeScene();
 	}}
 	aria-label={isFinale(playing)
 		? landmark(playing).name
@@ -640,16 +724,17 @@
 					? landmark(current).name
 					: m[current]}
 			</span>
-			<button type="button" aria-label={t.close} onclick={() => modal.close()}>
+			<button type="button" aria-label={t.close} onclick={() => closeScene()}>
 				<Icon name="close" size={20} />
 			</button>
 		</div>
 		{#if isFinale(current)}
 			{@const chapter = landmark(current)}
-			{#if current === 'signal'}
+			{#if current === 'signal' || current === 'archive'}
+				{@const Board = current === 'signal' ? SignalWorkshop : RiverArchive}
 				<div class="activity-pad" lang={contentLocale}>
 					{#key band}
-						<SignalWorkshop
+						<Board
 							{heroId}
 							locale={contentLocale}
 							ageBand={band}
@@ -692,12 +777,16 @@
 						<button type="button" class="next-band" onclick={openSignal}>
 							<Icon name="signal" size={17} />{workshopText.enter}
 						</button>
-					{:else if current === 'signal'}
+					{:else if current === 'signal' && archiveOpen}
+						<button type="button" class="next-band" onclick={openArchive}>
+							<Icon name="cartography" size={17} />{archiveCopy.enter}
+						</button>
+					{:else if current === 'archive'}
 						<button
 							type="button"
 							class="next-band"
 							onclick={() => {
-								modal.close();
+								closeScene();
 								focusSection(expeditionBlock);
 							}}
 						>

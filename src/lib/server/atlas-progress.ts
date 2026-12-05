@@ -6,7 +6,7 @@ export async function getAtlasMarks(
 	heroIds: readonly string[]
 ): Promise<SavedAtlasMark[] | null> {
 	const saved: SavedAtlasMark[] = [];
-	// Each hero has a fixed catalog of 32 marks. Chunk the IDs below the Data API's
+	// Each hero has a fixed catalog of 35 marks. Chunk the IDs below the Data API's
 	// row cap and keep query strings bounded for larger family accounts.
 	for (let start = 0; start < heroIds.length; start += 10) {
 		const { data, error } = await supabase

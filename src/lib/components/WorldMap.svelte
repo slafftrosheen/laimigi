@@ -5,6 +5,7 @@
 	import { bookLabels } from '#lib/i18n/quests';
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import { signalText } from '#lib/i18n/signal-workshop';
+	import { archiveText } from '#lib/i18n/river-archive';
 	import Icon from '#lib/components/Icon.svelte';
 	import { locationKeys, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import {
@@ -29,7 +30,9 @@
 		ferryState = 'locked',
 		onferry,
 		signalState = 'locked',
-		onsignal
+		onsignal,
+		archiveState = 'locked',
+		onarchive
 	}: {
 		locale?: Locale;
 		active?: string;
@@ -45,6 +48,8 @@
 		onferry?: () => void;
 		signalState?: 'locked' | 'ready' | 'lit';
 		onsignal?: () => void;
+		archiveState?: 'locked' | 'ready' | 'lit';
+		onarchive?: () => void;
 	} = $props();
 
 	const sites: Record<MapStop, [number, number]> = {
@@ -57,7 +62,8 @@
 		beacon: [82.8, 84.2],
 		greenhouse: [20, 82],
 		ferry: [49, 18],
-		signal: [89, 72]
+		signal: [89, 72],
+		archive: [67, 91]
 	};
 	const fireflies = [
 		[14, 38],
@@ -128,6 +134,12 @@
 		ready: signalText[locale].enter,
 		lit: signalText[locale].replay
 	});
+	let archiveLabel = $derived({
+		name: archiveText[locale].title,
+		locked: archiveText[locale].view,
+		ready: archiveText[locale].enter,
+		lit: archiveText[locale].replay
+	});
 	let finales = $derived(
 		(
 			[
@@ -139,7 +151,8 @@
 					visit: ongreenhouse
 				},
 				{ stop: 'ferry', copy: ferryLabel, state: ferryState, visit: onferry },
-				{ stop: 'signal', copy: signalLabel, state: signalState, visit: onsignal }
+				{ stop: 'signal', copy: signalLabel, state: signalState, visit: onsignal },
+				{ stop: 'archive', copy: archiveLabel, state: archiveState, visit: onarchive }
 			] as const
 		).filter((landmark) => landmark.visit)
 	);
@@ -418,6 +431,7 @@
 						class:beacon={stop === 'beacon'}
 						class:greenhouse={stop === 'greenhouse'}
 						class:ferry={stop === 'ferry'}
+						class:archive={stop === 'archive'}
 						class:ready={state === 'ready'}
 						class:lit={state === 'lit'}
 						data-site={stop}
@@ -426,6 +440,7 @@
 						data-greenhouse={stop === 'greenhouse' ? state : undefined}
 						data-ferry={stop === 'ferry' ? state : undefined}
 						data-signal={stop === 'signal' ? state : undefined}
+						data-archive={stop === 'archive' ? state : undefined}
 						style:left={`${sites[stop][0]}%`}
 						style:top={`${sites[stop][1]}%`}
 						aria-label={`${label.name} · ${label[state]}`}
@@ -515,8 +530,10 @@
 								</g>
 							</svg>
 							<span class="moon-pollen" aria-hidden="true"></span>
-						{:else if stop === 'signal'}
-							<span class="signal-marker" aria-hidden="true"><Icon name="signal" size={23} /></span>
+						{:else if stop === 'signal' || stop === 'archive'}
+							<span class="signal-marker" aria-hidden="true">
+								<Icon name={stop === 'signal' ? 'signal' : 'cartography'} size={23} />
+							</span>
 						{:else}
 							<svg class="river-ferry" viewBox="0 0 76 48" aria-hidden="true">
 								<g class="wake" fill="none" stroke-linecap="round">
@@ -1127,6 +1144,10 @@
 	}
 	.quest-pin .pin-name {
 		top: 100%;
+	}
+	.quest-pin.archive .pin-name {
+		top: auto;
+		bottom: calc(100% - 3px);
 	}
 	.beacon.lit .pin-name {
 		color: #fff0c3;

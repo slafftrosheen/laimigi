@@ -62,7 +62,7 @@ export function childRouteAllowed(
 			pathname === '/favicon.svg' ||
 			pathname === '/brand/play-blocks-mark.png' ||
 			pathname === '/robots.txt' ||
-			/^\/world\/(?:discovery-(?:atlas|hero)|beacon-chamber|moon-garden|night-ferry|signal-(?:workshop|maker)|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
+			/^\/world\/(?:discovery-(?:atlas|hero)|beacon-chamber|moon-garden|night-ferry|river-archive|cartographer|signal-(?:workshop|maker)|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
 				pathname
 			))
 	);

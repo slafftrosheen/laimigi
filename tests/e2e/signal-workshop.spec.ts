@@ -36,7 +36,7 @@ test('an age-specific ferry crossing opens the workshop and a solved board survi
 	await page.getByLabel('Explorer age').selectOption('10-12');
 	await expect(pin).toHaveAttribute('data-signal', 'ready');
 	await expect(journal).toContainText('Ages 10–12');
-	await expect(journal).toContainText('3 of 4 chapters complete');
+	await expect(journal).toContainText('3 of 5 chapters complete');
 	await expect(journal).toContainText('Next stop: Signal Workshop');
 	await journal.getByRole('button', { name: 'Continue the river expedition' }).tap();
 
@@ -65,6 +65,7 @@ test('an age-specific ferry crossing opens the workshop and a solved board survi
 	await page.keyboard.press('Space');
 	await check.tap();
 	await expect(game.getByRole('heading', { name: 'Signal Maker' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Open the archive' })).toBeVisible();
 	await expect(game.getByRole('button', { name: 'Try a new blueprint' })).toBeFocused();
 	await expect
 		.poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))
@@ -77,11 +78,12 @@ test('an age-specific ferry crossing opens the workshop and a solved board survi
 	await page.reload();
 	await expect(pin).toHaveAttribute('data-signal', 'lit');
 	await expect(landing).toHaveAttribute('data-signal-landing', 'lit');
-	await expect(journal).toContainText('4 of 4 chapters complete');
-	await journal.getByRole('button', { name: 'Play the workshop again' }).tap();
+	await expect(journal).toContainText('4 of 5 chapters complete');
+	await expect(journal).toContainText('Next stop: River Archive');
+	await pin.tap();
 	await expect(game).toHaveAttribute('data-round', '1');
 	await page.keyboard.press('Escape');
 	await page.getByLabel('Explorer age').selectOption('7-9');
-	await expect(journal).toContainText('2 of 4 chapters complete');
+	await expect(journal).toContainText('2 of 5 chapters complete');
 	await expect(journal).toContainText('Next stop: Night ferry');
 });

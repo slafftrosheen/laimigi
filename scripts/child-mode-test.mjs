@@ -106,7 +106,8 @@ try {
 			'202611240001_foundation.sql',
 			'202611250001_learning_journey.sql',
 			'202611250002_child_mode.sql',
-			'202612050001_atlas_progress.sql'
+			'202612050001_atlas_progress.sql',
+			'202612050002_river_archive_marks.sql'
 		])
 			await db.exec(
 				await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8')
@@ -403,12 +404,18 @@ try {
 		);
 		await denied(() => write('parent', sibling, 'moon-garden/bloomed', sessions.parent));
 		await denied(() => write('parent', foreign, 'moon-garden/bloomed', sessions.parent));
+		assert.deepEqual(await write('parent', active, 'river-archive/7-9', sessions.parent), [
+			{ mark: 'river-archive/7-9' }
+		]);
+		await denied(() => write('parent', active, 'river-archive/13-15', sessions.parent), '23514');
+
 		await denied(() => write('parent', active, 'signal-workshop/13-15', sessions.parent), '23514');
 		await denied(() =>
 			asUser('parent', () => rows('delete from public.atlas_marks'), sessions.parent)
 		);
 		assert.deepEqual(await list('parent', sessions.parent), [
-			{ child_profile_id: active, mark: 'field-journal/observatory' }
+			{ child_profile_id: active, mark: 'field-journal/observatory' },
+			{ child_profile_id: active, mark: 'river-archive/7-9' }
 		]);
 		assert.deepEqual(
 			await list('parent', sessions.freshParent),

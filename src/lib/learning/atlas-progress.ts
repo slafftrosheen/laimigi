@@ -2,6 +2,7 @@ import { AGE_BANDS, LOCATIONS, type AgeBand } from '#lib/types';
 import { fieldMark } from './field-mastery';
 import { questIds, questRoute, quests } from './quests';
 import { riverChapters, riverExpedition } from './river-expedition';
+import { archiveCollection } from './river-archive';
 
 export const atlasMarks = [
 	...LOCATIONS.map((place) => `field-journal/${place}` as const),
@@ -10,7 +11,8 @@ export const atlasMarks = [
 	),
 	...questIds.map((id) => `${quests[id].collection}/${quests[id].mark}` as const),
 	...AGE_BANDS.map((band) => `night-crossing/${band}` as const),
-	...AGE_BANDS.map((band) => `signal-workshop/${band}` as const)
+	...AGE_BANDS.map((band) => `signal-workshop/${band}` as const),
+	...AGE_BANDS.map((band) => `${archiveCollection}/${band}` as const)
 ] as const;
 
 export type AtlasMark = (typeof atlasMarks)[number];
@@ -42,8 +44,11 @@ export function summarizeAtlas(marks: readonly AtlasMark[], band: AgeBand) {
 			beacon: routes.beacon.ready && collected.has('river-beacon/lit'),
 			'moon-garden': routes['moon-garden'].ready && collected.has('moon-garden/bloomed')
 		},
-		collected.has(`night-crossing/${band}`),
-		collected.has(`signal-workshop/${band}`)
+		{
+			sailed: collected.has(`night-crossing/${band}`),
+			signalled: collected.has(`signal-workshop/${band}`),
+			archived: collected.has(`${archiveCollection}/${band}`)
+		}
 	);
 	return {
 		stations: LOCATIONS.filter((place) => collected.has(`field-mastery/${fieldMark(place, band)}`))

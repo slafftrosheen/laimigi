@@ -1,6 +1,6 @@
 import type { WorldLocation } from '#lib/types';
 
-export type MapStop = WorldLocation | 'beacon' | 'greenhouse' | 'ferry' | 'signal';
+export type MapStop = WorldLocation | 'beacon' | 'greenhouse' | 'ferry' | 'signal' | 'archive';
 export type MapPoint = readonly [number, number];
 
 // Percent coordinates follow the paths, bridges and doors in the 3:2 atlas illustration.
@@ -14,7 +14,8 @@ export const moorings: Record<MapStop, MapPoint> = {
 	beacon: [73, 85.4],
 	greenhouse: [27.7, 85.9],
 	ferry: [56.2, 24.4],
-	signal: [82.2, 77.3]
+	signal: [82.2, 77.3],
+	archive: [67.8, 88.9]
 };
 
 const fork: MapPoint = [52.8, 63.4];
@@ -47,7 +48,8 @@ const lanes: Record<MapStop, readonly MapPoint[]> = {
 	workshop: [fork, [60.7, 61.5], east, [71, 59.2], moorings.workshop],
 	library: [fork, [61.4, 64.2], [67.5, 71.8], [69.5, 81.8], [66, 87.1], moorings.library],
 	beacon: [fork, [61.4, 64.2], [67.5, 71.8], [69.5, 81.8], moorings.beacon],
-	signal: [fork, [60.7, 61.5], east, [71, 59.2], moorings.workshop, [77.1, 68], moorings.signal]
+	signal: [fork, [60.7, 61.5], east, [71, 59.2], moorings.workshop, [77.1, 68], moorings.signal],
+	archive: [fork, [61.4, 64.2], [67.5, 71.8], [69.5, 81.8], [66, 87.1], moorings.archive]
 };
 
 function distance(a: MapPoint, b: MapPoint) {

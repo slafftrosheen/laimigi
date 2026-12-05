@@ -5,6 +5,7 @@
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import { bookLabels } from '#lib/i18n/quests';
 	import { riverText } from '#lib/i18n/river-expedition';
+	import { archiveText } from '#lib/i18n/river-archive';
 	import { signalText } from '#lib/i18n/signal-workshop';
 	import { quests } from '#lib/learning/quests';
 	import {
@@ -36,14 +37,16 @@
 		beacon: 'spark',
 		'moon-garden': 'garden',
 		ferry: 'ferry',
-		signal: 'signal'
+		signal: 'signal',
+		archive: 'cartography'
 	};
 	let t = $derived(riverText[locale]);
 	let names = $derived({
 		beacon: atlasText[locale].beacon,
 		'moon-garden': bookLabels[locale]['moon-garden'],
 		ferry: nightCrossingText[locale].site,
-		signal: signalText[locale].title
+		signal: signalText[locale].title,
+		archive: archiveText[locale].title
 	});
 	let hasStarted = $derived(
 		progress.completed > 0 || progress.parts.beacon + progress.parts['moon-garden'] > 0
@@ -60,7 +63,7 @@
 			</p>
 		</div>
 		{#if progress.next === null}
-			<img src={asset('world/signal-maker.webp')} width="240" height="240" alt="" />
+			<img src={asset('world/cartographer.webp')} width="240" height="240" alt="" />
 		{:else}
 			<Icon name="compass" size={29} />
 		{/if}
@@ -105,9 +108,9 @@
 			type="button"
 			data-river-next={progress.next ?? 'replay'}
 			disabled={!mounted}
-			onclick={() => onvisit(progress.next ?? 'signal')}
+			onclick={() => onvisit(progress.next ?? 'archive')}
 		>
-			{progress.next === null ? t.replay : hasStarted ? t.resume : t.begin}
+			{progress.next === null ? archiveText[locale].replay : hasStarted ? t.resume : t.begin}
 			<Icon name="arrow" size={18} />
 		</button>
 	</footer>
@@ -149,7 +152,7 @@
 	}
 	ol {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(5, minmax(0, 1fr));
 		gap: 8px;
 		padding: 0;
 		margin: 15px 0;

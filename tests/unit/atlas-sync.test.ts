@@ -80,19 +80,20 @@ describe('hero atlas sync', () => {
 			'river-beacon/lit',
 			'moon-garden/bloomed',
 			'night-crossing/10-12',
-			'signal-workshop/10-12'
+			'signal-workshop/10-12',
+			'river-archive/10-12'
 		];
 		expect(summarizeAtlas(marks, '7-9')).toEqual({
 			stations: 1,
 			totalStations: 6,
 			chapters: 2,
-			totalChapters: 4
+			totalChapters: 5
 		});
 		expect(summarizeAtlas(marks, '10-12')).toEqual({
 			stations: 2,
 			totalStations: 6,
-			chapters: 4,
-			totalChapters: 4
+			chapters: 5,
+			totalChapters: 5
 		});
 	});
 });

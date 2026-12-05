@@ -114,7 +114,7 @@ The lock deliberately has no foreign key to the hero or Auth session. Deleting a
 
 ## Atlas journal
 
-`202612050001_atlas_progress.sql` creates `atlas_marks` with one row per hero and known mark. The database accepts the fixed catalog of station stamps, age-band completions and river milestones. The family owner reads the rows through RLS. Inserts require a verified child-mode session locked to that owned hero. Duplicate writes are ignored, and removing a hero also removes those rows.
+`202612050001_atlas_progress.sql` creates `atlas_marks` with one row per hero and known mark. The database accepts the fixed catalog of station stamps, age-band completions and river milestones. The follow-up `202612050002_river_archive_marks.sql` migration extends that catalog with Cartographer marks for all three age bands and preserves earlier rows. The family owner reads the rows through RLS. Inserts require a verified child-mode session locked to that owned hero. Duplicate writes are ignored, and removing a hero also removes those rows.
 
 The browser imports the active hero’s original local marks and merges them with the account journal. This keeps independent device updates without storing puzzle answers or attributing marks to a different hero. The family view counts the selected age band. Atlas marks record browser game activity and do not award lesson XP.
 

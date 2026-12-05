@@ -28,7 +28,7 @@ Computed contrast using the palette values is 12.51:1 for Ink on Cream, 6.23:1 f
 
 ## Digital game chapter
 
-The illustrated atlas is the setting. Play Blocks gives the explorer a clear workspace for decisions. After a successful ferry crossing in the current age band, players can visit the **Signal Workshop** from the arrival screen, map pin or workshop panel. Calm feedback asks the player to reread a specific clue and preserves the board for another try. The river expedition log groups the two shore quests, ferry and workshop in one view. It shows supplies still to find and leads directly to the next activity. Signed-in explorers carry earned chapter marks between devices, and the family cards show each hero’s current age-band progress. The Signal Maker artwork also marks a completed expedition for the selected age band.
+The illustrated atlas is the setting. Play Blocks gives the explorer a clear workspace for decisions. After a successful ferry crossing in the current age band, players can visit the **Signal Workshop** from the arrival screen, map pin or workshop panel. Calm feedback asks the player to reread a specific clue and preserves the board for another try. The river expedition log groups the two shore quests, ferry, workshop and archive in one view. It shows supplies still to find and leads directly to the next activity. Signed-in explorers carry earned chapter marks between devices, and the family cards show each hero’s current age-band progress. The Cartographer artwork marks a completed expedition for the selected age band.
 
 | Age band | What the player does                                                                 |
 | -------- | ------------------------------------------------------------------------------------ |
@@ -40,6 +40,10 @@ Each band has six blueprints and its own **Signal Maker** completion mark. Guest
 
 Keep interactive text in LV, RU and EN dictionaries. Pair colour with shape and a readable name, use clear keyboard focus, and make core controls operable with a tap, Enter or Space. A chapter should give the child time to read, check and revise.
 
+## River Archive
+
+The archive opens after the Signal Workshop. Explorers fit map pieces on a sheet. Ages 4–6 match printed symbols, ages 7–9 rotate pieces to fill the outline, and ages 10–12 also align pieces with fixed landmarks. Each piece has a symbol and colour, and the same controls work with touch or a keyboard. Archived maps contribute a Cartographer mark for that age band.
+
 ## Production assets
 
 | Runtime file                                                 | Source and use                                                                                                                                                                          |
@@ -48,5 +52,7 @@ Keep interactive text in LV, RU and EN dictionaries. Pair colour with shape and 
 | [primary-logo.webp](../static/brand/primary-logo.webp)       | Official [primary PNG](https://gcdn.picsart.com/cloud-storage/218ffd16-e56a-46fa-83aa-5817fd83ece3.png) with surplus canvas whitespace reduced. Presentations and light brand surfaces. |
 | [signal-workshop.webp](../static/world/signal-workshop.webp) | Workshop illustration cropped from [2D Game · Five locations](https://gcdn.picsart.com/cloud-storage/07f501a4-b844-4967-9c32-0f748e509d25.png). Map feature and chapter panel.          |
 | [signal-maker.webp](../static/world/signal-maker.webp)       | Puzzle emblem cropped from [2D Game · Achievement badges](https://gcdn.picsart.com/cloud-storage/8d16190b-617d-4523-b970-ca39dc84129d.jpg). Challenge completion.                       |
+| [river-archive.webp](../static/world/river-archive.webp)     | Book tower cropped from [2D Game · Five locations](https://gcdn.picsart.com/cloud-storage/07f501a4-b844-4967-9c32-0f748e509d25.png). Archive map feature.                               |
+| [cartographer.webp](../static/world/cartographer.webp)       | Star and magnifier cropped from [2D Game · Achievement badges](https://gcdn.picsart.com/cloud-storage/8d16190b-617d-4523-b970-ca39dc84129d.jpg). Archive and expedition completion.     |
 
 Keep production artwork local and use the smallest export that remains sharp at its display size. Give a decorative crop an empty alternative text when its neighbouring heading already names the location or award. Font licenses ship with the project for [Nunito](../static/brand/OFL-Nunito.txt) and [Rubik](../static/brand/OFL-Rubik.txt).
