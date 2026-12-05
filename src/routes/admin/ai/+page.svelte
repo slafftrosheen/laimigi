@@ -13,7 +13,7 @@
 	const providerIds = ['openrouter', 'openai'] as const;
 </script>
 
-<svelte:head><title>{m.manageProviders} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{m.manageProviders} · Laimīgi bērni</title></svelte:head>
 <div class="container">
 	<div class="page-heading">
 		<a class="text-link" href={resolve('/admin')}><Icon name="back" size={16} />{m.admin}</a>

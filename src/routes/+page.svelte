@@ -2,6 +2,7 @@
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { SvelteURL } from 'svelte/reactivity';
 	import AtlasAgePicker from '#lib/components/AtlasAgePicker.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { getMessages, type LocationKey } from '#lib/i18n/index';
@@ -22,12 +23,16 @@
 	let age = $derived(readAtlasAge(page.url.searchParams.get('age')));
 	let level = $derived(AGE_BANDS.indexOf(age));
 
-	function atlasHref(search = '', hash = '') {
-		const url = new URL(resolve('/atlas'), page.url);
-		url.search = search;
-		url.hash = hash;
+	function atlasTarget(
+		query = '',
+		fragment = ''
+	): '/atlas' | `/atlas?${string}` | `/atlas#${string}` {
+		const url = new SvelteURL(page.url.href);
+		url.search = query;
+		url.hash = fragment;
 		const link = setAtlasAge(url, age);
-		return link.pathname + link.search + link.hash;
+		if (link.search) return `/atlas?${link.search.slice(1)}${link.hash}`;
+		return link.hash ? `/atlas#${link.hash.slice(1)}` : '/atlas';
 	}
 
 	const storyOrder = ['moon-garden', 'beacon'] as const;
@@ -117,7 +122,7 @@
 </script>
 
 <svelte:head>
-	<title>Laimīgie bērni — {copy.eyebrow}</title>
+	<title>Laimīgi bērni — {copy.eyebrow}</title>
 	<meta name="description" content={copy.intro} />
 </svelte:head>
 
@@ -144,7 +149,7 @@
 			<h1 id="adventure-title">{copy.headline[0]} <em>{copy.headline[1]}</em></h1>
 			<p>{copy.intro}</p>
 			<div class="start-actions">
-				<a class="start" href={atlasHref()}>
+				<a class="start" href={resolve(atlasTarget())}>
 					<Icon name="compass" size={21} />{copy.explore}<Icon name="arrow" size={17} />
 				</a>
 				<a class="family-link" href={resolve(data.user ? '/family' : '/auth/signup')}>
@@ -163,7 +168,7 @@
 			</button>
 			<div class="wayfinder-copy">
 				<small>{copy.nextStop}</small>
-				<a href={atlasHref('place=' + featured)} aria-live="polite">
+				<a href={resolve(atlasTarget('place=' + featured))} aria-live="polite">
 					{m[featured]}<Icon name="arrow" size={15} />
 				</a>
 			</div>
@@ -189,7 +194,7 @@
 			<a
 				class="story-cover"
 				class:garden={id === 'moon-garden'}
-				href={atlasHref('trail=' + id, quests[id].anchor)}
+				href={resolve(atlasTarget('trail=' + id, quests[id].anchor))}
 				aria-labelledby={id + '-cover-title ' + id + '-cover-action'}
 				aria-describedby={route.collected.length
 					? `${id}-cover-premise ${id}-cover-progress`
@@ -225,7 +230,7 @@
 		<a
 			class="ferry-strip"
 			data-crossing-link={ferry}
-			href={atlasHref('place=ferry', 'night-crossing')}
+			href={resolve(atlasTarget('place=ferry', 'night-crossing'))}
 			aria-labelledby="home-ferry-title home-ferry-action"
 			aria-describedby="home-ferry-premise"
 		>
@@ -268,7 +273,7 @@
 	</div>
 	<div class="locations">
 		{#each places as place (place)}
-			<a class="location" href={atlasHref('place=' + place)}>
+			<a class="location" href={resolve(atlasTarget('place=' + place))}>
 				<div class="picture">
 					<img
 						src={asset(`world/places/${place}.webp`)}

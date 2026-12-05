@@ -79,6 +79,9 @@ test('interrupting a crossing leaves the reward unearned; a completed crossing l
 	await game.locator('[data-ferry-sail]').click();
 	await game.locator('[data-ferry-skip]').click();
 	await expect(game).toHaveAttribute('data-phase', 'arrived');
+	await expect(
+		page.getByRole('dialog').getByRole('button', { name: 'Open the workshop' })
+	).toBeVisible();
 	await expect(panel(watch)).toHaveAttribute('data-night-crossing', 'sailed');
 	await game.locator('[data-ferry-replay]').click();
 	await expect(game).toHaveAttribute('data-phase', 'planning');

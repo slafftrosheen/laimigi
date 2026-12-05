@@ -9,7 +9,7 @@ export function isLocale(value: unknown): value is Locale {
 
 const en = {
 	...learningEn,
-	brand: 'Laimīgie bērni',
+	brand: 'Laimīgi bērni',
 	navigation: 'Main navigation',
 	menu: 'Open navigation',
 	skip: 'Skip to content',
@@ -284,7 +284,7 @@ export type MessageKey = keyof typeof en;
 export type Messages = { [K in MessageKey]: string };
 const lv: Messages = {
 	...learningLv,
-	brand: 'Laimīgie bērni',
+	brand: 'Laimīgi bērni',
 	navigation: 'Galvenā navigācija',
 	menu: 'Atvērt izvēlni',
 	skip: 'Pāriet uz saturu',
@@ -563,7 +563,7 @@ const lv: Messages = {
 };
 const ru: Messages = {
 	...learningRu,
-	brand: 'Laimīgie bērni',
+	brand: 'Laimīgi bērni',
 	navigation: 'Основная навигация',
 	menu: 'Открыть меню',
 	skip: 'Перейти к содержимому',

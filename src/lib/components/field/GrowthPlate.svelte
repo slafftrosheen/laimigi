@@ -21,7 +21,7 @@
 			<path d="M35 26q-3-12-6-14m6 14 7-15" fill="none" stroke="#587a48" stroke-width="2" />
 		{:else if stage === 4}
 			<g fill="#edb331">
-				{#each Array(10) as _, i (i)}<ellipse
+				{#each Array(10).keys() as i (i)}<ellipse
 						cx="35"
 						cy="10"
 						rx="4.5"

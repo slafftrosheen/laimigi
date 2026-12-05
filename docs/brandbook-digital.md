@@ -1,0 +1,52 @@
+# Laimīgi bērni · Digital brandbook
+
+**Play Blocks for the Discovery Atlas · Digital supplement 1.0**
+
+This supplement applies the [Picsart brandbook, Edition 1](https://gcdn.picsart.com/cloud-storage/9b53fed5-4800-441c-b94d-8c1b777c7dcd.pdf) to the multilingual learning portal and its illustrated game for ages 4–12. The club and the game share the same name and visual identity.
+
+## Name and mark
+
+Write **Laimīgi bērni** in Latvian, Russian and English interfaces. In bilingual material, place Latvian first and Russian directly below it. Use **Kopā augam** / **Растём вместе** for the paired signature.
+
+The [primary lockup](../static/brand/primary-logo.webp) is for light surfaces. The [Big Block, Little Block mark](../static/brand/play-blocks-mark.png) belongs in compact navigation, as on the portal masthead. Retain the Sky and Tomato shapes and Sunflower heart at their original proportions. Leave the height of the small Tomato block clear on every side. The primary lockup has a 120 px minimum width on screen. The standalone mark has a 32 px minimum size.
+
+## Colour and typography
+
+| Play Blocks colour | Hex       | Digital role                                                  |
+| ------------------ | --------- | ------------------------------------------------------------- |
+| Cream              | `#FFF8EC` | Paper, cards and play surfaces                                |
+| Ink                | `#253046` | Body text, labels, focus rings and primary controls           |
+| Sky                | `#407FBC` | Discovery accents and the Wave tile                           |
+| Tomato             | `#D33E35` | A strong accent in small amounts, including the original mark |
+| Mint               | `#57C4AD` | The Leaf tile and positive accents                            |
+| Sunflower          | `#F6BB3E` | The Sun tile and earned moments                               |
+| Soft grey          | `#5A6377` | Secondary copy on Cream                                       |
+
+Use **Nunito ExtraBold** for Play Blocks headings and **Rubik Regular** for controls, clues and reading text. The portal hosts both faces locally with Latvian, Cyrillic and English glyphs. The introductory brand surfaces and Signal Workshop use the `--play-*` and `--font-play-*` design tokens in [app.css](../src/app.css).
+
+Computed contrast using the palette values is 12.51:1 for Ink on Cream, 6.23:1 for Ink on Mint, 7.61:1 for Ink on Sunflower and 4.66:1 for white on Tomato. White on Sky reaches 4.22:1 and needs large text. Signal Workshop keeps text labels off the coloured tiles and uses a distinct Wave, Leaf or Sun shape on every tile. Cream is the dominant game UI surface. Keep individual layouts to three field accent colours.
+
+## Digital game chapter
+
+The illustrated atlas is the setting. Play Blocks gives the explorer a clear workspace for decisions. After a successful ferry crossing in the current age band, players can visit the **Signal Workshop** from the arrival screen, map pin or workshop panel. Calm feedback asks the player to reread a specific clue and preserves the board for another try.
+
+| Age band | What the player does                                                                 |
+| -------- | ------------------------------------------------------------------------------------ |
+| 4–6      | Copy three visible symbols from left to right                                        |
+| 7–9      | Arrange four symbols using a fixed position, matching ends and an adjacent pair      |
+| 10–12    | Deduce a five-symbol signal from position, matching ends, exact counts and adjacency |
+
+Each band has three blueprints and its own **Signal Maker** completion mark. Completion is stored in this browser under the guest journal or the active hero. Interface controls follow the selected UI language. A hero’s learning content, including puzzle instructions, follows the learning language on the hero profile.
+
+Keep interactive text in LV, RU and EN dictionaries. Pair colour with shape and a readable name, use clear keyboard focus, and make core controls operable with a tap, Enter or Space. A chapter should give the child time to read, check and revise.
+
+## Production assets
+
+| Runtime file                                                 | Source and use                                                                                                                                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [play-blocks-mark.png](../static/brand/play-blocks-mark.png) | Original symbol paths isolated from the official Picsart primary SVG and rendered to a transparent PNG. Masthead and browser tab.                                                       |
+| [primary-logo.webp](../static/brand/primary-logo.webp)       | Official [primary PNG](https://gcdn.picsart.com/cloud-storage/218ffd16-e56a-46fa-83aa-5817fd83ece3.png) with surplus canvas whitespace reduced. Presentations and light brand surfaces. |
+| [signal-workshop.webp](../static/world/signal-workshop.webp) | Workshop illustration cropped from [2D Game · Five locations](https://gcdn.picsart.com/cloud-storage/07f501a4-b844-4967-9c32-0f748e509d25.png). Map feature and chapter panel.          |
+| [signal-maker.webp](../static/world/signal-maker.webp)       | Puzzle emblem cropped from [2D Game · Achievement badges](https://gcdn.picsart.com/cloud-storage/8d16190b-617d-4523-b970-ca39dc84129d.jpg). Challenge completion.                       |
+
+Keep production artwork local and use the smallest export that remains sharp at its display size. Give a decorative crop an empty alternative text when its neighbouring heading already names the location or award. Font licenses ship with the project for [Nunito](../static/brand/OFL-Nunito.txt) and [Rubik](../static/brand/OFL-Rubik.txt).

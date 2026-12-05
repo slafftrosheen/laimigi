@@ -56,6 +56,7 @@ test('a visitor can enter the atlas or follow a field guide entry straight to it
 		.locator('#world')
 		.getByRole('link', { name: /Observatory/ })
 		.click();
+	await expect(page).toHaveURL(/\/atlas\?.*place=observatory(?:&|$)/);
 	await expect(page.getByLabel('Explorer age')).toHaveValue('4-6');
 	expect(new URL(page.url()).searchParams.get('place')).toBe('observatory');
 	expect(new URL(page.url()).searchParams.get('age')).toBe('4-6');

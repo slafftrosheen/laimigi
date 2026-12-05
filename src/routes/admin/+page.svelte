@@ -7,7 +7,7 @@
 	let m = $derived(getMessages(data.locale));
 </script>
 
-<svelte:head><title>{m.admin} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{m.admin} · Laimīgi bērni</title></svelte:head>
 <div class="container">
 	<div class="page-heading">
 		<div class="eyebrow"><Icon name="shield" size={16} />{m.rootOnly}</div>

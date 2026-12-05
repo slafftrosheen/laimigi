@@ -11,7 +11,7 @@
 	let confirmId = $state('');
 </script>
 
-<svelte:head><title>{m.studio} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{m.studio} · Laimīgi bērni</title></svelte:head>
 <div class="container">
 	<div class="page-heading split">
 		<div>

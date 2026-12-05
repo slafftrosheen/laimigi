@@ -27,14 +27,14 @@
 	const id = $props.id();
 	let t = $derived(nightCrossingText[locale]);
 	let narration = $derived(nightCrossingText[contentLocale]);
-	let state = $derived(crossingState(cleared, sailed, ageBand));
+	let crossing = $derived(crossingState(cleared, sailed, ageBand));
 	let mounted = $state(false);
 	onMount(() => {
 		mounted = true;
 	});
 </script>
 
-<section class="ticket" data-night-crossing={state} aria-labelledby={id + '-title'}>
+<section class="ticket" data-night-crossing={crossing} aria-labelledby={id + '-title'}>
 	<div class="illustration" aria-hidden="true">
 		<img
 			src={asset('world/night-ferry.webp')}
@@ -48,10 +48,14 @@
 	<div class="passage">
 		<h2 id={id + '-title'} lang={contentLocale}>{narration.title}</h2>
 		<p lang={contentLocale}>
-			{state === 'locked' ? narration.locked : state === 'ready' ? narration.ready : narration.done}
+			{crossing === 'locked'
+				? narration.locked
+				: crossing === 'ready'
+					? narration.ready
+					: narration.done}
 		</p>
 
-		{#if state === 'locked'}
+		{#if crossing === 'locked'}
 			<ul class="shores" aria-label={t.shores}>
 				{#each questIds as quest (quest)}
 					<li>
@@ -75,7 +79,7 @@
 			</ul>
 		{:else}
 			<button type="button" class="board" data-board-ferry disabled={!mounted} onclick={onboard}>
-				<Icon name="ferry" size={20} />{state === 'sailed' ? t.replay : t.sail}<Icon
+				<Icon name="ferry" size={20} />{crossing === 'sailed' ? t.replay : t.sail}<Icon
 					name="arrow"
 					size={17}
 				/>

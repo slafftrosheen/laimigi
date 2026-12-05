@@ -5,8 +5,8 @@ export function readAtlasAge(value: string | null): AgeBand {
 	return AGE_BANDS.find((band) => band === value) ?? '7-9';
 }
 
-export function setAtlasAge(url: URL, band: AgeBand) {
-	const next = new URL(url);
+export function setAtlasAge(url: Pick<URL, 'href'>, band: AgeBand) {
+	const next = new URL(url.href);
 	if (band === '7-9') next.searchParams.delete('age');
 	else next.searchParams.set('age', band);
 	return next;

@@ -48,7 +48,7 @@
 	);
 </script>
 
-<svelte:head><title>{title} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{title} · Laimīgi bērni</title></svelte:head>
 <div class="container auth-wrap">
 	<aside class="auth-art">
 		<div class="eyebrow">LAIMĪGIE BĒRNI</div>

@@ -83,7 +83,7 @@
 		</strong>
 	</div>
 	<div class="floor" style:--cols={board.width}>
-		{#each Array(board.width * board.height) as _, i (i)}
+		{#each Array(board.width * board.height).keys() as i (i)}
 			{@const wall = board.shelves.includes(i)}
 			{@const page = board.pages.indexOf(i) + 1}
 			{@const here = cell === i}
@@ -141,7 +141,7 @@
 	<div class="controls">
 		<div class="meter"><span>{t.memory}</span><b>{program.length} / {board.slots}</b></div>
 		<div class="tape" role="group" aria-label={labels.program}>
-			{#each Array(board.slots) as _, i (i)}
+			{#each Array(board.slots).keys() as i (i)}
 				{@const cmd = program[i]}
 				{#if cmd}<button
 						type="button"

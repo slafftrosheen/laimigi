@@ -11,7 +11,7 @@
 	let reveal = $state(false);
 </script>
 
-<svelte:head><title>{m.adultArea} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{m.adultArea} · Laimīgi bērni</title></svelte:head>
 <div class="container adult-unlock">
 	<section class="panel unlock-panel">
 		<div class="unlock-symbol"><Icon name="shield" size={33} stroke={1.3} /></div>

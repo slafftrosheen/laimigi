@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { onNavigate } from '$app/navigation';
 	import '../app.css';
-	import favicon from '#lib/assets/favicon.svg';
 	import Icon from '#lib/components/Icon.svelte';
 	import { getMessages, locales, localeNames } from '#lib/i18n/index';
 	import { page } from '$app/state';
@@ -45,7 +44,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} /><meta
+	<link rel="icon" href={asset('brand/play-blocks-mark.png')} /><meta
 		name="theme-color"
 		content={scenic ? '#122a3a' : '#183e35'}
 	/>
@@ -62,7 +61,7 @@
 				aria-label={data.childMode ? m.worldTitle : m.home}
 			>
 				<span class="brand-icon">
-					<Icon name={scenic ? 'compass' : 'garden'} size={24} />
+					<img src={asset('brand/play-blocks-mark.png')} alt="" width="38" height="38" />
 				</span><span>
 					<strong>{m.brand}</strong><small>Daugavpils · Latvija</small>
 				</span>
@@ -166,7 +165,7 @@
 			<p>{m.footerNote}</p>
 		</div>
 		<div class="footer-mark"><Icon name="leaf" size={27} /></div>
-		<span>© {new Date().getFullYear()} Laimīgie bērni</span>
+		<span>© {new Date().getFullYear()} Laimīgi bērni</span>
 	</footer>
 </div>
 
@@ -186,12 +185,6 @@
 		min-height: 68px;
 		height: auto;
 		padding-block: 12px;
-	}
-	.scenic .brand-icon {
-		background: #26484c;
-		color: #ffce83;
-		border: 1px solid #637a68;
-		border-radius: 13px;
 	}
 	.scenic .nav a:not(.btn) {
 		color: #c8d8d4;

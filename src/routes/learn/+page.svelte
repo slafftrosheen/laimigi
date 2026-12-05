@@ -12,7 +12,7 @@
 	let lessons = $derived(data.lessons);
 </script>
 
-<svelte:head><title>{m.learn} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{m.learn} · Laimīgi bērni</title></svelte:head>
 <div class="container">
 	<div class="page-heading">
 		<div class="eyebrow"><Icon name="library" size={16} />{m.learn}</div>

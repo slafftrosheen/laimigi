@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>{t.atlas} · Laimīgie bērni</title><meta name="description" content={t.intro} />
+	<title>{t.atlas} · Laimīgi bērni</title><meta name="description" content={t.intro} />
 </svelte:head>
 <div class="world-scene">
 	<div class="container world-stage">

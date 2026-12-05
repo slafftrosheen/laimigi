@@ -1,4 +1,4 @@
-# Laimīgie bērni
+# Laimīgi bērni
 
 A multilingual family learning portal for the Daugavpils centre: one adult account, several child heroes, a shared learning world, and a separate workspace for educators.
 
@@ -16,7 +16,7 @@ A multilingual family learning portal for the Daugavpils centre: one adult accou
 
 | Area              | Included                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Public UI         | Illustrated Daugavpils discovery atlas, six playable field stations and LV/RU/EN language switching. Latvian is the default.  |
+| Public UI         | Illustrated Daugavpils discovery atlas, six playable field stations and LV/RU/EN language switching. Latvian is the default.   |
 | Adult access      | Email/password signup, login/logout, email confirmation callbacks, password recovery.                                          |
 | Families          | Create and edit heroes with nicknames, age leagues, emblems and learning languages; password-protected return from child mode. |
 | Learning          | Reading, choice and reflection steps; ordered progress, resume, revision checks, one-time XP and personal achievements.        |
@@ -31,11 +31,13 @@ The public `/atlas` and the signed-in hero world share six expeditions and two s
 - [Light the river beacon](https://laimigi.vercel.app/atlas?trail=beacon#river-beacon) connects the observatory, workshop and meeting tree to a mirror puzzle inside the lighthouse.
 - [Wake the moon garden](https://laimigi.vercel.app/atlas?trail=moon-garden#moon-garden) takes explorers through the botanical garden, library and House of Knowledge. In the greenhouse, children plan a seed cart’s route through the planting beds.
 
-Restoring both landmarks opens [the night crossing](https://laimigi.vercel.app/atlas?place=ferry#night-crossing). The ferry carries moonflowers from the greenhouse to the lighthouse. Ages 4–6 navigate by pictures, ages 7–9 plan island deliveries within an oil allowance, and ages 10–12 also time their passage through signal-controlled channels. Each age band earns its own entry in the ferry log.
+Restoring both landmarks opens [the night crossing](https://laimigi.vercel.app/atlas?place=ferry#night-crossing). The ferry carries moonflowers from the greenhouse to the lighthouse. Ages 4–6 navigate by pictures, ages 7–9 plan island deliveries within an oil allowance, and ages 10–12 also time their passage through signal-controlled channels. Each age band earns its own entry in the ferry log. The crossing unlocks [the Signal Workshop](https://laimigi.vercel.app/atlas?place=signal#signal-workshop) for that band. Its blueprints progress from visual matching to logic clues, and a completed signal earns a local Signal Maker mark.
 
 One station stamp at any age counts toward its story. The field journal also records which age-band challenge the explorer completed at each station. Earlier stamps still unlock both stories, and earn an age mark when the explorer plays that band. Stamps, marks and completed finales stay in the current browser, with a separate collection for guests and for each hero. Published lesson progress and XP use Supabase.
 
 Live classrooms, video storage, subscriptions/payments, staff invitations and editorial translation linking are **not implemented** in this release. Nothing charges a family or automatically publishes generated content.
+
+The [digital brandbook](docs/brandbook-digital.md) records the Play Blocks identity, asset sources and game UI conventions.
 
 ## Local development
 

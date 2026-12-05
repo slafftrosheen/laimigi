@@ -6,7 +6,7 @@
 	let m = $derived(getMessages(page.data.locale));
 </script>
 
-<svelte:head><title>{page.status} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{page.status} · Laimīgi bērni</title></svelte:head>
 <section class="error-page">
 	<div class="icon-disc"><Icon name="compass" size={28} /></div>
 	<div class="eyebrow" style="justify-content:center;margin-top:22px">{page.status}</div>

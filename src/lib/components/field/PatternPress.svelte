@@ -30,7 +30,7 @@
 			{#each [...motif, ...motif] as shape, i (i)}
 				<span data-shape={shape} aria-label={labels.shapes[shape]} role="img">{glyphs[shape]}</span>
 			{/each}
-			{#each Array(needed) as _, i (i)}
+			{#each Array(needed).keys() as i (i)}
 				{@const shape = motif[i % motif.length]}
 				<span
 					class="slot"

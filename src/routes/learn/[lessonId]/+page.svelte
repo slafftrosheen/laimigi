@@ -22,7 +22,7 @@
 	let notice = $derived(form && 'stepResult' in form ? null : form);
 </script>
 
-<svelte:head><title>{data.lesson.title} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{data.lesson.title} · Laimīgi bērni</title></svelte:head>
 <div class="container lesson-page">
 	<a
 		class="text-link"

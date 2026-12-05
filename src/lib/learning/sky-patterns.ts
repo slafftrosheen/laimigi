@@ -47,12 +47,10 @@ export function skyCoordinate([column, row]: Point) {
 
 export function skyChart(level: number, round: number) {
 	const { size, routes } = charts[level === 2 ? 1 : 0];
-	const route = routes[round % routes.length].map(
-		([column, row]): Point => [
-			round & 2 ? size - 1 - column : column,
-			round & 4 ? size - 1 - row : row
-		]
-	);
+	const route = routes[round % routes.length].map(([column, row]): Point => [
+		round & 2 ? size - 1 - column : column,
+		round & 4 ? size - 1 - row : row
+	]);
 	return { size, route };
 }
 

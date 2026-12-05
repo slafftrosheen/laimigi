@@ -85,7 +85,7 @@
 			{#each skyColumns.slice(0, chart.size) as letter (letter)}<b>{letter}</b>{/each}
 		</div>
 		<div class="rows" aria-hidden="true">
-			{#each Array(chart.size) as _, row (row)}<b>{row + 1}</b>{/each}
+			{#each Array(chart.size).keys() as row (row)}<b>{row + 1}</b>{/each}
 		</div>
 		<div
 			class="sky-grid"
@@ -108,7 +108,7 @@
 					stroke-linejoin="round"
 				/>
 			</svg>
-			{#each Array(chart.size * chart.size) as _, cell (cell)}
+			{#each Array(chart.size * chart.size).keys() as cell (cell)}
 				{@const coord = skyCoordinate([cell % chart.size, Math.floor(cell / chart.size)])}
 				{@const plotted = route.slice(0, count).includes(coord)}
 				<button

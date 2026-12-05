@@ -6,7 +6,6 @@
 		ferryChart,
 		ferryHint,
 		ferryJourney,
-		type FerryDock,
 		type FerryError,
 		type FerryMove
 	} from '#lib/learning/night-ferry';

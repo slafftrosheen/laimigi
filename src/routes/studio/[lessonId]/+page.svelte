@@ -9,7 +9,7 @@
 	let m = $derived(getMessages(data.locale));
 </script>
 
-<svelte:head><title>{m.editMaterial} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{m.editMaterial} · Laimīgi bērni</title></svelte:head>
 <div class="container narrow">
 	<div class="page-heading">
 		<a class="text-link" href={resolve('/studio')}><Icon name="back" size={16} />{m.backStudio}</a>

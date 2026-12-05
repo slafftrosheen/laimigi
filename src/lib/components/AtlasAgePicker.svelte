@@ -12,6 +12,11 @@
 	onMount(() => {
 		mounted = true;
 	});
+	function selectAge(value: string) {
+		// This is the current resolved page with its query string updated.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		return goto(setAtlasAge(page.url, readAtlasAge(value)), { replace: true, reset: false });
+	}
 </script>
 
 <label class:light>
@@ -19,12 +24,7 @@
 	<select
 		value={age}
 		disabled={!mounted}
-		onchange={(event) =>
-			goto(setAtlasAge(page.url, readAtlasAge(event.currentTarget.value)), {
-				replaceState: true,
-				noScroll: true,
-				keepFocus: true
-			})}
+		onchange={(event) => selectAge(event.currentTarget.value)}
 	>
 		{#each AGE_BANDS as band (band)}
 			<option value={band}>{band.replace('-', '–')}</option>

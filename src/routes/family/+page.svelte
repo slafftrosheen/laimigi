@@ -14,7 +14,7 @@
 	let values = $derived(form && 'values' in form ? form.values : undefined);
 </script>
 
-<svelte:head><title>{m.family} · Laimīgie bērni</title></svelte:head>
+<svelte:head><title>{m.family} · Laimīgi bērni</title></svelte:head>
 <div class="container">
 	<div class="page-heading">
 		<div class="eyebrow"><Icon name="family" size={16} />{m.family}</div>

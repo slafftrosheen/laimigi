@@ -58,7 +58,7 @@
 {:else}
 	<div class="beetle-room">
 		<div class="shelf-grid" style:--columns={board.width}>
-			{#each Array(board.width * board.height) as _, cell (cell)}
+			{#each Array(board.width * board.height).keys() as cell (cell)}
 				{@const isBeetle = cell === (cursor ?? board.start)}
 				{@const object = isBeetle
 					? labels.beetle
