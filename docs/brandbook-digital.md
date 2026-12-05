@@ -28,7 +28,7 @@ Computed contrast using the palette values is 12.51:1 for Ink on Cream, 6.23:1 f
 
 ## Digital game chapter
 
-The illustrated atlas is the setting. Play Blocks gives the explorer a clear workspace for decisions. After a successful ferry crossing in the current age band, players can visit the **Signal Workshop** from the arrival screen, map pin or workshop panel. Calm feedback asks the player to reread a specific clue and preserves the board for another try.
+The illustrated atlas is the setting. Play Blocks gives the explorer a clear workspace for decisions. After a successful ferry crossing in the current age band, players can visit the **Signal Workshop** from the arrival screen, map pin or workshop panel. Calm feedback asks the player to reread a specific clue and preserves the board for another try. The river expedition log groups the two shore quests, ferry and workshop in one view. It shows supplies still to find and leads directly to the next activity. The Signal Maker artwork also marks a completed expedition for the selected age band.
 
 | Age band | What the player does                                                                 |
 | -------- | ------------------------------------------------------------------------------------ |

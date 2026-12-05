@@ -17,7 +17,14 @@ test('the moon garden story opens from the home page and blooms separately from 
 	await dialog.locator('[data-tray="B"]').click();
 	await dialog.locator('[data-check-trays]').click();
 	await dialog.locator('[data-gain="7"]').click();
-	await dialog.getByRole('button', { name: 'Go to Library', exact: true }).click();
+	await page.keyboard.press('Escape');
+	const journal = page.getByRole('region', { name: 'River expedition' });
+	await expect(journal).toContainText('Next stop: Library');
+	await expect(journal.locator('[data-river-chapter="moon-garden"]')).toContainText(
+		'1 of 3 supplies'
+	);
+	await journal.getByRole('button', { name: 'Continue the river expedition' }).click();
+	await expect(page).toHaveURL(/[?&]trail=moon-garden(?:&|$)/);
 	for (const direction of [2, 2, 1, 1, 1, 1, 0, 0, 2, 2]) {
 		await dialog.locator(`[data-code-dir="${direction}"]`).click();
 	}

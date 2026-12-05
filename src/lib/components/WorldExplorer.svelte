@@ -7,6 +7,7 @@
 	import { formatMessage, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import { atlasText } from '#lib/i18n/atlas';
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
+	import { riverText } from '#lib/i18n/river-expedition';
 	import { signalText } from '#lib/i18n/signal-workshop';
 	import { questCopy, stationCopy } from '#lib/i18n/quests';
 	import { fieldBrief } from '#lib/i18n/field-brief';
@@ -15,6 +16,7 @@
 	import { openFieldJournal } from '#lib/learning/field-journal';
 	import { crossingOpen, openCrossingLog } from '#lib/learning/night-crossing';
 	import { openSignalLog } from '#lib/learning/signal-workshop';
+	import { riverExpedition, type RiverChapter } from '#lib/learning/river-expedition';
 	import { fieldMark, openFieldMastery } from '#lib/learning/field-mastery';
 	import {
 		quests,
@@ -30,6 +32,7 @@
 	import NightCrossing from './NightCrossing.svelte';
 	import NightFerry from './NightFerry.svelte';
 	import SignalLanding from './SignalLanding.svelte';
+	import RiverExpedition from './RiverExpedition.svelte';
 	import SignalWorkshop from './SignalWorkshop.svelte';
 	import QuestBook from './QuestBook.svelte';
 	import FieldActivity from './FieldActivity.svelte';
@@ -97,6 +100,17 @@
 	let signalState: 'locked' | 'ready' | 'lit' = $derived(
 		!signalOpen ? 'locked' : $signalLog.includes(band) ? 'lit' : 'ready'
 	);
+	let expedition = $derived(
+		riverExpedition(routes, cleared, $ferryLog.includes(band), $signalLog.includes(band))
+	);
+	let expeditionDestination = $derived.by(() => {
+		const chapter = expedition.next;
+		if (chapter === 'beacon' || chapter === 'moon-garden') {
+			const next = routes[chapter].next;
+			return next ? m[next] : landmark(quests[chapter].finale).name;
+		}
+		return chapter ? landmark(chapter).name : '';
+	});
 	let selected = $derived(readPlace(placeParam));
 	let selectedFinale = $derived(isFinale(placeParam) ? placeParam : null);
 	let storyEntry = $derived(
@@ -192,6 +206,7 @@
 	let storyBlock: HTMLDivElement;
 	let ferryBlock: HTMLDivElement;
 	let signalBlock: HTMLDivElement;
+	let expeditionBlock: HTMLDivElement;
 	let atlasGrid: HTMLDivElement;
 	const sound = createAtlasSound();
 
@@ -282,9 +297,10 @@
 	}
 
 	async function openStation(place: LocationKey, story: QuestId | null = null) {
+		await selectPlace(place, false, story, false);
+		if (placeParam !== place || (story && storyEntry !== story)) return;
 		questStep = story ? place : null;
 		await showScene(place);
-		await selectPlace(place, false, story, false);
 	}
 
 	async function openFinale(id: QuestId) {
@@ -321,6 +337,13 @@
 		}
 		questStep = null;
 		await showScene('signal');
+	}
+
+	function resumeRiver(chapter: RiverChapter) {
+		if (chapter === 'ferry') return openFerry();
+		if (chapter === 'signal') return openSignal();
+		const next = routes[chapter].next;
+		return next ? openStation(next, chapter) : openFinale(chapter);
 	}
 
 	function openFeatured() {
@@ -497,6 +520,16 @@
 		</div>
 	</article>
 </div>
+<div class="story-block" id="river-expedition" tabindex="-1" bind:this={expeditionBlock}>
+	<RiverExpedition
+		{locale}
+		{band}
+		{mounted}
+		progress={expedition}
+		nextPlace={expeditionDestination}
+		onvisit={resumeRiver}
+	/>
+</div>
 <div class="story-block" id={quests[questId].anchor} tabindex="-1" bind:this={storyBlock}>
 	<QuestBook
 		{locale}
@@ -613,6 +646,17 @@
 					{#if current === 'ferry' && signalOpen}
 						<button type="button" class="next-band" onclick={openSignal}>
 							<Icon name="signal" size={17} />{workshopText.enter}
+						</button>
+					{:else if current === 'signal'}
+						<button
+							type="button"
+							class="next-band"
+							onclick={() => {
+								modal.close();
+								focusSection(expeditionBlock);
+							}}
+						>
+							{riverText[locale].title}<Icon name="arrow" size={16} />
 						</button>
 					{:else if current === 'beacon' || current === 'greenhouse'}
 						{#if ferryOpen}

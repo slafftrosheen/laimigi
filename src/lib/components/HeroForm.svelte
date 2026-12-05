@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { untrack } from 'svelte';
-	import { getMessages, locales, localeNames, type Locale } from '#lib/i18n/index';
-	import type { ChildProfile } from '#lib/types';
+	import { tick } from 'svelte';
+	import { getMessages, leagueLabel, locales, localeNames, type Locale } from '#lib/i18n/index';
+	import { AGE_BANDS, AVATARS, type ChildProfile } from '#lib/types';
 	import Emblem from './Emblem.svelte';
 	import Icon from './Icon.svelte';
 	let {
@@ -12,26 +12,26 @@
 	}: { locale: Locale; hero?: ChildProfile; values?: Record<string, unknown> } = $props();
 	let m = $derived(getMessages(locale));
 	let busy = $state(false);
-	let fields = $state(
-		untrack(() => ({
-			nickname: typeof values?.nickname === 'string' ? values.nickname : (hero?.nickname ?? ''),
-			age_band: typeof values?.age_band === 'string' ? values.age_band : (hero?.age_band ?? '4-6'),
-			avatar: typeof values?.avatar === 'string' ? values.avatar : (hero?.avatar ?? 'leaf'),
-			locale: typeof values?.locale === 'string' ? values.locale : (hero?.locale ?? locale)
-		}))
-	);
+	let defaults = $derived({
+		nickname: typeof values?.nickname === 'string' ? values.nickname : (hero?.nickname ?? ''),
+		ageBand: typeof values?.age_band === 'string' ? values.age_band : (hero?.age_band ?? '4-6'),
+		avatar: typeof values?.avatar === 'string' ? values.avatar : (hero?.avatar ?? 'leaf'),
+		locale: typeof values?.locale === 'string' ? values.locale : (hero?.locale ?? locale)
+	});
 </script>
 
 <form
 	method="POST"
 	action={hero ? '?/updateHero' : '?/createHero'}
-	use:enhance={() => {
+	use:enhance={({ formElement }) => {
 		busy = true;
 		return async ({ update, result }) => {
 			try {
 				await update({ reset: false });
-				if (!hero && result.type === 'success')
-					fields = { nickname: '', age_band: '4-6', avatar: 'leaf', locale };
+				if (result.type === 'success') {
+					await tick();
+					formElement.reset();
+				}
 			} finally {
 				busy = false;
 			}
@@ -48,28 +48,28 @@
 				maxlength="32"
 				required
 				autocomplete="off"
-				bind:value={fields.nickname}
+				defaultValue={defaults.nickname}
 			/><small>{m.nicknameHint}</small>
 		</label>
 		<label class="field">
-			<span>{m.ageBand}</span><select name="age_band" required bind:value={fields.age_band}>
-				<option value="4-6">{m.age46}</option><option value="7-9">{m.age79}</option><option
-					value="10-12"
-				>
-					{m.age1012}
-				</option>
+			<span>{m.ageBand}</span><select name="age_band" required>
+				{#each AGE_BANDS as band (band)}
+					<option value={band} selected={band === defaults.ageBand}>
+						{leagueLabel(band, locale)}
+					</option>
+				{/each}
 			</select>
 		</label>
 		<fieldset class="fieldset">
 			<legend>{m.avatar}</legend>
 			<div class="avatar-options">
-				{#each ['leaf', 'compass', 'crystal'] as avatar (avatar)}<label
-						class:chosen={fields.avatar === avatar}
-					>
-						<input type="radio" name="avatar" value={avatar} bind:group={fields.avatar} /><Emblem
-							{avatar}
-							size={44}
-						/><span>
+				{#each AVATARS as avatar (avatar)}<label>
+						<input
+							type="radio"
+							name="avatar"
+							value={avatar}
+							defaultChecked={avatar === defaults.avatar}
+						/><Emblem {avatar} size={44} /><span>
 							{avatar === 'leaf'
 								? m.avatarLeaf
 								: avatar === 'compass'
@@ -80,8 +80,11 @@
 			</div>
 		</fieldset>
 		<label class="field">
-			<span>{m.heroLanguage}</span><select name="locale" bind:value={fields.locale}>
-				{#each locales as language (language)}<option value={language}>
+			<span>{m.heroLanguage}</span><select name="locale">
+				{#each locales as language (language)}<option
+						value={language}
+						selected={language === defaults.locale}
+					>
 						{localeNames[language]}
 					</option>{/each}
 			</select>
@@ -120,7 +123,7 @@
 		background: #f7f7ed;
 		cursor: pointer;
 	}
-	.avatar-options label.chosen {
+	.avatar-options label:has(input:checked) {
 		background: #e6ecd9;
 		border-color: #668765;
 		box-shadow: 0 0 0 1px #668765;

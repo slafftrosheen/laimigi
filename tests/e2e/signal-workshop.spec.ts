@@ -22,6 +22,12 @@ test('an age-specific ferry crossing opens the workshop and a solved board survi
 
 	const pin = page.locator('[data-site="signal"]');
 	const landing = page.locator('[data-signal-landing]');
+	const journal = page.getByRole('region', { name: 'River expedition' });
+	await expect(journal).toContainText('Next stop: Night ferry');
+	await expect(journal.locator('[data-river-chapter="signal"]')).toHaveAttribute(
+		'data-status',
+		'locked'
+	);
 	await expect(pin).toHaveAttribute('data-signal', 'locked');
 	await pin.tap();
 	await expect(page.getByRole('dialog')).not.toBeVisible();
@@ -29,7 +35,10 @@ test('an age-specific ferry crossing opens the workshop and a solved board survi
 
 	await page.getByLabel('Explorer age').selectOption('10-12');
 	await expect(pin).toHaveAttribute('data-signal', 'ready');
-	await landing.getByRole('button', { name: 'Open the workshop' }).tap();
+	await expect(journal).toContainText('Ages 10–12');
+	await expect(journal).toContainText('3 of 4 chapters complete');
+	await expect(journal).toContainText('Next stop: Signal Workshop');
+	await journal.getByRole('button', { name: 'Continue the river expedition' }).tap();
 
 	const dialog = page.getByRole('dialog', { name: 'Signal Workshop' });
 	const game = dialog.locator('[data-signal-game]');
@@ -60,6 +69,11 @@ test('an age-specific ferry crossing opens the workshop and a solved board survi
 	await page.reload();
 	await expect(pin).toHaveAttribute('data-signal', 'lit');
 	await expect(landing).toHaveAttribute('data-signal-landing', 'lit');
-	await pin.tap();
+	await expect(journal).toContainText('4 of 4 chapters complete');
+	await journal.getByRole('button', { name: 'Play the workshop again' }).tap();
 	await expect(game).toHaveAttribute('data-round', '1');
+	await page.keyboard.press('Escape');
+	await page.getByLabel('Explorer age').selectOption('7-9');
+	await expect(journal).toContainText('2 of 4 chapters complete');
+	await expect(journal).toContainText('Next stop: Night ferry');
 });

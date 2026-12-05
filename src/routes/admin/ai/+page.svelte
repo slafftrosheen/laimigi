@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
+	import { tick } from 'svelte';
 	import { getMessages } from '#lib/i18n/index';
 	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -8,7 +9,6 @@
 	let { data, form }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
 	let busy = $state('');
-	let removal = $state('');
 	let ready = $derived(data.encryptionReady && data.serviceReady && !data.error);
 	const providerIds = ['openrouter', 'openai'] as const;
 </script>
@@ -45,11 +45,19 @@
 				<form
 					method="POST"
 					action="?/save"
-					use:enhance={() => {
+					data-provider-editor
+					use:enhance={({ formElement }) => {
 						busy = id;
-						return async ({ update }) => {
-							await update();
-							busy = '';
+						return async ({ update, result }) => {
+							try {
+								await update({ reset: false });
+								if (result.type === 'success') {
+									await tick();
+									formElement.reset();
+								}
+							} finally {
+								busy = '';
+							}
 						};
 					}}
 				>
@@ -70,7 +78,7 @@
 								required
 								minlength="1"
 								maxlength="160"
-								value={provider?.model ?? ''}
+								defaultValue={provider?.model ?? ''}
 								autocomplete="off"
 								spellcheck="false"
 							/><small>{m.modelHint}</small>
@@ -84,7 +92,7 @@
 									min="64"
 									max="4096"
 									step="1"
-									value={provider?.max_output_tokens ?? 1024}
+									defaultValue={provider?.max_output_tokens ?? 1024}
 								/>
 							</label><label class="field">
 								<span>{m.dailyLimit}</span><input
@@ -94,7 +102,7 @@
 									min="1"
 									max="10000"
 									step="1"
-									value={provider?.daily_request_limit ?? 30}
+									defaultValue={provider?.daily_request_limit ?? 30}
 								/>
 							</label>
 						</div>
@@ -103,7 +111,7 @@
 								type="checkbox"
 								name="enabled"
 								value="true"
-								checked={provider?.enabled ?? false}
+								defaultChecked={provider?.enabled ?? false}
 							/><span>{m.enabled}</span>
 						</label><button class="btn block" disabled={!ready || busy !== ''}>
 							{busy === id ? m.saving : m.save}<Icon name="check" size={17} />
@@ -136,12 +144,21 @@
 						<form
 							method="POST"
 							action="?/remove"
-							use:enhance={() => {
+							use:enhance={({ formElement }) => {
+								const editor = formElement
+									.closest('section')
+									?.querySelector<HTMLFormElement>('[data-provider-editor]');
 								busy = `remove-${id}`;
-								return async ({ update }) => {
-									await update();
-									busy = '';
-									removal = '';
+								return async ({ update, result }) => {
+									try {
+										await update({ reset: false });
+										if (result.type === 'success') {
+											await tick();
+											editor?.reset();
+										}
+									} finally {
+										busy = '';
+									}
 								};
 							}}
 						>
@@ -149,16 +166,8 @@
 								class="check-field"
 								style="margin-top:12px"
 							>
-								<input
-									type="checkbox"
-									required
-									checked={removal === id}
-									onchange={(event) => (removal = event.currentTarget.checked ? id : '')}
-								/><span>{m.confirmRemove}</span>
-							</label><button
-								class="btn danger small"
-								disabled={!ready || removal !== id || busy !== ''}
-							>
+								<input type="checkbox" required /><span>{m.confirmRemove}</span>
+							</label><button class="btn danger small" disabled={!ready || busy !== ''}>
 								{m.removeKey}
 							</button>
 						</form>
