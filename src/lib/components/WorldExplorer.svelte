@@ -10,6 +10,7 @@
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import { riverText } from '#lib/i18n/river-expedition';
 	import { archiveText } from '#lib/i18n/river-archive';
+	import { surveyText } from '#lib/i18n/river-survey';
 	import { signalText } from '#lib/i18n/signal-workshop';
 	import { questCopy, stationCopy } from '#lib/i18n/quests';
 	import { fieldBrief } from '#lib/i18n/field-brief';
@@ -25,6 +26,12 @@
 	import { crossingOpen, openCrossingLog } from '#lib/learning/night-crossing';
 	import { openSignalLog } from '#lib/learning/signal-workshop';
 	import { openRiverArchive } from '#lib/learning/river-archive';
+	import {
+		openRiverSurvey,
+		surveyMark,
+		surveyRounds,
+		type SurveyRound
+	} from '#lib/learning/river-survey';
 	import { riverExpedition, type RiverChapter } from '#lib/learning/river-expedition';
 	import { fieldMark, openFieldMastery } from '#lib/learning/field-mastery';
 	import {
@@ -43,6 +50,7 @@
 	import SignalLanding from './SignalLanding.svelte';
 	import RiverExpedition from './RiverExpedition.svelte';
 	import RiverArchive from './RiverArchive.svelte';
+	import RiverSurvey from './RiverSurvey.svelte';
 	import SignalWorkshop from './SignalWorkshop.svelte';
 	import QuestBook from './QuestBook.svelte';
 	import FieldActivity from './FieldActivity.svelte';
@@ -75,7 +83,7 @@
 
 	const chambers = { beacon: BeaconChamber, greenhouse: MoonGarden, ferry: NightFerry } as const;
 	type Finale = keyof typeof chambers | 'signal' | 'archive';
-	type Scene = LocationKey | Finale;
+	type Scene = LocationKey | Finale | 'survey';
 
 	function isFinale(value: string | null): value is Finale {
 		return value === 'beacon' || value === 'greenhouse' || riverAnchor(value) !== '';
@@ -112,6 +120,11 @@
 	let ferryLog = $derived(openCrossingLog(heroId, markStorage));
 	let signalLog = $derived(openSignalLog(heroId, markStorage));
 	let archiveLog = $derived(openRiverArchive(heroId, markStorage));
+	let surveyLog = $derived(openRiverSurvey(heroId, mounted ? browserStorage() : null));
+	let filedSurveys = $derived(
+		surveyRounds.filter((round) => $surveyLog.includes(surveyMark(band, round)))
+	);
+	let surveyCopy = $derived(surveyText[locale]);
 	let routes = $derived({
 		beacon: questRoute('beacon', $journal),
 		'moon-garden': questRoute('moon-garden', $journal)
@@ -261,6 +274,8 @@
 	let ferryBlock: HTMLDivElement;
 	let signalBlock: HTMLDivElement;
 	let expeditionBlock: HTMLDivElement;
+	let surveyButton = $state<HTMLButtonElement>();
+	const surveyHeading = $props.id();
 	let atlasGrid: HTMLDivElement;
 	const sound = createAtlasSound();
 
@@ -363,7 +378,7 @@
 			initialRound = completed.includes(band)
 				? (nextPracticeRound.get(`${heroId ?? ''}/${scene}/${band}`) ?? 1)
 				: 0;
-		} else if (!isFinale(scene)) initialRound = practiceRound(scene, band);
+		} else if (scene !== 'survey' && !isFinale(scene)) initialRound = practiceRound(scene, band);
 		playing = scene;
 		if (soundOn) void sound.play('launch');
 		await tick();
@@ -426,6 +441,18 @@
 		}
 		questStep = null;
 		await showScene('archive');
+	}
+
+	async function openSurvey() {
+		if (!mounted || expedition.next !== null) return;
+		questStep = null;
+		await showScene('survey');
+	}
+
+	function fileSurvey(round: SurveyRound) {
+		if (playing !== 'survey' || expedition.next !== null) return;
+		surveyLog.mark(surveyMark(band, round));
+		if (soundOn) void sound.play('stamp');
 	}
 
 	function resumeRiver(chapter: RiverChapter) {
@@ -502,9 +529,11 @@
 		if (soundOn) void sound.play(site === 'beacon' ? 'beacon' : 'bloom');
 	}
 	function closeScene() {
+		const fromSurvey = playing === 'survey';
 		playing = null;
 		questStep = null;
 		if (modal?.open) modal.close();
+		if (fromSurvey) surveyButton?.focus();
 	}
 
 	function returnToMap(site: Finale) {
@@ -529,7 +558,7 @@
 	}
 
 	async function tryNextBand() {
-		if (ageBand || !nextBand || !playing || isFinale(playing)) return;
+		if (ageBand || !nextBand || !playing || playing === 'survey' || isFinale(playing)) return;
 		initialRound = practiceRound(playing, nextBand);
 		await navigateAtlas(setAtlasAge(page.url, nextBand), true);
 		finished = false;
@@ -543,7 +572,9 @@
 			else await openFinale(questId);
 			return;
 		}
-		const next = nextChallenge(playing && !isFinale(playing) ? playing : undefined);
+		const next = nextChallenge(
+			playing && playing !== 'survey' && !isFinale(playing) ? playing : undefined
+		);
 		closeScene();
 		if (next) await selectPlace(next, true);
 		else journalBlock.focus();
@@ -647,6 +678,26 @@
 		onvisit={resumeRiver}
 	/>
 </div>
+<section class="story-block survey-card" id="river-survey" aria-labelledby={surveyHeading}>
+	<img src={asset('world/river-survey.webp')} width="648" height="352" alt="" loading="lazy" />
+	<div>
+		<h2 id={surveyHeading}>{surveyCopy.title}</h2>
+		<p lang={contentLocale}>{surveyText[contentLocale].intro}</p>
+		{#if expedition.next === null}
+			<p class="survey-progress">
+				{formatMessage(surveyCopy.progress, {
+					count: filedSurveys.length,
+					total: surveyRounds.length
+				})}
+			</p>
+			<button class="launch" type="button" bind:this={surveyButton} onclick={openSurvey}>
+				{surveyCopy.open}<Icon name="arrow" size={18} />
+			</button>
+		{:else}
+			<p class="survey-progress"><Icon name="lock" size={17} />{surveyCopy.locked}</p>
+		{/if}
+	</div>
+</section>
 <div class="story-block" id={quests[questId].anchor} tabindex="-1" bind:this={storyBlock}>
 	<QuestBook
 		{locale}
@@ -708,27 +759,48 @@
 		event.preventDefault();
 		closeScene();
 	}}
-	aria-label={isFinale(playing)
-		? landmark(playing).name
-		: playing
-			? fieldBrief(contentLocale, playing, level).title
-			: t.station}
+	aria-label={playing === 'survey'
+		? surveyCopy.title
+		: isFinale(playing)
+			? landmark(playing).name
+			: playing
+				? fieldBrief(contentLocale, playing, level).title
+				: t.station}
 >
 	{#if playing}
 		{@const current = playing}
 		<div class="expedition-top">
 			<span tabindex="-1" bind:this={sceneHeading}>
-				<Icon name={isFinale(current) ? landmark(current).icon : current} size={19} />{isFinale(
-					current
-				)
-					? landmark(current).name
-					: m[current]}
+				{#if current === 'survey'}
+					<Icon name="eye" size={19} />{surveyCopy.title}
+				{:else}
+					<Icon name={isFinale(current) ? landmark(current).icon : current} size={19} />{isFinale(
+						current
+					)
+						? landmark(current).name
+						: m[current]}
+				{/if}
 			</span>
 			<button type="button" aria-label={t.close} onclick={() => closeScene()}>
 				<Icon name="close" size={20} />
 			</button>
 		</div>
-		{#if isFinale(current)}
+		{#if current === 'survey'}
+			<div class="activity-pad" lang={contentLocale}>
+				{#key band}
+					<RiverSurvey
+						locale={contentLocale}
+						ageBand={band}
+						filed={filedSurveys}
+						onfile={fileSurvey}
+						ondone={() => {
+							closeScene();
+							focusSection(expeditionBlock);
+						}}
+					/>
+				{/key}
+			</div>
+		{:else if isFinale(current)}
 			{@const chapter = landmark(current)}
 			{#if current === 'signal' || current === 'archive'}
 				{@const Board = current === 'signal' ? SignalWorkshop : RiverArchive}
@@ -782,6 +854,9 @@
 							<Icon name="cartography" size={17} />{archiveCopy.enter}
 						</button>
 					{:else if current === 'archive'}
+						<button type="button" class="next-band" onclick={openSurvey}>
+							<Icon name="eye" size={17} />{surveyCopy.open}
+						</button>
 						<button
 							type="button"
 							class="next-band"
@@ -856,6 +931,54 @@
 </dialog>
 
 <style>
+	.survey-card {
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+		overflow: hidden;
+		border: 1px solid #d5dacb;
+		border-radius: 24px;
+		background: var(--play-cream);
+		color: var(--play-ink);
+		font-family: var(--font-play-body);
+	}
+	.survey-card img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		max-height: 235px;
+		object-fit: cover;
+	}
+	.survey-card > div {
+		align-self: center;
+		padding: clamp(14px, 3vw, 28px);
+	}
+	.survey-card h2 {
+		margin: 0;
+		font: 800 clamp(1.45rem, 3.2vw, 2.45rem) / 1.1 var(--font-play-display);
+	}
+	.survey-card p {
+		margin: 5px 0 0;
+		line-height: 1.45;
+	}
+	.survey-card .survey-progress {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 0.875rem;
+		color: var(--play-muted);
+		margin-top: 12px;
+	}
+	.survey-card button {
+		margin-top: 10px;
+	}
+	@media (max-width: 560px) {
+		.survey-card {
+			grid-template-columns: 1fr;
+		}
+		.survey-card img {
+			max-height: 120px;
+		}
+	}
 	.story-block {
 		margin-top: clamp(16px, 2.4vw, 28px);
 		scroll-margin-top: 16px;

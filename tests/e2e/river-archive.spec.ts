@@ -63,6 +63,7 @@ test('the archive opens after the signal, restores a draft and saves the cartogr
 	await expect(file).toBeEnabled();
 	await file.tap();
 	await expect(dialog.getByRole('heading', { name: 'Map filed' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Open the River Survey' })).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Try another map' })).toBeFocused();
 	await expect
 		.poll(() => dialog.evaluate((el) => el.scrollWidth - el.clientWidth))

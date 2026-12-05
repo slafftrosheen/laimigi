@@ -44,6 +44,10 @@ Keep interactive text in LV, RU and EN dictionaries. Pair colour with shape and 
 
 The archive opens after the Signal Workshop. Explorers fit map pieces on a sheet. Ages 4–6 match printed symbols, ages 7–9 rotate pieces to fill the outline, and ages 10–12 also align pieces with fixed landmarks. Each piece has a symbol and colour, and the same controls work with touch or a keyboard. Archived maps contribute a Cartographer mark for that age band.
 
+## River Survey
+
+The filed map opens three wildlife surveys for the explorer’s age band. Ages 4–6 count repeated animal drawings with totals available to screen readers. Ages 7–9 compare counts taken over equal observation periods. Ages 10–12 select a site and two field records to justify a comparison. The trays use Cream with Ink text, Sky for the selected site and Mint for checked evidence. Each selected site and field record also has a native checked control. The journal stores filed cases on the current device, separately for each hero and age band.
+
 ## Production assets
 
 | Runtime file                                                 | Source and use                                                                                                                                                                          |
@@ -54,5 +58,6 @@ The archive opens after the Signal Workshop. Explorers fit map pieces on a sheet
 | [signal-maker.webp](../static/world/signal-maker.webp)       | Puzzle emblem cropped from [2D Game · Achievement badges](https://gcdn.picsart.com/cloud-storage/8d16190b-617d-4523-b970-ca39dc84129d.jpg). Challenge completion.                       |
 | [river-archive.webp](../static/world/river-archive.webp)     | Book tower cropped from [2D Game · Five locations](https://gcdn.picsart.com/cloud-storage/07f501a4-b844-4967-9c32-0f748e509d25.png). Archive map feature.                               |
 | [cartographer.webp](../static/world/cartographer.webp)       | Star and magnifier cropped from [2D Game · Achievement badges](https://gcdn.picsart.com/cloud-storage/8d16190b-617d-4523-b970-ca39dc84129d.jpg). Archive and expedition completion.     |
+| [river-survey.webp](../static/world/river-survey.webp)       | Meadow foreground cropped from [2D World · Layered demo scene](https://gcdn.picsart.com/cloud-storage/52db5824-19c9-4d19-9b61-22fc8587d8c9.png). River Survey entry card.               |
 
 Keep production artwork local and use the smallest export that remains sharp at its display size. Give a decorative crop an empty alternative text when its neighbouring heading already names the location or award. Font licenses ship with the project for [Nunito](../static/brand/OFL-Nunito.txt) and [Rubik](../static/brand/OFL-Rubik.txt).

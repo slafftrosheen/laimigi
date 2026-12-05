@@ -140,6 +140,7 @@ describe('child route boundary', () => {
 		expect(childRouteAllowed(null, 'GET', {}, '/world/signal-workshop.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/signal-maker.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/river-archive.webp', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'GET', {}, '/world/river-survey.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/cartographer.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/brand/play-blocks-mark.png', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'HEAD', {}, '/world/places/tree.webp', mode)).toBe(true);
