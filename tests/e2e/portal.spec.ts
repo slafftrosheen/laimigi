@@ -90,22 +90,102 @@ test('family creates a hero, enters the world, completes a published lesson and 
 	expect(state.progress[0].status).toBe('completed');
 });
 
+test('a hero keeps atlas stamps across browsers and the family sees only its own progress', async ({
+	page,
+	browser,
+	request
+}) => {
+	await login(page, 'parent');
+	for (const nickname of ['Comet', 'Nova']) {
+		const created = await page.request.post('/family?/createHero', {
+			headers: { Origin: origin },
+			form: { nickname, age_band: '4-6', avatar: 'compass', locale: 'en' }
+		});
+		expect(created.ok()).toBeTruthy();
+	}
+	await page.goto('/family');
+	const comet = page
+		.getByRole('article')
+		.filter({ has: page.getByRole('heading', { name: 'Comet', exact: true }) });
+	const nova = page
+		.getByRole('article')
+		.filter({ has: page.getByRole('heading', { name: 'Nova', exact: true }) });
+	await expect(comet.getByRole('region', { name: 'Atlas progress' })).toContainText('0/6 stations');
+	const siblingEntry = await nova.locator('form').first().getAttribute('action');
+	expect(siblingEntry).toBeTruthy();
+	await comet.getByRole('button', { name: 'Enter the world' }).click();
+	await expect(page.locator('[data-atlas-sync]')).toHaveAttribute('data-atlas-sync', 'saved');
+
+	// A temporary connection failure keeps the completed station and offers a retry.
+	const journal = '**/journal';
+	await page.route(journal, (route) => route.abort());
+	await page.locator('[data-site="observatory"]').click();
+	await page
+		.locator('[data-place="observatory"]')
+		.getByRole('button', { name: 'Start expedition' })
+		.click();
+	for (let star = 1; star <= 4; star += 1) {
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: `Star ${star}`, exact: true })
+			.click();
+	}
+	await page.keyboard.press('Escape');
+	await expect(page.locator('[data-atlas-sync]')).toHaveAttribute('data-atlas-sync', 'local');
+	await expect(page.locator('[data-band-progress="4-6"]')).toContainText('1/6');
+	await page.unroute(journal);
+	await page.getByRole('button', { name: 'Retry sync' }).click();
+	await expect(page.locator('[data-atlas-sync]')).toHaveAttribute('data-atlas-sync', 'saved');
+
+	const denied = await page.request.post(siblingEntry!.replace(/\/enter$/, '/journal'), {
+		headers: { Origin: origin },
+		form: { marks: 'field-journal/school' }
+	});
+	expect(denied.status()).toBe(403);
+	const state = await (await request.get(`${fixture}/__test/state`)).json();
+	expect(state.atlasMarks.map((row: { mark: string }) => row.mark).sort()).toEqual([
+		'field-journal/observatory',
+		'field-mastery/observatory/4-6'
+	]);
+	expect(state.rewards).toHaveLength(0);
+
+	const secondContext = await browser.newContext({ baseURL: origin });
+	try {
+		await english(secondContext);
+		const second = await secondContext.newPage();
+		await login(second, 'parent');
+		const cards = second.getByRole('region', { name: 'Atlas progress' });
+		await expect(cards.filter({ hasText: '1/6 stations' })).toHaveCount(1);
+		await expect(cards.filter({ hasText: '0/6 stations' })).toHaveCount(1);
+		await second
+			.getByRole('article')
+			.filter({ has: second.getByRole('heading', { name: 'Comet', exact: true }) })
+			.getByRole('button', { name: 'Enter the world' })
+			.click();
+		await expect(second.locator('[data-atlas-sync]')).toHaveAttribute('data-atlas-sync', 'saved');
+		await expect(second.locator('[data-band-progress="4-6"]')).toContainText('1/6');
+	} finally {
+		await secondContext.close();
+	}
+});
+
 test('teacher creates a draft, edits it and publishes the reviewed material', async ({
 	page,
 	request
 }) => {
 	await login(page, 'teacher');
-	await page.goto('/studio');
-	await page.getByLabel('Title', { exact: true }).fill('Shapes around us');
-	await page
-		.getByLabel('Short description', { exact: true })
-		.fill('An observation activity for the workshop.');
-	await page
-		.getByLabel('Lesson overview', { exact: false })
-		.fill('Find three shapes around the room. Compare them with a grown-up.');
-	await page.getByLabel('Content language').selectOption('en');
-	await page.getByLabel('Age league').selectOption('7-9');
-	await page.getByLabel('Learning place').selectOption('workshop');
+	await enterBeforeHydration(page, '/studio', async () => {
+		await page.getByLabel('Title', { exact: true }).fill('Shapes around us');
+		await page
+			.getByLabel('Short description', { exact: true })
+			.fill('An observation activity for the workshop.');
+		await page
+			.getByLabel('Lesson overview', { exact: false })
+			.fill('Find three shapes around the room. Compare them with a grown-up.');
+		await page.getByLabel('Content language').selectOption('en');
+		await page.getByLabel('Age league').selectOption('7-9');
+		await page.getByLabel('Learning place').selectOption('workshop');
+	});
 	await page.getByRole('button', { name: 'Create draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/studio\/[a-f0-9-]+$/);
 	await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Shapes around us');
@@ -113,8 +193,11 @@ test('teacher creates a draft, edits it and publishes the reviewed material', as
 	expect(
 		state.lessons.find((item: { title: string }) => item.title === 'Shapes around us').status
 	).toBe('draft');
-	await page.getByLabel('Title', { exact: true }).fill('Shapes: look and compare');
-	await page.getByLabel('Status').selectOption('published');
+	await enterBeforeHydration(page, new URL(page.url()).pathname, async () => {
+		await page.getByLabel('Title', { exact: true }).fill('Shapes: look and compare');
+		await page.getByLabel('Status').selectOption('published');
+	});
+	await expect(page.getByLabel('Status')).toHaveValue('published');
 	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
 	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
 	await page.reload();

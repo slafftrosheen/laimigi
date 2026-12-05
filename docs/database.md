@@ -1,6 +1,6 @@
 # Database and learning contracts
 
-The versioned SQL files in `supabase/migrations` are the source of truth. They target a Supabase PostgreSQL project and must be applied in filename order. `202611240001_foundation.sql` establishes accounts, curriculum and AI configuration; `202611250001_learning_journey.sql` adds interactive blocks, revision-bound progress and one-time rewards; `202611250002_child_mode.sql` restricts signed Auth sessions to a selected hero. Supabase Auth owns adult identities; children have pseudonymous learning profiles inside their parent's family. No child account, email address, date of birth, school, medical record, or diagnosis is required.
+The versioned SQL files in `supabase/migrations` are the source of truth. They target a Supabase PostgreSQL project and must be applied in filename order. `202611240001_foundation.sql` establishes accounts, curriculum and AI configuration; `202611250001_learning_journey.sql` adds interactive blocks, revision-bound progress and one-time rewards; `202611250002_child_mode.sql` restricts signed Auth sessions to a selected hero. The atlas progress migration adds append-only marks scoped to that hero. Supabase Auth owns adult identities; children have pseudonymous learning profiles inside their parent's family. No child account, email address, date of birth, school, medical record, or diagnosis is required.
 
 ## Applying it to the online development project
 
@@ -111,6 +111,12 @@ There is no authenticated unlock or lock-deletion RPC. The application's return-
 **Hosted Auth prerequisite:** require the current password for password changes (`auth.email.require_current_password = true` in supported local configuration; enable the corresponding hosted Auth setting). A child-locked token remains the adult's authenticated identity at Supabase Auth's own endpoints. Without that setting, someone holding the token could change the account password and sign in with a new, unrestricted session. RLS and application routes cannot intercept that direct Auth operation. The separate `secure_password_change` setting alone is insufficient for this boundary because recently created sessions can change passwords without the extra nonce. See Supabase's [password security guidance](https://supabase.com/docs/guides/auth/password-security) and [Auth configuration reference](https://supabase.com/docs/guides/local-development/cli/config). The hosted setting has not been applied or verified by these SQL migrations.
 
 The lock deliberately has no foreign key to the hero or Auth session. Deleting a hero or revoking a session must not remove the tombstone and accidentally make a previously issued token an unrestricted adult token. A deleted hero therefore leaves the session locked with no readable hero until adult reauthentication. Retaining or later pruning old lock tombstones needs a verified token-expiry policy; browser callers cannot prune them.
+
+## Atlas journal
+
+`202612050001_atlas_progress.sql` creates `atlas_marks` with one row per hero and known mark. The database accepts the fixed catalog of station stamps, age-band completions and river milestones. The family owner reads the rows through RLS. Inserts require a verified child-mode session locked to that owned hero. Duplicate writes are ignored, and removing a hero also removes those rows.
+
+The browser imports the active hero’s original local marks and merges them with the account journal. This keeps independent device updates without storing puzzle answers or attributing marks to a different hero. The family view counts the selected age band. Atlas marks record browser game activity and do not award lesson XP.
 
 ## Interactive learning
 

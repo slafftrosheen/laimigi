@@ -31,21 +31,31 @@
 	let preview = $state(false);
 	let announcement = $state('');
 	let interactive = $state(false);
+	let settingsForm: HTMLFormElement;
+	let updatedAt = $state(untrack(() => values?.updated_at ?? lesson?.updated_at ?? ''));
+	const initialFields = untrack(() => ({
+		title: values?.title ?? lesson?.title ?? '',
+		description: values?.description ?? lesson?.description ?? '',
+		body: values?.body ?? lesson?.body ?? '',
+		locale: (values?.locale ?? lesson?.locale ?? locale) as Locale,
+		age_band: (values?.age_band ?? lesson?.age_band ?? '7-9') as AgeBand,
+		location: (values?.location ?? lesson?.location ?? 'school') as WorldLocation,
+		status: (values?.status ?? lesson?.status ?? 'draft') as 'draft' | 'published'
+	}));
+	let fields = $state({ ...initialFields });
+
+	// The selects keep their native values while the editor starts. The preview
+	// reads those values instead of overwriting an early choice.
+	function readSelections() {
+		const choices = settingsForm.querySelectorAll<HTMLSelectElement>('select[name]');
+		for (const { name, value } of choices) Object.assign(fields, { [name]: value });
+	}
+
 	onMount(() => {
+		readSelections();
 		interactive = true;
 	});
-	let updatedAt = $state(untrack(() => values?.updated_at ?? lesson?.updated_at ?? ''));
-	let fields = $state(
-		untrack(() => ({
-			title: values?.title ?? lesson?.title ?? '',
-			description: values?.description ?? lesson?.description ?? '',
-			body: values?.body ?? lesson?.body ?? '',
-			locale: (values?.locale ?? lesson?.locale ?? locale) as Locale,
-			age_band: (values?.age_band ?? lesson?.age_band ?? '7-9') as AgeBand,
-			location: (values?.location ?? lesson?.location ?? 'school') as WorldLocation,
-			status: (values?.status ?? lesson?.status ?? 'draft') as 'draft' | 'published'
-		}))
-	);
+
 	let blocks = $state<AuthorLessonBlock[]>(
 		untrack(() =>
 			(values?.blocks ?? authorBlocks).map((block) =>
@@ -138,6 +148,8 @@
 	<form
 		method="POST"
 		{action}
+		bind:this={settingsForm}
+		onchange={readSelections}
 		use:enhance={() => {
 			busy = true;
 			return async ({ update, result }) => {
@@ -175,23 +187,32 @@
 			</label>
 			<div class="field-row">
 				<label class="field">
-					<span>{m.contentLanguage}</span><select name="locale" bind:value={fields.locale}>
-						{#each locales as language (language)}<option value={language}>
+					<span>{m.contentLanguage}</span><select name="locale">
+						{#each locales as language (language)}<option
+								value={language}
+								selected={language === initialFields.locale}
+							>
 								{localeNames[language]}
 							</option>{/each}
 					</select>
 				</label>
 				<label class="field">
-					<span>{m.ageBand}</span><select name="age_band" bind:value={fields.age_band}>
-						{#each ['4-6', '7-9', '10-12'] as age (age)}<option value={age}>
+					<span>{m.ageBand}</span><select name="age_band">
+						{#each ['4-6', '7-9', '10-12'] as age (age)}<option
+								value={age}
+								selected={age === initialFields.age_band}
+							>
 								{leagueLabel(age, locale)}
 							</option>{/each}
 					</select>
 				</label>
 			</div>
 			<label class="field">
-				<span>{m.location}</span><select name="location" bind:value={fields.location}>
-					{#each locationKeys as location (location)}<option value={location}>
+				<span>{m.location}</span><select name="location">
+					{#each locationKeys as location (location)}<option
+							value={location}
+							selected={location === initialFields.location}
+						>
 							{m[location]}
 						</option>{/each}
 				</select>
@@ -379,10 +400,12 @@
 			{#if lesson}<label class="field status-field">
 					<span id="lesson-status-label">{m.status}</span><select
 						name="status"
-						bind:value={fields.status}
 						aria-labelledby="lesson-status-label"
 					>
-						<option value="draft">{m.draft}</option><option value="published">{m.published}</option>
+						<option value="draft" selected={initialFields.status === 'draft'}>{m.draft}</option>
+						<option value="published" selected={initialFields.status === 'published'}>
+							{m.published}
+						</option>
 					</select><small>{m.contentRevisionHint}</small>
 				</label>{:else}<input type="hidden" name="status" value="draft" />{/if}
 			<div class="editor-footer actions">

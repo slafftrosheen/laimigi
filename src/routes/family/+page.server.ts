@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { requireUser } from '#lib/server/auth';
+import { getAtlasMarks } from '#lib/server/atlas-progress';
 import { getFamily, getHeroes, getRewards, PROGRESS_COLUMNS } from '#lib/server/content';
 import { readBoundedForm } from '#lib/server/http';
 import { heroSchema, uuid } from '#lib/validation';
@@ -22,11 +23,12 @@ export const load: PageServerLoad = async (event) => {
 		if (queryError) error(503, 'database_unavailable');
 		progress = (data ?? []) as LessonProgress[];
 	}
-	const rewards = await getRewards(
-		supabase,
-		heroes.map((hero) => hero.id)
-	);
-	return { family, heroes, progress, rewards };
+	const heroIds = heroes.map((hero) => hero.id);
+	const [rewards, atlasProgress] = await Promise.all([
+		getRewards(supabase, heroIds),
+		getAtlasMarks(supabase, heroIds)
+	]);
+	return { family, heroes, progress, rewards, atlasProgress };
 };
 export const actions: Actions = {
 	createHero: async (event) => {

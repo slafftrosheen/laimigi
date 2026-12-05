@@ -1,0 +1,98 @@
+import { describe, expect, it, vi } from 'vitest';
+import { openAtlasSync } from '#lib/learning/atlas-sync';
+import { summarizeAtlas, type AtlasMark } from '#lib/learning/atlas-progress';
+import { openFieldJournal } from '#lib/learning/field-journal';
+import { journalPrefix } from '#lib/learning/journal-marks';
+
+function storage(seed: [string, string][] = []) {
+	const values = new Map(seed);
+	return {
+		getItem: (key: string) => values.get(key) ?? null,
+		setItem: (key: string, value: string) => void values.set(key, value)
+	};
+}
+
+describe('hero atlas sync', () => {
+	it('imports only this hero’s legacy marks and sends a mark earned during an upload', async () => {
+		const prefix = journalPrefix('field-journal', 'hero-one');
+		const local = storage([
+			[prefix + 'garden', '1'],
+			[journalPrefix('field-journal', 'hero-two') + 'library', '1'],
+			[journalPrefix('field-journal') + 'tree', '1']
+		]);
+		const first = Promise.withResolvers<AtlasMark[]>();
+		const exchange = vi
+			.fn<(marks: AtlasMark[]) => Promise<AtlasMark[]>>()
+			.mockReturnValueOnce(first.promise)
+			.mockResolvedValue([
+				'field-journal/garden',
+				'field-journal/school',
+				'field-journal/workshop'
+			]);
+		const status = vi.fn();
+		const sync = openAtlasSync('hero-one', local, exchange, status);
+		const journal = openFieldJournal('hero-one', sync.storage);
+		const observed = vi.fn();
+		const unsubscribe = journal.subscribe(observed);
+
+		sync.refresh();
+		await vi.waitFor(() => expect(exchange).toHaveBeenNthCalledWith(1, ['field-journal/garden']));
+		journal.stamp('school');
+		first.resolve(['field-journal/garden', 'field-journal/workshop']);
+		await vi.waitFor(() => expect(exchange).toHaveBeenNthCalledWith(2, ['field-journal/school']));
+		expect(observed).toHaveBeenLastCalledWith(['school', 'workshop', 'garden']);
+		expect(local.getItem(prefix + 'workshop')).toBe('1');
+		expect(local.getItem(prefix + 'library')).toBeNull();
+		expect(status).toHaveBeenLastCalledWith('saved');
+		unsubscribe();
+		sync.close();
+	});
+
+	it('preserves local progress and resends it after a failed exchange', async () => {
+		const local = storage();
+		const exchange = vi
+			.fn<(marks: AtlasMark[]) => Promise<AtlasMark[]>>()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValue(['field-journal/garden']);
+		const status = vi.fn();
+		const sync = openAtlasSync('hero-one', local, exchange, status);
+		const journal = openFieldJournal('hero-one', sync.storage);
+		journal.stamp('garden');
+		await vi.waitFor(() => expect(status).toHaveBeenLastCalledWith('local'));
+		expect(local.getItem(journalPrefix('field-journal', 'hero-one') + 'garden')).toBe('1');
+		sync.refresh();
+		await vi.waitFor(() => expect(status).toHaveBeenLastCalledWith('saved'));
+		expect(exchange.mock.calls).toEqual([[['field-journal/garden']], [['field-journal/garden']]]);
+		sync.close();
+	});
+
+	it('reports family progress for the profile age without promoting other bands', () => {
+		const marks: AtlasMark[] = [
+			'field-mastery/tree/7-9',
+			'field-mastery/tree/10-12',
+			'field-mastery/school/10-12',
+			'field-journal/school',
+			'field-journal/observatory',
+			'field-journal/workshop',
+			'field-journal/library',
+			'field-journal/garden',
+			'field-journal/tree',
+			'river-beacon/lit',
+			'moon-garden/bloomed',
+			'night-crossing/10-12',
+			'signal-workshop/10-12'
+		];
+		expect(summarizeAtlas(marks, '7-9')).toEqual({
+			stations: 1,
+			totalStations: 6,
+			chapters: 2,
+			totalChapters: 4
+		});
+		expect(summarizeAtlas(marks, '10-12')).toEqual({
+			stations: 2,
+			totalStations: 6,
+			chapters: 4,
+			totalChapters: 4
+		});
+	});
+});

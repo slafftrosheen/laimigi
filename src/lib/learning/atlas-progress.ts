@@ -1,0 +1,55 @@
+import { AGE_BANDS, LOCATIONS, type AgeBand } from '#lib/types';
+import { fieldMark } from './field-mastery';
+import { questIds, questRoute, quests } from './quests';
+import { riverChapters, riverExpedition } from './river-expedition';
+
+export const atlasMarks = [
+	...LOCATIONS.map((place) => `field-journal/${place}` as const),
+	...LOCATIONS.flatMap((place) =>
+		AGE_BANDS.map((band) => `field-mastery/${fieldMark(place, band)}` as const)
+	),
+	...questIds.map((id) => `${quests[id].collection}/${quests[id].mark}` as const),
+	...AGE_BANDS.map((band) => `night-crossing/${band}` as const),
+	...AGE_BANDS.map((band) => `signal-workshop/${band}` as const)
+] as const;
+
+export type AtlasMark = (typeof atlasMarks)[number];
+export type SavedAtlasMark = { child_profile_id: string; mark: AtlasMark };
+
+const catalog = new Set<string>(atlasMarks);
+
+export function isAtlasMark(value: unknown): value is AtlasMark {
+	return typeof value === 'string' && catalog.has(value);
+}
+
+export function parseAtlasMarks(input: unknown): AtlasMark[] | null {
+	if (!Array.isArray(input) || input.length > atlasMarks.length || !input.every(isAtlasMark)) {
+		return null;
+	}
+	return [...new Set(input)];
+}
+
+export function summarizeAtlas(marks: readonly AtlasMark[], band: AgeBand) {
+	const collected = new Set(marks);
+	const stamps = LOCATIONS.filter((place) => collected.has(`field-journal/${place}`));
+	const routes = {
+		beacon: questRoute('beacon', stamps),
+		'moon-garden': questRoute('moon-garden', stamps)
+	};
+	const journey = riverExpedition(
+		routes,
+		{
+			beacon: routes.beacon.ready && collected.has('river-beacon/lit'),
+			'moon-garden': routes['moon-garden'].ready && collected.has('moon-garden/bloomed')
+		},
+		collected.has(`night-crossing/${band}`),
+		collected.has(`signal-workshop/${band}`)
+	);
+	return {
+		stations: LOCATIONS.filter((place) => collected.has(`field-mastery/${fieldMark(place, band)}`))
+			.length,
+		totalStations: LOCATIONS.length,
+		chapters: journey.completed,
+		totalChapters: riverChapters.length
+	};
+}

@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { asset } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { onMount, tick } from 'svelte';
 	import { SvelteMap, SvelteURL } from 'svelte/reactivity';
 	import { formatMessage, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import { atlasText } from '#lib/i18n/atlas';
+	import { atlasProgressText } from '#lib/i18n/atlas-progress';
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import { riverText } from '#lib/i18n/river-expedition';
 	import { signalText } from '#lib/i18n/signal-workshop';
@@ -13,6 +14,12 @@
 	import { fieldBrief } from '#lib/i18n/field-brief';
 	import { nextStation, readAtlasAge, readPlace, setAtlasAge } from '#lib/learning/atlas';
 	import { createAtlasSound } from '#lib/learning/atlas-sound';
+	import {
+		exchangeAtlasMarks,
+		openAtlasSync,
+		type AtlasSyncStatus
+	} from '#lib/learning/atlas-sync';
+	import { browserStorage } from '#lib/learning/journal-marks';
 	import { openFieldJournal } from '#lib/learning/field-journal';
 	import { crossingOpen, openCrossingLog } from '#lib/learning/night-crossing';
 	import { openSignalLog } from '#lib/learning/signal-workshop';
@@ -74,16 +81,20 @@
 	let t = $derived(atlasText[locale]);
 	let m = $derived(getMessages(locale));
 	let mounted = $state(false);
-	let journal = $derived(openFieldJournal(heroId, mounted ? undefined : null));
-	let mastery = $derived(openFieldMastery(heroId, mounted ? undefined : null));
+	let atlasSync = $state.raw<ReturnType<typeof openAtlasSync>>();
+	let syncStatus = $state<AtlasSyncStatus>('syncing');
+	let syncCopy = $derived(atlasProgressText[locale]);
+	let markStorage = $derived(mounted ? atlasSync?.storage : null);
+	let journal = $derived(openFieldJournal(heroId, markStorage));
+	let mastery = $derived(openFieldMastery(heroId, markStorage));
 	let band = $derived(ageBand ?? readAtlasAge(page.url.searchParams.get('age')));
 	let level = $derived(AGE_BANDS.indexOf(band));
 	let nextBand = $derived(AGE_BANDS[level + 1]);
 	let bandStamps = $derived(LOCATIONS.filter((site) => $mastery.includes(fieldMark(site, band))));
-	let beacon = $derived(openQuestRecord('beacon', heroId, mounted ? undefined : null));
-	let garden = $derived(openQuestRecord('moon-garden', heroId, mounted ? undefined : null));
-	let ferryLog = $derived(openCrossingLog(heroId, mounted ? undefined : null));
-	let signalLog = $derived(openSignalLog(heroId, mounted ? undefined : null));
+	let beacon = $derived(openQuestRecord('beacon', heroId, markStorage));
+	let garden = $derived(openQuestRecord('moon-garden', heroId, markStorage));
+	let ferryLog = $derived(openCrossingLog(heroId, markStorage));
+	let signalLog = $derived(openSignalLog(heroId, markStorage));
 	let routes = $derived({
 		beacon: questRoute('beacon', $journal),
 		'moon-garden': questRoute('moon-garden', $journal)
@@ -211,13 +222,35 @@
 	const sound = createAtlasSound();
 
 	onMount(() => {
+		const sync = heroId
+			? openAtlasSync(
+					heroId,
+					browserStorage(),
+					(marks) => exchangeAtlasMarks(resolve('/play/[heroId]/journal', { heroId }), marks),
+					(status) => (syncStatus = status)
+				)
+			: undefined;
+		atlasSync = sync;
 		mounted = true;
+		if (sync) {
+			sync.refresh();
+			window.addEventListener('focus', sync.refresh);
+			window.addEventListener('online', sync.refresh);
+			window.addEventListener('storage', sync.onStorage);
+		}
 		try {
 			soundOn = localStorage.getItem('laimigi:atlas:sound') === 'on';
 		} catch {
 			/* Optional preference. */
 		}
-		return () => sound.close();
+		return () => {
+			sound.close();
+			if (!sync) return;
+			window.removeEventListener('focus', sync.refresh);
+			window.removeEventListener('online', sync.refresh);
+			window.removeEventListener('storage', sync.onStorage);
+			sync.close();
+		};
 	});
 
 	function toggleSound() {
@@ -570,7 +603,18 @@
 		mastery={$mastery}
 		onselect={(place) => void selectPlace(place, true)}
 	/>
-	<p class="local-note">{t.local}</p>
+	{#if heroId}
+		<div class="journal-sync">
+			<p class="local-note" role="status" data-atlas-sync={syncStatus}>{syncCopy[syncStatus]}</p>
+			{#if syncStatus === 'local'}
+				<button type="button" class="journal-retry" onclick={() => atlasSync?.refresh()}>
+					{syncCopy.retry}
+				</button>
+			{/if}
+		</div>
+	{:else}
+		<p class="local-note">{t.local}</p>
+	{/if}
 </div>
 
 <dialog
@@ -606,6 +650,7 @@
 				<div class="activity-pad" lang={contentLocale}>
 					{#key band}
 						<SignalWorkshop
+							{heroId}
 							locale={contentLocale}
 							ageBand={band}
 							{initialRound}
@@ -938,6 +983,20 @@
 	.journal-block:focus-visible {
 		outline: 2px solid #f9ce8d;
 		outline-offset: 4px;
+	}
+	.journal-sync {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 5px 12px;
+	}
+	.journal-retry {
+		min-height: 44px;
+		border: 0;
+		background: transparent;
+		color: #f4e3bf;
+		text-decoration: underline;
+		padding-inline: 8px;
 	}
 	.local-note {
 		text-align: end;

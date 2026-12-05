@@ -28,7 +28,7 @@ Computed contrast using the palette values is 12.51:1 for Ink on Cream, 6.23:1 f
 
 ## Digital game chapter
 
-The illustrated atlas is the setting. Play Blocks gives the explorer a clear workspace for decisions. After a successful ferry crossing in the current age band, players can visit the **Signal Workshop** from the arrival screen, map pin or workshop panel. Calm feedback asks the player to reread a specific clue and preserves the board for another try. The river expedition log groups the two shore quests, ferry and workshop in one view. It shows supplies still to find and leads directly to the next activity. The Signal Maker artwork also marks a completed expedition for the selected age band.
+The illustrated atlas is the setting. Play Blocks gives the explorer a clear workspace for decisions. After a successful ferry crossing in the current age band, players can visit the **Signal Workshop** from the arrival screen, map pin or workshop panel. Calm feedback asks the player to reread a specific clue and preserves the board for another try. The river expedition log groups the two shore quests, ferry and workshop in one view. It shows supplies still to find and leads directly to the next activity. Signed-in explorers carry earned chapter marks between devices, and the family cards show each hero’s current age-band progress. The Signal Maker artwork also marks a completed expedition for the selected age band.
 
 | Age band | What the player does                                                                 |
 | -------- | ------------------------------------------------------------------------------------ |
@@ -36,7 +36,7 @@ The illustrated atlas is the setting. Play Blocks gives the explorer a clear wor
 | 7–9      | Arrange four symbols using a fixed position, matching ends and an adjacent pair      |
 | 10–12    | Deduce a five-symbol signal from position, matching ends, exact counts and adjacency |
 
-Each band has three blueprints and its own **Signal Maker** completion mark. Completion is stored in this browser under the guest journal or the active hero. Interface controls follow the selected UI language. A hero’s learning content, including puzzle instructions, follows the learning language on the hero profile.
+Each band has six blueprints and its own **Signal Maker** completion mark. Guest completion is stored in this browser. Signed-in heroes carry earned marks between devices, while unfinished blueprints are resumed on the device where they were started. Interface controls follow the selected UI language. A hero’s learning content, including puzzle instructions, follows the learning language on the hero profile.
 
 Keep interactive text in LV, RU and EN dictionaries. Pair colour with shape and a readable name, use clear keyboard focus, and make core controls operable with a tap, Enter or Space. A chapter should give the child time to read, check and revise.
 

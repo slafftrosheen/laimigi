@@ -3,6 +3,7 @@ import { AGE_BANDS } from '#lib/types';
 import {
 	checkSignal,
 	openSignalLog,
+	SIGNAL_BLUEPRINTS_PER_BAND,
 	signalBlueprint,
 	signals,
 	type Signal
@@ -14,8 +15,8 @@ function combinations(size: number): Signal[][] {
 }
 
 describe('signal workshop blueprints', () => {
-	it.each(AGE_BANDS)('has one solution in each of three distinct %s blueprints', (band) => {
-		const answers = Array.from({ length: 3 }, (_, round) => {
+	it.each(AGE_BANDS)('has one solution in each of six distinct %s blueprints', (band) => {
+		const answers = Array.from({ length: SIGNAL_BLUEPRINTS_PER_BAND }, (_, round) => {
 			const blueprint = signalBlueprint(band, round);
 			const solutions = combinations(blueprint.slots).filter(
 				(board) => checkSignal(blueprint, board).status === 'ready'
@@ -23,7 +24,7 @@ describe('signal workshop blueprints', () => {
 			expect(solutions).toHaveLength(1);
 			return solutions[0].join();
 		});
-		expect(new Set(answers).size).toBe(3);
+		expect(new Set(answers).size).toBe(SIGNAL_BLUEPRINTS_PER_BAND);
 	});
 
 	it('separates unfinished boards from failed clues', () => {

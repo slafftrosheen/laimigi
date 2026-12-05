@@ -4,7 +4,7 @@ This is the deployment path for the foundation. There is no hosted project ID, p
 
 ## 1. Connect the online Supabase development project
 
-Create or select the intended project in your Supabase account. Apply all files in `supabase/migrations/` in filename order through the SQL editor, or use the CLI procedure in [database.md](database.md). New projects need the foundation, learning journey and child-mode migrations. Existing foundation projects need only the two new `20261125` migrations; do not reapply the foundation. The application fails closed if the child-session migration is missing. Review the project reference before running a migration. Applying local CLI configuration does not configure a hosted project's Auth settings.
+Create or select the intended project in your Supabase account. Apply all files in `supabase/migrations/` in filename order through the SQL editor, or use the CLI procedure in [database.md](database.md). New projects need the foundation, learning journey, child-mode and atlas progress migrations. Existing projects apply only the files they have yet to run. The application fails closed if the child-session migration is missing. Without the atlas progress migration, the game can still use its browser journal and family cards display that synced progress is unavailable. Review the project reference before running a migration. Applying local CLI configuration does not configure a hosted project's Auth settings.
 
 In the online project's Auth settings:
 

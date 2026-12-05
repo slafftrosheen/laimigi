@@ -96,6 +96,8 @@ describe('child route boundary', () => {
 		['/play/[heroId]', 'GET', true],
 		['/play/[heroId]', 'POST', false],
 		['/play/[heroId]/enter', 'POST', true],
+		['/play/[heroId]/journal', 'POST', true],
+		['/play/[heroId]/journal', 'GET', false],
 		['/learn/[lessonId]', 'GET', true],
 		['/learn/[lessonId]', 'POST', true],
 		['/auth/adult', 'GET', true],
@@ -135,6 +137,9 @@ describe('child route boundary', () => {
 		expect(childRouteAllowed(null, 'GET', {}, '/world/beacon-chamber.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/moon-garden.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/night-ferry.webp', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'GET', {}, '/world/signal-workshop.webp', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'GET', {}, '/world/signal-maker.webp', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'GET', {}, '/brand/play-blocks-mark.png', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'HEAD', {}, '/world/places/tree.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/unknown.webp', mode)).toBe(false);
 		expect(childRouteAllowed(null, 'POST', {}, '/world/places/tree.webp', mode)).toBe(false);

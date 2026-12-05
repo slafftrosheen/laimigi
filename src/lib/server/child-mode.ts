@@ -50,7 +50,8 @@ export function childRouteAllowed(
 	if (routeId === '/auth/logout' || routeId === '/locale') return method === 'POST';
 	if (routeId === '/health') return readOnly;
 	if (routeId === '/play/[heroId]') return readOnly && params.heroId === mode.heroId;
-	if (routeId === '/play/[heroId]/enter') return method === 'POST' && params.heroId === mode.heroId;
+	if (routeId === '/play/[heroId]/enter' || routeId === '/play/[heroId]/journal')
+		return method === 'POST' && params.heroId === mode.heroId;
 	if (routeId === '/learn/[lessonId]') return readOnly || method === 'POST';
 	// Framework/static resources have no application route. Never allow a dynamic route
 	// merely because its URL resembles an asset path.
@@ -59,8 +60,9 @@ export function childRouteAllowed(
 		readOnly &&
 		(pathname.startsWith('/_app/') ||
 			pathname === '/favicon.svg' ||
+			pathname === '/brand/play-blocks-mark.png' ||
 			pathname === '/robots.txt' ||
-			/^\/world\/(?:discovery-(?:atlas|hero)|beacon-chamber|moon-garden|night-ferry|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
+			/^\/world\/(?:discovery-(?:atlas|hero)|beacon-chamber|moon-garden|night-ferry|signal-(?:workshop|maker)|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
 				pathname
 			))
 	);

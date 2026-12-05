@@ -67,6 +67,7 @@ function reset() {
 		lesson_progress: [],
 		lesson_block_progress: [],
 		hero_rewards: [],
+		atlas_marks: [],
 		ai_provider_settings: ['openrouter', 'openai'].map((provider) => ({
 			provider,
 			model: '',
@@ -153,7 +154,7 @@ function visible(name, auth) {
 	if (mode) {
 		const hero = tables.child_profiles.find((row) => row.id === mode);
 		if (name === 'child_profiles') return hero ? [hero] : [];
-		if (['lesson_progress', 'lesson_block_progress', 'hero_rewards'].includes(name))
+		if (['lesson_progress', 'lesson_block_progress', 'hero_rewards', 'atlas_marks'].includes(name))
 			return tables[name].filter((row) => row.child_profile_id === mode);
 		if (name === 'lessons')
 			return tables[name].filter(
@@ -182,6 +183,7 @@ function visible(name, auth) {
 			return tables[name].filter((item) => item.family_id === family?.id);
 		case 'lesson_block_progress':
 		case 'hero_rewards':
+		case 'atlas_marks':
 		case 'lesson_progress':
 			return tables[name].filter((item) => ownedChildIds.includes(item.child_profile_id));
 		case 'ai_provider_settings':
@@ -487,6 +489,7 @@ const server = createServer(async (request, response) => {
 				progress: tables.lesson_progress,
 				blockProgress: tables.lesson_block_progress,
 				rewards: tables.hero_rewards,
+				atlasMarks: tables.atlas_marks,
 				providers: tables.ai_provider_settings,
 				encryptedProviders: [...secrets]
 					.filter(([, value]) => value.startsWith('v1.'))
@@ -538,6 +541,26 @@ const server = createServer(async (request, response) => {
 				url.searchParams
 			);
 		}
+		if (request.method === 'POST' && name === 'atlas_marks') {
+			const marks = await body(request);
+			const active = childLocks.get(auth.sessionId);
+			if (
+				!active ||
+				!Array.isArray(marks) ||
+				!visible('child_profiles', auth).some((hero) => hero.id === active) ||
+				marks.some((row) => row.child_profile_id !== active)
+			)
+				return failure(response, 'Active hero required');
+			for (const row of marks) {
+				if (
+					!tables.atlas_marks.some(
+						(entry) => entry.child_profile_id === active && entry.mark === row.mark
+					)
+				)
+					tables.atlas_marks.push({ child_profile_id: active, mark: row.mark });
+			}
+			return send(response, 201);
+		}
 		if (childLocks.has(auth.sessionId)) return failure(response, 'Adult required');
 		let changed = [];
 		if (request.method === 'POST' && ['child_profiles', 'lessons'].includes(name)) {
@@ -575,6 +598,10 @@ const server = createServer(async (request, response) => {
 				);
 			} else {
 				tables[name] = tables[name].filter((item) => !changed.includes(item));
+				if (name === 'child_profiles')
+					tables.atlas_marks = tables.atlas_marks.filter(
+						(row) => !changed.some((hero) => hero.id === row.child_profile_id)
+					);
 			}
 		} else return failure(response, 'Unsupported fixture mutation', 'TEST_NOT_IMPLEMENTED', 501);
 		if (request.headers.prefer?.includes('return=representation')) {

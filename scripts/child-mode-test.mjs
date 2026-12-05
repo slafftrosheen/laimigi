@@ -101,11 +101,12 @@ try {
 			select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb;
 		$$;
 	`);
-	await test('foundation, learning and child-mode migrations apply together', async () => {
+	await test('foundation, learning, child-mode and atlas migrations apply together', async () => {
 		for (const file of [
 			'202611240001_foundation.sql',
 			'202611250001_learning_journey.sql',
-			'202611250002_child_mode.sql'
+			'202611250002_child_mode.sql',
+			'202612050001_atlas_progress.sql'
 		])
 			await db.exec(
 				await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8')
@@ -375,6 +376,47 @@ try {
 			true
 		);
 	});
+	await test('atlas marks are append-only and scoped to the active hero and family', async () => {
+		const write = (name, heroId, mark, session) =>
+			asUser(
+				name,
+				() =>
+					rows(
+						'insert into public.atlas_marks(child_profile_id, mark) values($1,$2) on conflict do nothing returning mark',
+						[heroId, mark]
+					),
+				session
+			);
+		const list = (name, session) =>
+			asUser(
+				name,
+				() => rows('select child_profile_id, mark from public.atlas_marks order by mark'),
+				session
+			);
+		await denied(() => write('parent', active, 'field-journal/observatory', sessions.freshParent));
+		assert.deepEqual(await write('parent', active, 'field-journal/observatory', sessions.parent), [
+			{ mark: 'field-journal/observatory' }
+		]);
+		assert.deepEqual(
+			await write('parent', active, 'field-journal/observatory', sessions.parent),
+			[]
+		);
+		await denied(() => write('parent', sibling, 'moon-garden/bloomed', sessions.parent));
+		await denied(() => write('parent', foreign, 'moon-garden/bloomed', sessions.parent));
+		await denied(() => write('parent', active, 'signal-workshop/13-15', sessions.parent), '23514');
+		await denied(() =>
+			asUser('parent', () => rows('delete from public.atlas_marks'), sessions.parent)
+		);
+		assert.deepEqual(await list('parent', sessions.parent), [
+			{ child_profile_id: active, mark: 'field-journal/observatory' }
+		]);
+		assert.deepEqual(
+			await list('parent', sessions.freshParent),
+			await list('parent', sessions.parent)
+		);
+		assert.deepEqual(await list('other'), []);
+		assert.deepEqual(await list('root'), []);
+	});
 	await test('deleting the active hero never unlocks an already-issued session', async () => {
 		await asUser(
 			'parent',
@@ -390,6 +432,14 @@ try {
 		assert.equal((await asUser('parent', () => rows('select * from public.lessons'))).length, 0);
 		await denied(() => enter('parent', sibling));
 		await denied(() => submit('parent', active, lesson));
+		assert.deepEqual(
+			await asUser(
+				'parent',
+				() => rows('select mark from public.atlas_marks'),
+				sessions.freshParent
+			),
+			[]
+		);
 	});
 	await test('lock records and audits contain no passwords, access tokens or refresh tokens', async () => {
 		const columns = await rows(

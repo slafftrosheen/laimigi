@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { getMessages, leagueLabel } from '#lib/i18n/index';
 	import { atlasText } from '#lib/i18n/atlas';
+	import { riverText } from '#lib/i18n/river-expedition';
 	import { readPlace } from '#lib/learning/atlas';
 	import WorldExplorer from '#lib/components/WorldExplorer.svelte';
 	import Emblem from '#lib/components/Emblem.svelte';
@@ -54,6 +55,25 @@
 				</span>
 			</div>
 		</div>
+		<nav class="hero-shortcuts" aria-label={m.worldTitle}>
+			<a href="#river-expedition"><Icon name="ferry" size={17} />{riverText[data.locale].title}</a>
+			<a href="#materials"><Icon name="library" size={17} />{m.availableLessons}</a>
+		</nav>
+
+		{#if resume}
+			<a
+				class="continue-discovery"
+				href={resolve(`/learn/[lessonId]?hero=${data.hero.id}`, { lessonId: resume.id })}
+			>
+				<Icon name={resume.location} size={30} />
+				<div>
+					<small>{m.continueLesson}</small>
+					<h2>{resume.title}</h2>
+					<p>{m.continueAtStep}</p>
+				</div>
+				<Icon name="arrow" size={23} />
+			</a>
+		{/if}
 		{#key data.hero.id}
 			<WorldExplorer
 				locale={data.locale}
@@ -66,20 +86,6 @@
 	</div>
 </div>
 <div class="container hero-log">
-	{#if resume}
-		<a
-			class="continue-discovery"
-			href={resolve(`/learn/[lessonId]?hero=${data.hero.id}`, { lessonId: resume.id })}
-		>
-			<Icon name={resume.location} size={30} />
-			<div>
-				<small>{m.continueLesson}</small>
-				<h2>{resume.title}</h2>
-				<p>{m.continueAtStep}</p>
-			</div>
-			<Icon name="arrow" size={23} />
-		</a>
-	{/if}
 	<section class="world-materials" id="materials">
 		<div class="section-heading">
 			<div>
@@ -165,7 +171,26 @@
 	.hero-log {
 		padding-block: 32px 60px;
 	}
+	.hero-shortcuts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-bottom: 12px;
+	}
+	.hero-shortcuts a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		gap: 7px;
+		border: 1px solid #53675f;
+		background: #193e43;
+		color: #ffebc6;
+		border-radius: 999px;
+		padding: 6px 12px;
+		font-size: 0.83rem;
+	}
 	.continue-discovery {
+		margin-bottom: 14px;
 		border-radius: 15px;
 		gap: 16px;
 		padding: 19px 22px;

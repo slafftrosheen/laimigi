@@ -19,12 +19,14 @@ const en = {
 	board: 'Signal board',
 	tray: 'Signal blocks',
 	pick: 'Choose a slot, then tap a block to place it.',
+	resumed: 'Your unfinished signal is back on the board.',
 	empty: 'empty',
 	slot: 'Slot {slot}: {signal}',
 	fixed: 'Put {signal} in slot {slot}.',
 	ends: 'Use the same block at both ends.',
 	before: 'Put {left} immediately before {right}.',
 	count: 'Use exactly {count} of this block: {signal}.',
+	gap: 'Leave exactly {count} slots between the two {signal} blocks.',
 	tally: '{filled} of {total} placed',
 	check: 'Test the signal',
 	clear: 'Clear the board',
@@ -54,12 +56,14 @@ export const signalText: Record<Locale, typeof en> = {
 		board: 'Signālu rinda',
 		tray: 'Signālu klucīši',
 		pick: 'Izvēlies vietu un pieskaries klucītim, lai to ieliktu.',
+		resumed: 'Tavs nepabeigtais signāls ir atjaunots.',
 		empty: 'tukša',
 		slot: '{slot}. vieta: {signal}',
 		fixed: '{slot}. vietā ieliec klucīti «{signal}».',
 		ends: 'Abos galos ieliec vienādus klucīšus.',
 		before: 'Ieliec klucīti «{left}» tieši pirms klucīša «{right}».',
 		count: 'Izmanto tieši {count} klucīšus «{signal}».',
+		gap: 'Starp abiem klucīšiem «{signal}» atstāj tieši {count} vietas.',
 		tally: 'Ielikti {filled} no {total}',
 		check: 'Pārbaudīt signālu',
 		clear: 'Notīrīt rindu',
@@ -86,12 +90,14 @@ export const signalText: Record<Locale, typeof en> = {
 		board: 'Ряд сигналов',
 		tray: 'Кубики с сигналами',
 		pick: 'Выбери ячейку, затем нажми на кубик, чтобы поставить его.',
+		resumed: 'Твой незаконченный сигнал снова на доске.',
 		empty: 'пусто',
 		slot: 'Ячейка {slot}: {signal}',
 		fixed: 'В ячейку {slot} поставь кубик «{signal}».',
 		ends: 'Поставь одинаковые кубики на оба конца ряда.',
 		before: 'Поставь кубик «{left}» прямо перед кубиком «{right}».',
 		count: 'Используй ровно {count} кубика «{signal}».',
+		gap: 'Между двумя кубиками «{signal}» должно быть ровно {count} ячейки.',
 		tally: 'Заполнено {filled} из {total}',
 		check: 'Проверить сигнал',
 		clear: 'Очистить ряд',
@@ -113,5 +119,7 @@ export function describeSignalClue(t: typeof en, clue: SignalClue) {
 			return formatMessage(t.before, { left: t[clue.left], right: t[clue.right] });
 		case 'count':
 			return formatMessage(t.count, { count: clue.count, signal: t[clue.signal] });
+		case 'gap':
+			return formatMessage(t.gap, { count: clue.between, signal: t[clue.signal] });
 	}
 }

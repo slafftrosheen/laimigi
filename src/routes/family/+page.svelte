@@ -1,15 +1,21 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { getMessages, leagueLabel } from '#lib/i18n/index';
+	import { formatMessage, getMessages, leagueLabel } from '#lib/i18n/index';
 	import Emblem from '#lib/components/Emblem.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import HeroForm from '#lib/components/HeroForm.svelte';
 	import RewardTrail from '#lib/components/RewardTrail.svelte';
+	import { atlasProgressText } from '#lib/i18n/atlas-progress';
+	import { summarizeAtlas } from '#lib/learning/atlas-progress';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
+	let atlasCopy = $derived(atlasProgressText[data.locale]);
+	let atlasByHero = $derived(
+		Object.groupBy(data.atlasProgress ?? [], (row) => row.child_profile_id)
+	);
 	let confirmId = $state('');
 	let values = $derived(form && 'values' in form ? form.values : undefined);
 </script>
@@ -39,6 +45,10 @@
 						{@const started = data.progress.filter(
 							(item) => item.child_profile_id === hero.id && item.status === 'in_progress'
 						).length}
+						{@const atlasSummary = summarizeAtlas(
+							(atlasByHero[hero.id] ?? []).map((row) => row.mark),
+							hero.age_band
+						)}
 						<article class="hero-card">
 							<div class="hero-card-top">
 								<span class="badge">{hero.age_band}</span><span>{hero.locale.toUpperCase()}</span>
@@ -60,6 +70,24 @@
 										<Icon name="clock" size={14} />{m.startedLessons}: {started}
 									</p>{/if}
 							</div>
+							<section class="hero-atlas" aria-label={atlasCopy.label}>
+								<h4><Icon name="compass" size={16} />{atlasCopy.label}</h4>
+								{#if data.atlasProgress}
+									<p>
+										{formatMessage(atlasCopy.stations, {
+											count: atlasSummary.stations,
+											total: atlasSummary.totalStations
+										})}
+										<span aria-hidden="true">·</span>
+										{formatMessage(atlasCopy.chapters, {
+											count: atlasSummary.chapters,
+											total: atlasSummary.totalChapters
+										})}
+									</p>
+								{:else}
+									<p>{atlasCopy.unavailable}</p>
+								{/if}
+							</section>
 							<form method="POST" action={resolve('/play/[heroId]/enter', { heroId: hero.id })}>
 								<button class="btn block">{m.enterWorld}<Icon name="arrow" size={17} /></button>
 							</form>
@@ -90,13 +118,6 @@
 					{/each}
 				</div>{/if}
 			<div class="source-note spacer-top">{m.familyHint}</div>
-			<div class="coming-note">
-				<Icon name="calendar" size={24} />
-				<div>
-					<h3>{m.upcoming}</h3>
-					<p>{m.upcomingBody}</p>
-				</div>
-			</div>
 		</section>
 		<aside class="panel" id="create-hero">
 			<div class="eyebrow"><Icon name="plus" size={15} />{m.newHero}</div>
@@ -207,26 +228,28 @@
 		font-size: 1.9rem;
 		margin: 14px 0 23px;
 	}
-	.coming-note {
+	.hero-atlas {
+		margin-bottom: 15px;
+		padding: 10px 12px;
+		background: var(--play-cream);
+		color: var(--play-ink);
+		border: 1px solid #e8dbc1;
+		border-radius: 12px;
+	}
+	.hero-atlas h4 {
+		margin: 0;
 		display: flex;
-		gap: 17px;
-		padding: 24px;
-		background: #edf0e4;
-		border: 1px solid #d8dfca;
-		border-radius: 13px;
-		margin-top: 29px;
-		color: #6d8063;
+		align-items: center;
+		gap: 6px;
+		font-family: var(--font-play-display);
 	}
-	.coming-note :global(svg) {
-		flex: none;
-		margin-top: 2px;
+	.hero-atlas p {
+		margin: 3px 0 0;
+		font-size: 0.8rem;
+		color: var(--play-muted);
 	}
-	.coming-note h3 {
-		font-size: 0.82rem;
-		margin-bottom: 7px;
-	}
-	.coming-note p {
-		font-size: 0.74rem;
+	.hero-atlas p span {
+		padding-inline: 2px;
 	}
 	@media (max-width: 1120px) {
 		.hero-grid {

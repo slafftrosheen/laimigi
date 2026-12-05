@@ -114,9 +114,6 @@ const en = {
 	removeHeroWarning:
 		'This removes the hero and their saved progress. Other heroes are not affected.',
 	familyHint: 'Adult settings stay here; the learning world belongs to the child.',
-	upcoming: 'Shared experiences, coming next',
-	upcomingBody:
-		'Live scheduling and subscriptions will appear when the centre is ready to offer them.',
 	worldTitle: 'Your world of discoveries',
 	worldIntro: 'Pick a place. See what you can discover today.',
 	backFamily: 'To the family',
@@ -390,9 +387,6 @@ const lv: Messages = {
 	removeHeroWarning:
 		'Tiks dzēsts varonis un viņa saglabātais progress. Citi varoņi netiks ietekmēti.',
 	familyHint: 'Pieaugušo iestatījumi paliek šeit; mācību pasaule pieder bērnam.',
-	upcoming: 'Kopīga pieredze — nākamajos soļos',
-	upcomingBody:
-		'Tiešsaistes nodarbību grafiks un abonēšana parādīsies, kad centrs būs gatavs tos piedāvāt.',
 	worldTitle: 'Tava atklājumu pasaule',
 	worldIntro: 'Izvēlies vietu. Atklāj ko jaunu jau šodien.',
 	backFamily: 'Pie ģimenes',
@@ -669,9 +663,6 @@ const ru: Messages = {
 	removeHero: 'Удалить героя',
 	removeHeroWarning: 'Герой и его сохранённый прогресс будут удалены. Другие герои останутся.',
 	familyHint: 'Взрослые настройки остаются здесь; мир открытий принадлежит ребёнку.',
-	upcoming: 'Общие впечатления — в следующих шагах',
-	upcomingBody:
-		'Расписание живых занятий и подписка появятся, когда центр будет готов их предложить.',
 	worldTitle: 'Твой мир открытий',
 	worldIntro: 'Выбери место. Узнай, что можно открыть сегодня.',
 	backFamily: 'К семье',

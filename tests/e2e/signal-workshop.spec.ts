@@ -46,7 +46,15 @@ test('an age-specific ferry crossing opens the workshop and a solved board survi
 	const feedback = game.locator('[data-signal-feedback]');
 	await check.tap();
 	await expect(feedback).toHaveText('Fill every slot before testing.');
-	for (const name of ['Leaf', 'Wave', 'Sun', 'Leaf', 'Leaf']) {
+	for (const name of ['Leaf', 'Wave']) {
+		await game.getByRole('button', { name, exact: true }).tap();
+	}
+	await page.reload();
+	await journal.getByRole('button', { name: 'Continue the river expedition' }).tap();
+	await expect(game).toContainText('Your unfinished signal is back on the board.');
+	await expect(game.getByRole('button', { name: 'Slot 1: Leaf', exact: true })).toBeVisible();
+	await expect(game.getByRole('button', { name: 'Slot 2: Wave', exact: true })).toBeVisible();
+	for (const name of ['Sun', 'Leaf', 'Leaf']) {
 		await game.getByRole('button', { name, exact: true }).tap();
 	}
 	await check.tap();

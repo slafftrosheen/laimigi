@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { describeSignalClue, signalText } from '#lib/i18n/signal-workshop';
 	import { formatMessage } from '#lib/i18n/index';
+	import { openSignalDraft } from '#lib/learning/signal-draft';
 	import { checkSignal, signalBlueprint, type Signal } from '#lib/learning/signal-workshop';
 	import type { AgeBand, Locale } from '#lib/types';
 	import Icon from './Icon.svelte';
@@ -10,12 +11,14 @@
 	let {
 		locale,
 		ageBand,
+		heroId,
 		initialRound,
 		oncomplete,
 		onrestart
 	}: {
 		locale: Locale;
 		ageBand: AgeBand;
+		heroId?: string;
 		initialRound: number;
 		oncomplete: (round: number) => void;
 		onrestart: () => void;
@@ -26,6 +29,8 @@
 	let blueprint = $derived(signalBlueprint(ageBand, round));
 	let board = $state<(Signal | null)[]>([]);
 	let active = $state(0);
+	let resumed = $state(false);
+	let draft: ReturnType<typeof openSignalDraft>;
 	let result = $state<ReturnType<typeof checkSignal>>();
 	let replayButton = $state<HTMLButtonElement>();
 	let boardStart: HTMLButtonElement;
@@ -35,10 +40,23 @@
 	let missed = $derived(result?.status === 'retry' ? result.missed : -1);
 	const icons: Record<Signal, string> = { wave: 'wave', leaf: 'leaf', sun: 'sun' };
 
+	onMount(() => {
+		draft = openSignalDraft(heroId, ageBand);
+		const saved = draft.read();
+		if (!saved) return;
+		replayCount = saved.round - initialRound;
+		board = saved.slots;
+		const empty = board.indexOf(null);
+		active = empty < 0 ? 0 : empty;
+		resumed = board.some(Boolean);
+	});
+
 	function place(signal: Signal) {
 		const next = [...slots];
 		next[active] = signal;
 		board = next;
+		draft?.save({ round, slots: next });
+		resumed = false;
 		const empty = next.indexOf(null);
 		if (empty !== -1) active = empty;
 		result = undefined;
@@ -48,6 +66,7 @@
 		const tested = checkSignal(blueprint, slots);
 		result = tested;
 		if (tested.status === 'ready') {
+			draft?.save({ round: round + 1, slots: [] });
 			oncomplete(round);
 			await tick();
 			replayButton?.focus();
@@ -59,6 +78,8 @@
 	}
 
 	function clear() {
+		draft?.save({ round, slots: [] });
+		resumed = false;
 		board = [];
 		active = 0;
 		result = undefined;
@@ -115,7 +136,7 @@
 					})}
 				</span>
 			</div>
-			<p>{t.pick}</p>
+			<p>{resumed ? t.resumed : t.pick}</p>
 			<div class="slots" style:--slot-count={slots.length} role="group" aria-label={t.board}>
 				{#each slots as signal, index (index)}
 					<button
