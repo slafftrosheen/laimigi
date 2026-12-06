@@ -115,6 +115,7 @@
 >
 	<header>
 		<img
+			class:reed={current === 'reed'}
 			src={asset(`world/mail-run/${current}.webp`)}
 			alt=""
 			width="1120"
@@ -306,6 +307,9 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	header img.reed {
+		object-position: center 32%;
 	}
 	header > div {
 		position: absolute;

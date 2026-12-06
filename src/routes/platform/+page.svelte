@@ -267,6 +267,7 @@
 			aria-labelledby="home-mail-title"
 		>
 			<img
+				class="reed-courier"
 				src={asset('world/mail-run/reed.webp')}
 				width="1120"
 				height="630"
@@ -616,6 +617,9 @@
 		min-height: 82px;
 		object-fit: cover;
 		object-position: 72% 55%;
+	}
+	.ferry-strip img.reed-courier {
+		object-position: center;
 	}
 	.ferry-strip h3 {
 		font: 600 clamp(1.24rem, 1.8vw, 1.8rem)/1.1 var(--font-display);
