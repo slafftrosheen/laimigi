@@ -9,6 +9,7 @@
 	import { landing } from '#lib/i18n/landing';
 	import { fieldBrief } from '#lib/i18n/field-brief';
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
+	import { mailText } from '#lib/i18n/mail-run';
 	import { readAtlasAge, setAtlasAge } from '#lib/learning/atlas';
 	import { AGE_BANDS } from '#lib/types';
 	import { questCopy } from '#lib/i18n/quests';
@@ -259,6 +260,24 @@
 						? crossing.sail
 						: crossing.replay}<Icon name="arrow" size={17} />
 			</span>
+		</a>
+		<a
+			class="ferry-strip"
+			href={resolve(atlasTarget('', 'mail-run'))}
+			aria-labelledby="home-mail-title"
+		>
+			<img
+				src={asset('world/mail-run/reed.webp')}
+				width="1120"
+				height="630"
+				alt=""
+				loading="lazy"
+			/>
+			<div>
+				<h3 id="home-mail-title">{mailText[data.locale].title}</h3>
+				<p>{mailText[data.locale].intro}</p>
+			</div>
+			<span>{mailText[data.locale].enter}<Icon name="arrow" size={17} /></span>
 		</a>
 	</div>
 </section>

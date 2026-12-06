@@ -6,6 +6,7 @@
 	import { riverText } from '#lib/i18n/river-expedition';
 	import { surveyText } from '#lib/i18n/river-survey';
 	import { rangerText } from '#lib/i18n/ranger-camp';
+	import { mailText } from '#lib/i18n/mail-run';
 	import { readPlace } from '#lib/learning/atlas';
 	import WorldExplorer from '#lib/components/WorldExplorer.svelte';
 	import Emblem from '#lib/components/Emblem.svelte';
@@ -59,6 +60,7 @@
 		</div>
 		<nav class="hero-shortcuts" aria-label={m.worldTitle}>
 			<a href="#ranger-camp"><Icon name="compass" size={17} />{rangerText[data.locale].title}</a>
+			<a href="#mail-run"><Icon name="ferry" size={17} />{mailText[data.locale].title}</a>
 			<a href="#river-expedition"><Icon name="ferry" size={17} />{riverText[data.locale].title}</a>
 			<a href="#river-survey"><Icon name="eye" size={17} />{surveyText[data.locale].title}</a>
 			<a href="#materials"><Icon name="library" size={17} />{m.availableLessons}</a>

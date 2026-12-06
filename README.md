@@ -16,6 +16,8 @@ A multilingual family learning portal for the Daugavpils centre: one adult accou
 
 At [River Ranger Camp](https://laimigi.vercel.app/atlas#ranger-camp), children take three field assignments along the Daugava. They follow a trail, select equipment at each stop and bring their findings back to camp. Earning all three patches in an age band unlocks the Otter Guide rank. Guests keep their patches in the browser and signed-in heroes sync theirs across devices.
 
+In the [Daugava Mail Run](https://laimigi.vercel.app/atlas#mail-run), children program a courier boat to collect letters and deliver them to three river posts. Each age band has its own charts. Post stamps unlock new equipment, and a shortest delivery earns a Kingfisher seal.
+
 | Area              | Included                                                                                                                       |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Public UI         | Illustrated Daugavpils discovery atlas, six playable field stations and LV/RU/EN language switching. Latvian is the default.   |

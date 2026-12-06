@@ -4,6 +4,7 @@ import { questIds, questRoute, quests } from './quests';
 import { riverChapters, riverExpedition } from './river-expedition';
 import { archiveCollection } from './river-archive';
 import { rangerCollection, rangerMarks } from './ranger-camp';
+import { mailCollection, mailMarks } from './mail-run';
 
 export const atlasMarks = [
 	...LOCATIONS.map((place) => `field-journal/${place}` as const),
@@ -14,7 +15,8 @@ export const atlasMarks = [
 	...AGE_BANDS.map((band) => `night-crossing/${band}` as const),
 	...AGE_BANDS.map((band) => `signal-workshop/${band}` as const),
 	...AGE_BANDS.map((band) => `${archiveCollection}/${band}` as const),
-	...rangerMarks.map((mark) => `${rangerCollection}/${mark}` as const)
+	...rangerMarks.map((mark) => `${rangerCollection}/${mark}` as const),
+	...mailMarks.map((mark) => `${mailCollection}/${mark}` as const)
 ] as const;
 
 export type AtlasMark = (typeof atlasMarks)[number];

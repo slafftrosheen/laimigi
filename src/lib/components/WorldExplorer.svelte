@@ -52,6 +52,7 @@
 	import RiverArchive from './RiverArchive.svelte';
 	import RiverSurvey from './RiverSurvey.svelte';
 	import RangerCamp from './RangerCamp.svelte';
+	import MailRun from './MailRun.svelte';
 	import SignalWorkshop from './SignalWorkshop.svelte';
 	import QuestBook from './QuestBook.svelte';
 	import FieldActivity from './FieldActivity.svelte';
@@ -671,6 +672,7 @@
 </div>
 {#key (heroId ?? 'guest') + band}
 	<RangerCamp {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
+	<MailRun {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
 {/key}
 <div class="story-block" id="river-expedition" tabindex="-1" bind:this={expeditionBlock}>
 	<RiverExpedition
