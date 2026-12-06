@@ -5,10 +5,10 @@ test.beforeEach(async ({ context, baseURL }) => {
 	await context.addCookies([{ name: 'locale', value: 'en', url: baseURL }]);
 });
 
-test('the moon garden story opens from the home page and blooms separately from the beacon', async ({
+test('the moon garden story opens from the platform and blooms separately from the beacon', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto('/platform');
 	await page.locator('a[href$="trail=moon-garden#moon-garden"]').first().click();
 	const story = page.getByRole('region', { name: 'Wake the moon garden' });
 	const dialog = page.getByRole('dialog');

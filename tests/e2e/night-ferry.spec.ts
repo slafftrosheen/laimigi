@@ -52,7 +52,7 @@ test('interrupting a crossing leaves the reward unearned; a completed crossing l
 	context
 }) => {
 	await restoreShores(page);
-	await page.goto('/?age=4-6');
+	await page.goto('/platform?age=4-6');
 	const invitation = page.locator('[data-crossing-link]');
 	await invitation.click();
 	await expect(page).toHaveURL(/[?&]place=ferry(?:&|#|$)/);

@@ -6,9 +6,12 @@
 	import { getMessages, locales, localeNames } from '#lib/i18n/index';
 	import { page } from '$app/state';
 	import { atlasText } from '#lib/i18n/atlas';
+	import { clubText, clubLinks } from '#lib/i18n/club';
 	import type { LayoutProps } from './$types';
 	let { data, children }: LayoutProps = $props();
 	let m = $derived(getMessages(data.locale));
+	let club = $derived(clubText[data.locale]);
+	let clubHome = $derived(page.url.pathname === '/');
 	let menuOpen = $state(false);
 	let isGame = $derived(
 		Boolean(data.childMode) ||
@@ -16,7 +19,7 @@
 			page.url.pathname.startsWith('/learn/')
 	);
 	let scenic = $derived(
-		page.url.pathname === '/' ||
+		page.url.pathname === '/platform' ||
 			page.url.pathname === '/atlas' ||
 			page.url.pathname.startsWith('/play/')
 	);
@@ -25,8 +28,8 @@
 	onNavigate((navigation) => {
 		const from = navigation.from?.route.id;
 		const to = navigation.to?.route.id;
-		const enteringAtlas = from === '/' && to === '/atlas';
-		const leavingAtlas = from === '/atlas' && to === '/';
+		const enteringAtlas = from === '/platform' && to === '/atlas';
+		const leavingAtlas = from === '/atlas' && to === '/platform';
 		if (
 			(!enteringAtlas && !leavingAtlas) ||
 			!document.startViewTransition ||
@@ -46,11 +49,11 @@
 <svelte:head>
 	<link rel="icon" href={asset('brand/play-blocks-mark.png')} /><meta
 		name="theme-color"
-		content={scenic ? '#122a3a' : '#183e35'}
+		content={scenic ? '#122a3a' : '#fff8ec'}
 	/>
 </svelte:head>
 <a class="skip-link" href="#main">{m.skip}</a>
-<div class:scenic class="masthead">
+<div class:scenic class:club-home={clubHome} class="masthead">
 	<div class="container">
 		<header class="site-header">
 			<a
@@ -67,20 +70,27 @@
 				</span>
 			</a>
 			{#if !isGame}<nav class="nav" class:mobile-open={menuOpen} aria-label={m.navigation}>
-					<a
-						href={resolve('/')}
-						class:active={page.url.pathname === '/'}
-						onclick={() => (menuOpen = false)}
-					>
-						{m.home}
-					</a>
-					<a
-						href={resolve('/atlas')}
-						class:active={page.url.pathname === '/atlas'}
-						onclick={() => (menuOpen = false)}
-					>
-						{atlasText[data.locale].atlas}
-					</a>
+					{#if clubHome}
+						<a href="#classes" onclick={() => (menuOpen = false)}>{club.programs}</a>
+						<a href="#about" onclick={() => (menuOpen = false)}>{club.about}</a>
+						<a href="#contact" onclick={() => (menuOpen = false)}>{club.contact}</a>
+						<a href={resolve('/platform')} onclick={() => (menuOpen = false)}>{club.platform}</a>
+					{:else}
+						<a
+							href={resolve('/')}
+							class:active={page.url.pathname === '/'}
+							onclick={() => (menuOpen = false)}
+						>
+							{m.home}
+						</a>
+						<a
+							href={resolve('/atlas')}
+							class:active={page.url.pathname === '/atlas'}
+							onclick={() => (menuOpen = false)}
+						>
+							{atlasText[data.locale].atlas}
+						</a>
+					{/if}
 					{#if !data.user}<a
 							class="mobile-login"
 							href={resolve('/auth/login')}
@@ -95,13 +105,13 @@
 						>
 							{m.family}
 						</a>{/if}
-					<a
-						href={resolve('/learn')}
-						class:active={page.url.pathname.startsWith('/learn')}
-						onclick={() => (menuOpen = false)}
-					>
-						{m.learn}
-					</a>
+					{#if !clubHome}<a
+							href={resolve('/learn')}
+							class:active={page.url.pathname.startsWith('/learn')}
+							onclick={() => (menuOpen = false)}
+						>
+							{m.learn}
+						</a>{/if}
 					{#if isStaff}<a
 							href={resolve('/studio')}
 							class:active={page.url.pathname.startsWith('/studio')}
@@ -160,16 +170,41 @@
 <main id="main">{@render children()}</main>
 <div class="container">
 	<footer class="site-footer">
-		<div>
-			<strong>{m.footer}</strong>
-			<p>{m.footerNote}</p>
-		</div>
-		<div class="footer-mark"><Icon name="leaf" size={27} /></div>
+		{#if clubHome}
+			<div>
+				<strong lang="lv">{clubLinks.legal}</strong>
+				<p>
+					{club.reg} 50008121431 ·
+					<a href="https://info.ur.gov.lv/entities/50008121431">{club.registry}</a>
+				</p>
+			</div>
+		{:else}
+			<div>
+				<strong>{m.footer}</strong>
+				<p>{m.footerNote}</p>
+			</div>
+			<div class="footer-mark"><Icon name="leaf" size={27} /></div>
+		{/if}
 		<span>© {new Date().getFullYear()} Laimīgi bērni</span>
 	</footer>
 </div>
 
 <style>
+	.club-home {
+		background: var(--play-cream);
+		color: var(--play-ink);
+		font-family: var(--font-play-body);
+	}
+	.club-home .nav a {
+		color: var(--play-ink);
+	}
+	.club-home .btn.small {
+		background: var(--play-ink);
+		color: white;
+	}
+	.site-footer p a {
+		text-decoration: underline;
+	}
 	.mobile-login {
 		display: none;
 	}

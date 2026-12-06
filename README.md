@@ -28,7 +28,7 @@ At [River Ranger Camp](https://laimigi.vercel.app/atlas#ranger-camp), children t
 | Staff AI          | Text draft generation through a chosen enabled provider; output remains a draft for human review.                              |
 | Engineering       | Versioned SQL migration, local configuration, CI, lockfile, deployment guide and documented boundaries.                        |
 
-The public `/atlas` and the signed-in hero world share six expeditions and two story quests. The homepage field guide previews the activities for each age band. A public link such as `/atlas?place=observatory&age=10-12` opens that challenge directly. A hero uses the age and learning language on their profile.
+The public `/atlas` and the signed-in hero world share six expeditions and two story quests. The field guide at `/platform` previews the activities for each age band. A public link such as `/atlas?place=observatory&age=10-12` opens that challenge directly. A hero uses the age and learning language on their profile.
 
 - [Light the river beacon](https://laimigi.vercel.app/atlas?trail=beacon#river-beacon) connects the observatory, workshop and meeting tree to a mirror puzzle inside the lighthouse.
 - [Wake the moon garden](https://laimigi.vercel.app/atlas?trail=moon-garden#moon-garden) takes explorers through the botanical garden, library and House of Knowledge. In the greenhouse, children plan a seed cart’s route through the planting beds.
@@ -68,6 +68,8 @@ npm run test:e2e
 `verify` runs TypeScript/Svelte checks, formatting/lint, server unit tests, foundation/learning/child-session PostgreSQL tests and the production Vercel build. `npm run test:http` exercises the server workflows without launching a browser. The SQL suite executes the actual migration in PGlite with minimal Supabase Auth stubs. Browser tests use a separate test-only HTTP service; they do not contact real AI or Supabase accounts.
 
 ## Documentation
+
+- [Club information, contact sources and Picsart website assets](docs/club-information.md)
 
 - [Deployment and first root admin](docs/deployment.md)
 - [Database schema, RLS and RPCs](docs/database.md)

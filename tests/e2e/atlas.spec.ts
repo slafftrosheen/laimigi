@@ -18,7 +18,7 @@ async function expectPageToFit(page: Page) {
 test('a visitor can enter the atlas or follow a field guide entry straight to its expedition', async ({
 	page
 }) => {
-	await page.goto('/');
+	await page.goto('/platform');
 	const suggestion = page.getByRole('complementary', { name: 'Your next stop' }).getByRole('link');
 	const firstStop = (await suggestion.getAttribute('href')) ?? '';
 	expect(firstStop).toMatch(/\/atlas\?place=/);
@@ -42,7 +42,7 @@ test('a visitor can enter the atlas or follow a field guide entry straight to it
 	await expect(overview).toHaveText('100%');
 	await expectPageToFit(page);
 
-	await page.goto('/');
+	await page.goto('/platform');
 	await page.getByLabel('Explorer age').selectOption('4-6');
 	await expect(page.getByRole('link', { name: 'Open the atlas', exact: true })).toHaveAttribute(
 		'href',
