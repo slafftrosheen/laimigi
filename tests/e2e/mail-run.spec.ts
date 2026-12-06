@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true, reducedMotion: 'reduce' });
-test('mail courier repairs a course and unlocks three posts and seals', async ({
+test('mail courier repairs a course and unlocks five posts and seals', async ({
 	page,
 	context,
 	baseURL
 }) => {
 	if (!baseURL) throw new Error('Missing game URL');
+	test.setTimeout(90000);
 	await context.addCookies([{ name: 'locale', value: 'en', url: baseURL }]);
 	await page.goto('/atlas?age=4-6#mail-run');
 	const game = page.getByRole('region', { name: 'Daugava Mail Run' });
@@ -53,12 +54,43 @@ test('mail courier repairs a course and unlocks three posts and seals', async ({
 	await go();
 	await expect(game).toContainText('Kingfisher seal earned.');
 	await page.reload();
-	await expect(game).toContainText('Post stamps · 3/3');
-	await expect(game).toContainText('Kingfisher seals · 3/3');
+	await expect(game).toContainText('Post stamps · 3/5');
+	await expect(post('orchard')).toBeEnabled();
+	await expect(post('stars')).toBeDisabled();
+	await post('orchard').tap();
+	await equip('line');
+	await move('west');
+	await move('east');
+	await move('east');
+	await move('south');
+	await go();
+	await expect(game).toContainText('New gear · Star chart');
+	await expect(game.getByRole('img', { name: /Floating mailbag.*Mail collected/ })).toBeVisible();
+	await game.getByRole('button', { name: 'All posts' }).last().tap();
+	await post('stars').tap();
+	await move('east');
+	await move('south');
+	await move('south');
+	await go();
+	await expect(game).toContainText('Visit every star marker');
+	await game.getByRole('button', { name: 'Clear course' }).tap();
+	await equip('chart');
+	await move('west');
+	await move('east');
+	await move('east');
+	await move('south');
+	await move('south');
+	await go();
+	await expect(game).toContainText('Star sightings · 1/1');
+	await expect(game.getByRole('img', { name: /Star marker.*Sighting recorded/ })).toBeVisible();
+	await expect(game).toContainText('Kingfisher seal earned.');
+	await page.reload();
+	await expect(game).toContainText('Post stamps · 5/5');
+	await expect(game).toContainText('Kingfisher seals · 5/5');
 	await expect
 		.poll(() => game.evaluate((el) => el.scrollWidth - el.clientWidth))
 		.toBeLessThanOrEqual(1);
 	await page.getByLabel('Explorer age').selectOption('7-9');
-	await expect(game).toContainText('Post stamps · 0/3');
+	await expect(game).toContainText('Post stamps · 0/5');
 	await expect(post('arch')).toBeDisabled();
 });

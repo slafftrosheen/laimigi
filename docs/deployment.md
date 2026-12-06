@@ -25,6 +25,8 @@ The app supports two confirmation paths:
 
 The template Site URL points at the configured deployment. Use PKCE/local redirects for local testing or a separate development email template. Verify email delivery with a real test account before inviting families; no live email delivery was tested by offline CI.
 
+On 6 December 2026 the production family portal passed both email flows using Brevo SMTP on port 587 and a dedicated test alias. The signup email opened the family dashboard. In a fresh session, the recovery email opened the password form, the replacement password signed in and the old password was rejected. The temporary family was removed. Supabase Auth holds the SMTP credential.
+
 ## 2. Set environment variables
 
 Copy `.env.example` to an ignored `.env.local` for your computer. In Vercel, use Project → Settings → Environment Variables for the corresponding deployment environment.

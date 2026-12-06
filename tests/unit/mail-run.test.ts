@@ -47,7 +47,7 @@ describe('mail charts', () => {
 		expect(nextCell(board, 2, 'east')).toBe(-1);
 	});
 	it('requires every letter, permits detours and registers each award once', () => {
-		const board = { cells: 'CPD...', width: 3, start: 0, dock: 2, parcels: [1] };
+		const board = { cells: 'CPD...', width: 3, start: 0, dock: 2, parcels: [1], bearings: [] };
 		const walk = (steps: (typeof directions)[number][]) =>
 			sail(
 				board,
@@ -56,6 +56,31 @@ describe('mail charts', () => {
 		expect(walk(['south', 'east', 'east', 'north']).status).toBe('missing');
 		expect(walk(['east', 'west', 'east', 'east'])).toMatchObject({ status: 'delivered' });
 		expect(shortestDelivery(board)).toBe(2);
-		expect(new Set(mailMarks).size).toBe(18);
+		expect(new Set(mailMarks).size).toBe(30);
+	});
+	it('requires the mooring line to pick up pontoon mail', () => {
+		const board = mailBoard('4-6', 'orchard');
+		expect(sail(board, [{ direction: 'west', gear: 'pole' }])).toMatchObject({
+			status: 'equipment',
+			needed: 'line'
+		});
+		expect(sail(board, [{ direction: 'west', gear: 'line' }]).parcels.size).toBe(1);
+	});
+	it('counts star sightings in the shortest course and in the delivery result', () => {
+		const board = mailBoard('4-6', 'stars');
+		const home: Move[] = [
+			{ direction: 'east', gear: 'pole' },
+			{ direction: 'south', gear: 'pole' },
+			{ direction: 'south', gear: 'pole' }
+		];
+		expect(sail(board, home).status).toBe('uncharted');
+		expect(sail(board, [{ direction: 'west', gear: 'mast' }]).needed).toBe('chart');
+		const voyage: Move[] = [
+			{ direction: 'west', gear: 'chart' },
+			{ direction: 'east', gear: 'chart' },
+			...home
+		];
+		expect(sail(board, voyage).status).toBe('delivered');
+		expect(shortestDelivery(board)).toBe(voyage.length);
 	});
 });

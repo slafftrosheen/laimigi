@@ -2,13 +2,33 @@ import type { Locale } from '#lib/types';
 const en = {
 	title: 'Daugava Mail Run',
 	intro: 'Plot a course through the river posts. Pick up every letter and finish at the dock.',
-	posts: { reed: 'Reed Post', mist: 'Mist Post', arch: 'Bridge Post' },
+	posts: {
+		reed: 'Reed Post',
+		mist: 'Mist Post',
+		arch: 'Bridge Post',
+		orchard: 'Orchard Post',
+		stars: 'Star Post'
+	},
 	stories: {
 		reed: 'A letter for the reed cutters is waiting by the shallows. Use the punt pole to cross the sand.',
 		mist: 'The fog has swallowed the channel markers. Light your lantern for each fog bank and collect the mail.',
-		arch: 'Letters are waiting on the far side of the bridge. Fold the mast when you pass under the low arch.'
+		arch: 'Letters are waiting on the far side of the bridge. Fold the mast when you pass under the low arch.',
+		orchard:
+			'The apple pickers left letters on a floating pontoon. Equip the mooring line when you reach each floating mailbag.',
+		stars:
+			'The observatory needs your star sightings. Equip the star chart at every star marker, pick up the letters, then sail to the dock.'
 	},
-	gear: { pole: 'Punt pole', lantern: 'Storm lantern', mast: 'Folding mast' },
+	gear: {
+		pole: 'Punt pole',
+		lantern: 'Storm lantern',
+		mast: 'Folding mast',
+		line: 'Mooring line',
+		chart: 'Star chart'
+	},
+	bearings: 'Star sightings',
+	pickedUp: 'Mail collected',
+	sighted: 'Sighting recorded',
+	uncharted: 'Visit every star marker with the star chart before returning to the dock.',
 	tiles: {
 		C: 'Departure',
 		D: 'Delivery dock',
@@ -17,7 +37,9 @@ const en = {
 		'.': 'Water',
 		s: 'Shallows',
 		f: 'Fog',
-		a: 'Low arch'
+		a: 'Low arch',
+		r: 'Floating mailbag',
+		'*': 'Star marker'
 	},
 	directions: { north: 'North', east: 'East', south: 'South', west: 'West' },
 	stamps: 'Post stamps',
@@ -54,13 +76,33 @@ const en = {
 const lv: typeof en = {
 	title: 'Daugavas upes pasts',
 	intro: 'Izplāno ceļu starp upes pasta stacijām. Savāc visas vēstules un nogādā tās piestātnē.',
-	posts: { reed: 'Niedru pasts', mist: 'Miglas pasts', arch: 'Tilta pasts' },
+	posts: {
+		reed: 'Niedru pasts',
+		mist: 'Miglas pasts',
+		arch: 'Tilta pasts',
+		orchard: 'Ābeļdārza pasts',
+		stars: 'Zvaigžņu pasts'
+	},
 	stories: {
 		reed: 'Pie sēkļa gaida vēstule niedru pļāvējiem. Lai šķērsotu sēkli, atgrūd laivu ar kārti.',
 		mist: 'Migla paslēpusi ceļa zīmes. Katrā miglas laukā iededz lukturi un savāc vēstules.',
-		arch: 'Aiz tilta gaida vēstules. Noloki mastu, lai tiktu zem zemās arkas.'
+		arch: 'Aiz tilta gaida vēstules. Noloki mastu, lai tiktu zem zemās arkas.',
+		orchard:
+			'Ābolu lasītāji atstājuši vēstules uz plosta. Pie katra peldošā pasta maisa izvēlies pietauvošanās virvi.',
+		stars:
+			'Observatorija gaida tavus novērojumus. Pie katras zvaigžņu bojas izmanto zvaigžņu karti, savāc vēstules un dodies uz piestātni.'
 	},
-	gear: { pole: 'Laivas kārts', lantern: 'Vētras lukturis', mast: 'Nolokāms masts' },
+	gear: {
+		pole: 'Laivas kārts',
+		lantern: 'Vētras lukturis',
+		mast: 'Nolokāms masts',
+		line: 'Pietauvošanās virve',
+		chart: 'Zvaigžņu karte'
+	},
+	bearings: 'Zvaigžņu novērojumi',
+	pickedUp: 'Pasts savākts',
+	sighted: 'Novērojums pierakstīts',
+	uncharted: 'Apmeklē katru zvaigžņu boju ar zvaigžņu karti, tad atgriezies piestātnē.',
 	tiles: {
 		C: 'Starts',
 		D: 'Pasta piestātne',
@@ -69,7 +111,9 @@ const lv: typeof en = {
 		'.': 'Ūdens',
 		s: 'Sēklis',
 		f: 'Migla',
-		a: 'Zema arka'
+		a: 'Zema arka',
+		r: 'Peldošs pasta maiss',
+		'*': 'Zvaigžņu boja'
 	},
 	directions: { north: 'Ziemeļi', east: 'Austrumi', south: 'Dienvidi', west: 'Rietumi' },
 	stamps: 'Pasta zīmogi',
@@ -106,13 +150,33 @@ const lv: typeof en = {
 const ru: typeof en = {
 	title: 'Почта на Даугаве',
 	intro: 'Проложи путь между речными станциями. Собери все письма и доставь их на причал.',
-	posts: { reed: 'Камышовая почта', mist: 'Почта в тумане', arch: 'Почта у моста' },
+	posts: {
+		reed: 'Камышовая почта',
+		mist: 'Почта в тумане',
+		arch: 'Почта у моста',
+		orchard: 'Почта у яблоневого сада',
+		stars: 'Звёздная почта'
+	},
 	stories: {
 		reed: 'У отмели ждёт письмо для косарей камыша. Пройди мелководье с помощью шеста.',
 		mist: 'Туман скрыл речные знаки. Зажигай фонарь в каждой полосе тумана и собирай письма.',
-		arch: 'За мостом тебя ждут письма. Сложи мачту, чтобы пройти под низкой аркой.'
+		arch: 'За мостом тебя ждут письма. Сложи мачту, чтобы пройти под низкой аркой.',
+		orchard:
+			'Сборщики яблок оставили письма на плавучем причале. У каждого плавучего почтового мешка выбирай швартовый конец.',
+		stars:
+			'В обсерватории ждут твоих наблюдений. Сверься со звёздной картой у каждого звёздного буя, собери письма и вернись на причал.'
 	},
-	gear: { pole: 'Шест', lantern: 'Штормовой фонарь', mast: 'Складная мачта' },
+	gear: {
+		pole: 'Шест',
+		lantern: 'Штормовой фонарь',
+		mast: 'Складная мачта',
+		line: 'Швартовый конец',
+		chart: 'Звёздная карта'
+	},
+	bearings: 'Наблюдения звёзд',
+	pickedUp: 'Почта собрана',
+	sighted: 'Наблюдение записано',
+	uncharted: 'Сверься со звёздной картой у каждого звёздного буя, затем вернись на причал.',
 	tiles: {
 		C: 'Старт',
 		D: 'Почтовый причал',
@@ -121,7 +185,9 @@ const ru: typeof en = {
 		'.': 'Вода',
 		s: 'Отмель',
 		f: 'Туман',
-		a: 'Низкая арка'
+		a: 'Низкая арка',
+		r: 'Плавучий почтовый мешок',
+		'*': 'Звёздный буй'
 	},
 	directions: { north: 'Север', east: 'Восток', south: 'Юг', west: 'Запад' },
 	stamps: 'Почтовые штемпели',

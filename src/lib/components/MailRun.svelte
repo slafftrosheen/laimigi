@@ -52,11 +52,41 @@
 	let stamps = $derived(mailPosts.filter((p) => $journal.includes(mailMark(band, p))));
 	let seals = $derived(mailPosts.filter((p) => $journal.includes(mailMark(band, p, true))));
 	const arrows = { north: '↑', east: '→', south: '↓', west: '←' };
-	const icons = { C: '⚑', D: '⚓', P: '✉', '#': '▲', '.': '≈', s: '≋', f: '☁', a: '∩' };
+	const icons = {
+		C: '⚑',
+		D: '⚓',
+		P: '✉',
+		'#': '▲',
+		'.': '≈',
+		s: '≋',
+		f: '☁',
+		a: '∩',
+		r: '⚯',
+		'*': '✦'
+	};
 	type Tile = keyof typeof icons;
 	let tiles = $derived(Array.from(board.cells) as Tile[]);
-	const gearIcon = { pole: '╱', lantern: '☀', mast: '⚑' };
+	const gearIcon = { pole: '╱', lantern: '☀', mast: '⚑', line: '⚯', chart: '✦' };
 	const sheetPositions = ['0 0', '100% 0', '0 100%', '100% 100%'];
+	const tileSheets = (['terrain', 'crossings', 'cargo'] as const).map(
+		(sheet) => 'url("' + asset(`world/mail-run/${sheet}.webp`) + '")'
+	);
+	const tileIndex: Record<Tile, number> = {
+		'.': 0,
+		'#': 1,
+		C: 2,
+		D: 3,
+		s: 4,
+		f: 5,
+		a: 6,
+		P: 7,
+		r: 8,
+		'*': 9
+	};
+	const collectedIndex: Partial<Record<Tile, number>> = { P: 0, r: 10, '*': 11 };
+	const gearArt = [0, 1, 2, 0, 1];
+	const stampArt = [0, 1, 2, 2, 3];
+	let nextGear = $derived(gear[mailPosts.indexOf(current) + 1]);
 	let timer: ReturnType<typeof setInterval> | undefined;
 	let root: HTMLElement;
 	onDestroy(() => clearInterval(timer));
@@ -105,6 +135,15 @@
 	}
 </script>
 
+{#snippet itemArt(kind: 'stamp' | 'gear', index: number)}
+	<span
+		aria-hidden="true"
+		class={'sprite ' + kind}
+		class:extra={index >= 3}
+		style:background-position={sheetPositions[(kind === 'gear' ? gearArt : stampArt)[index]]}
+	></span>
+{/snippet}
+
 <section
 	class="mail"
 	id="mail-run"
@@ -112,6 +151,7 @@
 	bind:this={root}
 	style:--gear={'url("' + asset('world/mail-run/gear.webp') + '")'}
 	style:--stamps={'url("' + asset('world/mail-run/stamps.webp') + '")'}
+	style:--extra={'url("' + asset('world/mail-run/river-kit.webp') + '")'}
 >
 	<header>
 		<img
@@ -124,7 +164,9 @@
 		/>
 		<div>
 			<h2 {id}>{ui.title}</h2>
-			<span>{ui.stamps} · {stamps.length}/3 &nbsp; {ui.perfect} · {seals.length}/3</span>
+			<span>
+				{ui.stamps} · {stamps.length}/{mailPosts.length} &nbsp; {ui.perfect} · {seals.length}/{mailPosts.length}
+			</span>
 		</div>
 	</header>
 	<div class="body">
@@ -137,7 +179,7 @@
 						disabled={!mounted || (i > 0 && !stamps.includes(mailPosts[i - 1]))}
 						onclick={() => open(p)}
 					>
-						<span class="sprite stamp" style:background-position={sheetPositions[i]}></span>
+						{@render itemArt('stamp', i)}
 						<span>
 							<strong>{ui.posts[p]}</strong><small>
 								{stamps.includes(p)
@@ -161,8 +203,13 @@
 				<div>
 					<div class="map" role="group" aria-label={ui.legend} style:--cols={board.width}>
 						{#each tiles as tile, i (i)}
+							{@const afterPickup = trace.includes(i) ? collectedIndex[tile] : undefined}
+							{@const collected = afterPickup !== undefined}
+							{@const art = afterPickup ?? tileIndex[tile]}
 							<span
 								data-tile={tile}
+								style:background-image={tileSheets[Math.floor(art / 4)]}
+								style:background-position={sheetPositions[art % 4]}
 								class:track={trace.includes(i)}
 								class:here={position === i}
 								aria-label={ui.tiles[tile] +
@@ -170,11 +217,12 @@
 									(Math.floor(i / board.width) + 1) +
 									', ' +
 									((i % board.width) + 1) +
+									(collected ? ', ' + (tile === '*' ? ui.sighted : ui.pickedUp) : '') +
 									(i === position ? ', ' + ui.here : '')}
 								role="img"
 							>
-								{#if position === i}<i class="sprite boat"
-									></i>{:else if tile === 'P' && trace.includes(i)}✓{:else}{icons[tile]}{/if}
+								{#if position === i}<i class="sprite boat"></i>
+								{:else if tile !== '.'}<b class="symbol">{collected ? '✓' : icons[tile]}</b>{/if}
 							</span>
 						{/each}
 					</div>
@@ -188,10 +236,7 @@
 				<div class="console">
 					{#if successful}
 						<div class="reward" role="status">
-							<span
-								class="sprite stamp"
-								style:background-position={sheetPositions[mailPosts.indexOf(post)]}
-							></span>
+							{@render itemArt('stamp', mailPosts.indexOf(post))}
 							<div>
 								<strong>{ui.delivered}</strong>
 								<p>{ui.arrived} · {ui.posts[post]}</p>
@@ -199,11 +244,9 @@
 							{#if plan.length === target}<span class="sprite seal"></span><strong>
 									{ui.precise}
 								</strong>{/if}
-							{#if post !== 'arch'}<span
-									class="sprite gear"
-									style:background-position={sheetPositions[mailPosts.indexOf(post) + 1]}
-								></span>
-								<p>{ui.unlock} · {ui.gear[gear[mailPosts.indexOf(post) + 1]]}</p>{/if}
+							{#if nextGear}
+								{@render itemArt('gear', gear.indexOf(nextGear))}
+								<p>{ui.unlock} · {ui.gear[nextGear]}</p>{/if}
 						</div>
 						<button class="primary" onclick={() => open(null)}>{ui.back}</button>
 					{:else}
@@ -216,8 +259,7 @@
 									disabled={i > 0 && !stamps.includes(mailPosts[i - 1])}
 									onclick={() => (tool = g)}
 								>
-									<span class="sprite gear" style:background-position={sheetPositions[i]}></span>{ui
-										.gear[g]}
+									{@render itemArt('gear', i)}{ui.gear[g]}
 								</button>{/each}
 						</fieldset>
 						<fieldset disabled={running || plan.length >= 64}>
@@ -276,6 +318,10 @@
 						</div>
 					{/if}
 					<small>
+						{#if board.bearings.length}{ui.bearings} · {board.bearings.filter((i) =>
+								trace.includes(i)
+							).length}/{board.bearings.length} &nbsp;
+						{/if}
 						{ui.letters} · {board.parcels.filter((i) => trace.includes(i)).length}/{board.parcels
 							.length} &nbsp; {ui.target} · {target}
 						{ui.moves}
@@ -400,6 +446,9 @@
 	.boat {
 		background-image: var(--gear);
 	}
+	.sprite.extra {
+		background-image: var(--extra);
+	}
 	.gear {
 		width: 32px;
 		height: 32px;
@@ -424,36 +473,61 @@
 		border-radius: 14px;
 	}
 	.map > span {
+		position: relative;
 		display: grid;
 		place-items: center;
 		aspect-ratio: 1;
 		background: #c4e8e7;
+		background-size: 200% 200%;
+		background-repeat: no-repeat;
 		border-radius: 7px;
 		color: #24515a;
 		font-size: clamp(1.1rem, 4vw, 1.9rem);
 	}
 	.map [data-tile='#'] {
-		background: #b7c79e;
+		background-color: #b7c79e;
 		color: #4a614c;
 	}
 	.map [data-tile='s'] {
-		background: #e8cd90;
+		background-color: #e8cd90;
 	}
 	.map [data-tile='f'] {
-		background: #d4dbe7;
+		background-color: #d4dbe7;
 	}
 	.map [data-tile='a'] {
-		background: #cab9aa;
+		background-color: #cab9aa;
+	}
+	.map [data-tile='r'] {
+		background-color: #cce5bd;
+	}
+	.map [data-tile='*'] {
+		background-color: #394969;
+		color: #ffe39a;
 	}
 	.map [data-tile='D'],
 	.map [data-tile='P'] {
-		background: #ffe8a7;
+		background-color: #ffe8a7;
 	}
 	.map .track {
 		box-shadow: inset 0 0 0 3px #24736e;
 	}
 	.map .here {
-		background: #fcf4d7;
+		box-shadow: inset 0 0 0 3px #174950;
+	}
+	.symbol {
+		position: absolute;
+		right: 3px;
+		bottom: 3px;
+		display: grid;
+		place-items: center;
+		min-width: 1.45em;
+		height: 1.45em;
+		border-radius: 50%;
+		color: #1c393c;
+		background: #fff7db;
+		font:
+			bold clamp(0.7rem, 2.2vw, 0.95rem)/1 system-ui,
+			sans-serif;
 	}
 	.boat {
 		width: 80%;

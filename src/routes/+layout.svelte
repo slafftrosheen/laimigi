@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
 	import { onNavigate } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import '../app.css';
 	import Icon from '#lib/components/Icon.svelte';
 	import { getMessages, locales, localeNames } from '#lib/i18n/index';
@@ -13,6 +14,10 @@
 	let club = $derived(clubText[data.locale]);
 	let clubHome = $derived(page.url.pathname === '/');
 	let menuOpen = $state(false);
+	let menuReady = $state(false);
+	onMount(() => {
+		menuReady = true;
+	});
 	let isGame = $derived(
 		Boolean(data.childMode) ||
 			page.url.pathname.startsWith('/play/') ||
@@ -69,7 +74,12 @@
 					<strong>{m.brand}</strong><small>Daugavpils · Latvija</small>
 				</span>
 			</a>
-			{#if !isGame}<nav class="nav" class:mobile-open={menuOpen} aria-label={m.navigation}>
+			{#if !isGame}<nav
+					id="site-navigation"
+					class="nav"
+					class:mobile-open={menuOpen}
+					aria-label={m.navigation}
+				>
 					{#if clubHome}
 						<a href="#classes" onclick={() => (menuOpen = false)}>{club.programs}</a>
 						<a href="#about" onclick={() => (menuOpen = false)}>{club.about}</a>
@@ -157,6 +167,8 @@
 					</a>{/if}
 				{#if !isGame}<button
 						class="mobile-toggle"
+						disabled={!menuReady}
+						aria-controls="site-navigation"
 						aria-label={menuOpen ? m.close : m.menu}
 						aria-expanded={menuOpen}
 						onclick={() => (menuOpen = !menuOpen)}

@@ -109,7 +109,8 @@ try {
 			'202612050001_atlas_progress.sql',
 			'202612050002_river_archive_marks.sql',
 			'202612060001_ranger_camp_marks.sql',
-			'202612060002_mail_run_marks.sql'
+			'202612060002_mail_run_marks.sql',
+			'202612060003_orchard_star_marks.sql'
 		])
 			await db.exec(
 				await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8')
@@ -418,6 +419,9 @@ try {
 			{ mark: 'mail-run/7-9/reed-precise' }
 		]);
 		await denied(() => write('parent', active, 'mail-run/7-9/ghost', sessions.parent), '23514');
+		for (const mark of ['mail-run/7-9/orchard', 'mail-run/7-9/stars-precise']) {
+			assert.deepEqual(await write('parent', active, mark, sessions.parent), [{ mark }]);
+		}
 
 		await denied(() => write('parent', active, 'signal-workshop/13-15', sessions.parent), '23514');
 		await denied(() =>
@@ -425,7 +429,9 @@ try {
 		);
 		assert.deepEqual(await list('parent', sessions.parent), [
 			{ child_profile_id: active, mark: 'field-journal/observatory' },
+			{ child_profile_id: active, mark: 'mail-run/7-9/orchard' },
 			{ child_profile_id: active, mark: 'mail-run/7-9/reed-precise' },
+			{ child_profile_id: active, mark: 'mail-run/7-9/stars-precise' },
 			{ child_profile_id: active, mark: 'ranger-camp/7-9/scout' },
 			{ child_profile_id: active, mark: 'river-archive/7-9' }
 		]);
