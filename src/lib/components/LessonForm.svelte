@@ -16,12 +16,14 @@
 	let {
 		locale,
 		lesson,
+		defaults,
 		authorBlocks = [],
 		values,
 		action = ''
 	}: {
 		locale: Locale;
 		lesson?: Lesson;
+		defaults?: Partial<Pick<Lesson, 'locale' | 'age_band' | 'location'>>;
 		authorBlocks?: AuthorLessonBlock[];
 		values?: LessonEditorValues;
 		action?: string;
@@ -37,9 +39,12 @@
 		title: values?.title ?? lesson?.title ?? '',
 		description: values?.description ?? lesson?.description ?? '',
 		body: values?.body ?? lesson?.body ?? '',
-		locale: (values?.locale ?? lesson?.locale ?? locale) as Locale,
-		age_band: (values?.age_band ?? lesson?.age_band ?? '7-9') as AgeBand,
-		location: (values?.location ?? lesson?.location ?? 'school') as WorldLocation,
+		locale: (values?.locale ?? lesson?.locale ?? defaults?.locale ?? locale) as Locale,
+		age_band: (values?.age_band ?? lesson?.age_band ?? defaults?.age_band ?? '7-9') as AgeBand,
+		location: (values?.location ??
+			lesson?.location ??
+			defaults?.location ??
+			'school') as WorldLocation,
 		status: (values?.status ?? lesson?.status ?? 'draft') as 'draft' | 'published'
 	}));
 	let fields = $state({ ...initialFields });

@@ -111,7 +111,7 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 		.getByRole('article')
 		.filter({ has: page.getByRole('heading', { name: 'Nova', exact: true }) });
 	await expect(comet.getByRole('region', { name: 'Atlas progress' })).toContainText('0/6 stations');
-	await expect(comet.locator('dd')).toHaveText(['0/3', '0/5', '0/5']);
+	await expect(comet.locator('dd')).toHaveText(['0/3', '0/5', '0/5', '0/3']);
 	const siblingEntry = await nova.locator('form').first().getAttribute('action');
 	expect(siblingEntry).toBeTruthy();
 	await comet.getByRole('button', { name: 'Enter the world' }).click();
@@ -150,6 +150,39 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 	]);
 	expect(state.rewards).toHaveLength(0);
 
+	// Simulate a returning hero with a locally filed survey from before sync.
+	await page.evaluate(() => {
+		const hero = location.pathname.split('/').at(-1);
+		for (const station of ['school', 'library', 'tree', 'workshop', 'garden']) {
+			localStorage.setItem(`laimigi/field-journal/v1/hero/${hero}/${station}`, '1');
+		}
+		for (const [collection, mark] of [
+			['moon-garden', 'bloomed'],
+			['river-beacon', 'lit'],
+			['night-crossing', '4-6'],
+			['signal-workshop', '4-6'],
+			['river-archive', '4-6'],
+			['river-survey', '4-6/0']
+		]) {
+			localStorage.setItem(`laimigi/${collection}/v1/hero/${hero}/${mark}`, '1');
+		}
+		localStorage.setItem('laimigi/river-survey/v1/guest/4-6/2', '1');
+	});
+	await page.reload();
+	await expect(page.locator('[data-atlas-sync]')).toHaveAttribute('data-atlas-sync', 'saved');
+	await expect(page.locator('#river-survey')).toContainText('1 of 3 surveys filed');
+	await page.getByRole('button', { name: 'Open the River Survey' }).click();
+	const dialog = page.getByRole('dialog', { name: 'River Survey' });
+	await expect(dialog.getByRole('heading', { name: 'Ducks' })).toBeVisible();
+	await dialog.getByRole('radio', { name: 'Reed bank' }).check();
+	const saved = page.waitForResponse(
+		(response) => response.url().endsWith('/journal') && response.status() === 200
+	);
+	await dialog.getByRole('button', { name: 'Check the survey' }).click();
+	await expect(dialog.getByRole('heading', { name: 'Survey filed' })).toBeVisible();
+	await saved;
+	await page.keyboard.press('Escape');
+
 	const secondContext = await browser.newContext({ baseURL: origin });
 	try {
 		await english(secondContext);
@@ -158,6 +191,8 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 		const cards = second.getByRole('region', { name: 'Atlas progress' });
 		await expect(cards.filter({ hasText: '1/6 stations' })).toHaveCount(1);
 		await expect(cards.filter({ hasText: '0/6 stations' })).toHaveCount(1);
+		await expect(cards.filter({ hasText: '1/6 stations' }).locator('dd').last()).toHaveText('2/3');
+		await expect(cards.filter({ hasText: '0/6 stations' }).locator('dd').last()).toHaveText('0/3');
 		await second
 			.getByRole('article')
 			.filter({ has: second.getByRole('heading', { name: 'Comet', exact: true }) })
@@ -165,9 +200,45 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 			.click();
 		await expect(second.locator('[data-atlas-sync]')).toHaveAttribute('data-atlas-sync', 'saved');
 		await expect(second.locator('[data-band-progress="4-6"]')).toContainText('1/6');
+		await expect(second.locator('#river-survey')).toContainText('2 of 3 surveys filed');
+		await second.getByRole('button', { name: 'Open the River Survey' }).click();
+		await expect(second.locator('[data-survey-round="2"]')).toBeVisible();
 	} finally {
 		await secondContext.close();
 	}
+});
+
+test('lesson coverage links to filtered lists and starts a draft for the selected group', async ({
+	page
+}) => {
+	await login(page, 'admin');
+	await page.goto('/studio');
+	await page.getByRole('link', { name: 'Lesson coverage' }).click();
+	await expect(page.locator('table tbody tr')).toHaveCount(9);
+	await expect(page.locator('dd')).toHaveText(['1', '0', '8 / 9']);
+	await capture(page, 'coverage-desktop');
+	await page.getByRole('link', { name: 'English · 7–9 · Published (1)' }).click();
+	await expect(page.locator('.studio-card h3')).toHaveText('An observatory discovery');
+	await expect(page.locator('.studio-filters select[name=status]')).toHaveValue('published');
+	await page.setViewportSize({ width: 320, height: 780 });
+	await page.getByRole('link', { name: 'Lesson coverage' }).click();
+	await expect(page.locator('table')).toHaveCount(3);
+	await expect
+		.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+		.toBeLessThanOrEqual(320);
+	await capture(page, 'coverage-mobile');
+	await page.getByRole('link', { name: 'New draft for Latviešu, ages 4–6' }).click();
+	const editor = page.locator('#new-material');
+	await expect(editor.getByLabel('Content language')).toHaveValue('lv');
+	await expect(editor.getByLabel('Age league')).toHaveValue('4-6');
+	await editor.getByLabel('Title', { exact: true }).fill('Pavasaris');
+	await editor.getByLabel('Lesson overview').fill('Nosauc trīs pavasara pazīmes.');
+	await editor.getByRole('button', { name: 'Create draft' }).click();
+	await expect(page).toHaveURL(/\/studio\/[a-f0-9-]+$/);
+	await page.goto('/studio/coverage');
+	await expect(page.locator('dd')).toHaveText(['1', '1', '8 / 9']);
+	await page.getByRole('link', { name: 'Latviešu · 4–6 · Draft (1)' }).click();
+	await expect(page.locator('.studio-card h3')).toHaveText('Pavasaris');
 });
 
 test('curriculum admin can filter materials, clear an empty result and cannot manage users', async ({

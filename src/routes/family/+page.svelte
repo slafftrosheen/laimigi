@@ -10,6 +10,7 @@
 	import { atlasProgressText } from '#lib/i18n/atlas-progress';
 	import { mailText } from '#lib/i18n/mail-run';
 	import { rangerText } from '#lib/i18n/ranger-camp';
+	import { surveyText } from '#lib/i18n/river-survey';
 	import { summarizeAtlas } from '#lib/learning/atlas-progress';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -100,6 +101,10 @@
 										<div>
 											<dt>{mail.perfect}</dt>
 											<dd>{atlasSummary.seals}/{atlasSummary.totalPosts}</dd>
+										</div>
+										<div>
+											<dt>{surveyText[data.locale].title}</dt>
+											<dd>{atlasSummary.surveys}/{atlasSummary.totalSurveys}</dd>
 										</div>
 									</dl>
 								{:else}

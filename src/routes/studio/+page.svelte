@@ -22,9 +22,14 @@
 			<h1>{m.studioTitle}</h1>
 			<p>{m.studioIntro}</p>
 		</div>
-		<a class="btn secondary" href={resolve('/studio/assistant')}>
-			<Icon name="spark" size={18} />{m.assistant}
-		</a>
+		<div class="studio-links">
+			<a class="btn secondary" href={resolve('/studio/coverage')}>
+				<Icon name="globe" size={18} />{m.coverage}
+			</a>
+			<a class="btn secondary" href={resolve('/studio/assistant')}>
+				<Icon name="spark" size={18} />{m.assistant}
+			</a>
+		</div>
 	</div>
 	<Notice {form} locale={data.locale} />
 	<div class="studio-layout content-section">
@@ -193,6 +198,11 @@
 			<LessonForm
 				locale={data.locale}
 				action="?/create"
+				defaults={{
+					locale: data.filters.locale || undefined,
+					age_band: data.filters.age_band || undefined,
+					location: data.filters.location || undefined
+				}}
 				values={form && 'values' in form ? form.values : undefined}
 			/>
 		</aside>
@@ -200,6 +210,11 @@
 </div>
 
 <style>
+	.studio-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
 	.studio-filters {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));

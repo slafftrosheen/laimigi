@@ -118,6 +118,12 @@ The lock deliberately has no foreign key to the hero or Auth session. Deleting a
 
 The browser imports the active hero’s original local marks and merges them with the account journal. This keeps independent device updates without storing puzzle answers or attributing marks to a different hero. The family view counts the selected age band. Atlas marks record browser game activity and do not award lesson XP.
 
+The `20261211123249_survey_and_studio_coverage.sql` migration adds the existing browser keys `river-survey/<age band>/<round>` to the journal. Rounds are numbered 0, 1 and 2. Open the hero on the device holding earlier survey results to sync them. Guests keep a separate journal.
+
+## Studio coverage
+
+The same migration adds the read-only `public.studio_coverage` view. It runs with the caller’s permissions and groups lesson counts by language and age. Teachers see only their own lessons, including when another teacher has published work. Admins and root admins see all authors. Parents and locked child sessions receive zero rows. The server checks the staff role before querying the view and fills in missing combinations with zeroes only after a successful query.
+
 ## Interactive learning
 
 ### Authoring and public content

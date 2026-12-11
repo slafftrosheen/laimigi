@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { openAtlasSync } from '#lib/learning/atlas-sync';
-import { summarizeAtlas, type AtlasMark } from '#lib/learning/atlas-progress';
+import {
+	atlasMarks,
+	parseAtlasMarks,
+	summarizeAtlas,
+	type AtlasMark
+} from '#lib/learning/atlas-progress';
 import { openFieldJournal } from '#lib/learning/field-journal';
 import { journalPrefix } from '#lib/learning/journal-marks';
 
@@ -13,6 +18,15 @@ function storage(seed: [string, string][] = []) {
 }
 
 describe('hero atlas sync', () => {
+	it('keeps the complete catalog within the upload and ten-hero read limits', () => {
+		expect(new URLSearchParams({ marks: atlasMarks.join(',') }).toString().length).toBeLessThan(
+			4000
+		);
+		expect(atlasMarks.length * 10).toBeLessThanOrEqual(1000);
+		expect(parseAtlasMarks(atlasMarks)).toEqual(atlasMarks);
+		expect(parseAtlasMarks(['river-survey/7-9/3'])).toBeNull();
+	});
+
 	it('imports only this hero’s legacy marks and sends a mark earned during an upload', async () => {
 		const prefix = journalPrefix('field-journal', 'hero-one');
 		const local = storage([
@@ -87,7 +101,10 @@ describe('hero atlas sync', () => {
 			'mail-run/7-9/stars',
 			'mail-run/7-9/stars-precise',
 			'mail-run/10-12/orchard',
-			'mail-run/10-12/reed'
+			'mail-run/10-12/reed',
+			'river-survey/10-12/0',
+			'river-survey/10-12/0',
+			'river-survey/10-12/2'
 		];
 		expect(summarizeAtlas(marks, '7-9')).toEqual({
 			stations: 1,
@@ -98,7 +115,9 @@ describe('hero atlas sync', () => {
 			totalPatches: 3,
 			postStamps: 1,
 			seals: 1,
-			totalPosts: 5
+			totalPosts: 5,
+			surveys: 0,
+			totalSurveys: 3
 		});
 		expect(summarizeAtlas(marks, '10-12')).toEqual({
 			stations: 2,
@@ -109,7 +128,9 @@ describe('hero atlas sync', () => {
 			totalPatches: 3,
 			postStamps: 2,
 			seals: 0,
-			totalPosts: 5
+			totalPosts: 5,
+			surveys: 2,
+			totalSurveys: 3
 		});
 	});
 });

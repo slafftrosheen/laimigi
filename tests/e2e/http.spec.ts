@@ -179,6 +179,7 @@ test('HTTP: unauthorized administration, staff AI and cross-origin form mutation
 	await login(request, 'parent');
 	expect((await request.get('/admin/ai')).status()).toBe(403);
 	expect((await request.get('/admin/users')).status()).toBe(403);
+	expect((await request.get('/studio/coverage')).status()).toBe(403);
 	const keyWrite = await submit(request, '/admin/ai?/save', {
 		provider: 'openai',
 		model: 'test-model',

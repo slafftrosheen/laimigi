@@ -532,6 +532,22 @@ const server = createServer(async (request, response) => {
 		if (path.startsWith('/rest/v1/rpc/'))
 			return rpc(path.split('/').at(-1), await body(request), auth, response);
 		const name = path.split('/').at(-1);
+		if (path === '/rest/v1/studio_coverage' && request.method === 'GET') {
+			const counts = new Map();
+			if (
+				['admin', 'root_admin', 'teacher'].includes(auth.role) &&
+				!childLocks.has(auth.sessionId)
+			) {
+				for (const { locale, age_band, author_id, status } of visible('lessons', auth)) {
+					if (auth.role === 'teacher' && author_id !== auth.user.id) continue;
+					const key = locale + age_band;
+					const row = counts.get(key) ?? { locale, age_band, published: 0, drafts: 0 };
+					row[status === 'published' ? 'published' : 'drafts']++;
+					counts.set(key, row);
+				}
+			}
+			return representation(request, response, [...counts.values()], url.searchParams);
+		}
 		if (!path.startsWith('/rest/v1/') || !tables[name])
 			return failure(response, 'Unknown fixture route', '404', 404);
 		if (request.method === 'GET' || request.method === 'HEAD') {

@@ -37,7 +37,7 @@ The public `/atlas` and the signed-in hero world share six expeditions and two s
 
 Restoring both landmarks opens [the night crossing](https://laimigi.vercel.app/atlas?place=ferry#night-crossing). The ferry carries moonflowers from the greenhouse to the lighthouse. Ages 4–6 navigate by pictures, ages 7–9 plan island deliveries within an oil allowance, and ages 10–12 also time their passage through signal-controlled channels. Each age band earns its own entry in the ferry log. The crossing unlocks [the Signal Workshop](https://laimigi.vercel.app/atlas?place=signal#signal-workshop) for that band. Its six blueprints per age band progress from visual matching to logic clues, and a completed signal earns a local Signal Maker mark. A completed signal opens the [River Archive](https://laimigi.vercel.app/atlas?place=archive#river-archive). Explorers restore torn maps by matching shapes, rotating pieces, and fitting them to a sheet with fixed landmarks. The expedition log shows all five chapters and resumes the next activity for the selected age band.
 
-Filing a map opens the [River Survey](https://laimigi.vercel.app/atlas#river-survey) for that age band. Each age band has three wildlife surveys. Explorers count animals, compare counts across visits, or choose the records that establish a fair comparison. The survey card shows progress saved in that browser and opens the first unfinished case.
+Filing a map opens the [River Survey](https://laimigi.vercel.app/atlas#river-survey) for that age band. Each age band has three wildlife surveys. Explorers count animals, compare counts across visits, or choose the records that establish a fair comparison. Signed-in heroes can finish a survey on one device and open the next case on another. Guests keep progress in their current browser.
 
 One station stamp at any age counts toward its story. The field journal also records which age-band challenge the explorer completed at each station. Earlier stamps still unlock both stories, and earn an age mark when the explorer plays that band. Guest stamps stay in the current browser. Signed-in heroes sync their earned atlas marks across devices, including marks from earlier versions of the same browser. The family dashboard reports atlas progress for each hero’s age band. Unfinished Signal Workshop and River Archive boards resume on the device where they were started. Published lesson progress and XP use a separate ledger.
 
@@ -45,7 +45,9 @@ Live classrooms, video storage, subscriptions/payments, staff invitations and ed
 
 The [digital brandbook](docs/brandbook-digital.md) records the Play Blocks identity, asset sources and game UI conventions.
 
-On the family dashboard, each hero’s atlas shows Ranger Camp patches, post stamps and Kingfisher seals for their current age group. In the studio, staff can filter materials by publication status, language, age group and learning place. Filtered results have shareable URLs and show 20 materials per page. Teachers see their own work, while curriculum admins and root admins see materials from all authors.
+On the family dashboard, each hero’s atlas shows Ranger Camp patches, post stamps, Kingfisher seals and filed surveys for their current age group. In the studio, staff can filter materials by publication status, language, age group and learning place. Filtered results have shareable URLs and show 20 materials per page. Teachers see their own work, while curriculum admins and root admins see materials from all authors.
+
+[Lesson coverage](https://laimigi.vercel.app/studio/coverage) shows draft and publication counts for all nine language and age combinations. Select a count to open the corresponding list, or use the plus sign to open a new lesson with the language and age already selected. Only saving the form creates a draft.
 
 ## Local development
 

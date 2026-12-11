@@ -118,8 +118,11 @@ export function surveyMark(age: AgeBand, round: SurveyRound) {
 	return `${age}/${round}` as const;
 }
 
-const marks = AGE_BANDS.flatMap((age) => surveyRounds.map((round) => surveyMark(age, round)));
+export const surveyCollection = 'river-survey';
+export const surveyMarks = AGE_BANDS.flatMap((age) =>
+	surveyRounds.map((round) => surveyMark(age, round))
+);
 
 export function openRiverSurvey(heroId?: string, storage: StampStorage | null = browserStorage()) {
-	return openJournalMarks('river-survey', marks, heroId, storage);
+	return openJournalMarks(surveyCollection, surveyMarks, heroId, storage);
 }

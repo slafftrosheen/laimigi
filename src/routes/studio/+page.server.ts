@@ -27,7 +27,7 @@ export const load: PageServerLoad = async (event) => {
 		locale: LOCALES.find((value) => value === params.get('locale')) ?? '',
 		age_band: AGE_BANDS.find((value) => value === params.get('age_band')) ?? '',
 		location: LOCATIONS.find((value) => value === params.get('location')) ?? ''
-	};
+	} as const;
 	let query = supabase
 		.from('lessons')
 		.select('id,title,description,locale,age_band,location,status')

@@ -122,7 +122,7 @@
 	let ferryLog = $derived(openCrossingLog(heroId, markStorage));
 	let signalLog = $derived(openSignalLog(heroId, markStorage));
 	let archiveLog = $derived(openRiverArchive(heroId, markStorage));
-	let surveyLog = $derived(openRiverSurvey(heroId, mounted ? browserStorage() : null));
+	let surveyLog = $derived(openRiverSurvey(heroId, markStorage));
 	let filedSurveys = $derived(
 		surveyRounds.filter((round) => $surveyLog.includes(surveyMark(band, round)))
 	);
@@ -691,7 +691,7 @@
 		<p lang={contentLocale}>{surveyText[contentLocale].intro}</p>
 		{#if expedition.next === null}
 			<p class="survey-progress">
-				{formatMessage(surveyCopy.progress, {
+				{formatMessage(heroId ? surveyCopy.heroProgress : surveyCopy.progress, {
 					count: filedSurveys.length,
 					total: surveyRounds.length
 				})}

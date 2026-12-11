@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 // Executes every migration in PostgreSQL. The Auth JWT claims are the only stub;
@@ -102,19 +102,12 @@ try {
 		$$;
 	`);
 	await test('foundation, learning, child-mode and atlas migrations apply together', async () => {
-		for (const file of [
-			'202611240001_foundation.sql',
-			'202611250001_learning_journey.sql',
-			'202611250002_child_mode.sql',
-			'202612050001_atlas_progress.sql',
-			'202612050002_river_archive_marks.sql',
-			'202612060001_ranger_camp_marks.sql',
-			'202612060002_mail_run_marks.sql',
-			'202612060003_orchard_star_marks.sql'
-		])
-			await db.exec(
-				await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8')
-			);
+		const migrations = new URL('../supabase/migrations/', import.meta.url);
+		for (const file of (await readdir(migrations))
+			.filter((name) => /^\d+_.*\.sql$/.test(name))
+			.sort()) {
+			await db.exec(await readFile(new URL(file, migrations), 'utf8'));
+		}
 		assert.equal(
 			await scalar("select to_regclass('private.child_session_locks') is not null"),
 			true
@@ -150,6 +143,34 @@ try {
 	await save({ ...content, status: 'draft' });
 	await submit('parent', sibling, lesson);
 	await complete('parent', sibling, lesson);
+
+	await test('studio counts respect author scope even for published materials', async () => {
+		const coverage = () => rows('select * from public.studio_coverage order by locale, age_band');
+		const setRole = (role) =>
+			asUser('root', () => rows('select public.set_user_role($1,$2)', [ids.other, role]));
+		await denied(() => asRole('anon', null, null, coverage));
+		assert.deepEqual(await asUser('parent', coverage), []);
+		await setRole('teacher');
+		assert.deepEqual(await asUser('other', coverage), []);
+		await asUser('other', () =>
+			scalar('select public.save_lesson(null,$1::jsonb)', [
+				JSON.stringify({ ...content, locale: 'lv', status: 'draft' })
+			])
+		);
+		assert.deepEqual(await asUser('other', coverage), [
+			{ locale: 'lv', age_band: '7-9', published: 0, drafts: 1 }
+		]);
+		await setRole('admin');
+		const totals = await asUser('other', coverage);
+		assert.deepEqual(totals, await asUser('root', coverage));
+		assert.equal(totals.length, 4);
+		assert.deepEqual(
+			totals.find((row) => row.locale === 'ru' && row.age_band === '7-9'),
+			{ locale: 'ru', age_band: '7-9', published: 1, drafts: 1 }
+		);
+		await setRole('parent');
+		assert.deepEqual(await asUser('other', coverage), []);
+	});
 
 	await test('a valid adult session has normal family access and no child lock', async () => {
 		assert.equal(await mode('parent'), null);
@@ -280,6 +301,7 @@ try {
 	});
 	await test('locking a root administrator removes root and staff privileges too', async () => {
 		assert.deepEqual(await enter('root', rootHero), { hero_id: rootHero });
+		assert.deepEqual(await asUser('root', () => rows('select * from public.studio_coverage')), []);
 		assert.equal(await asUser('root', () => scalar('select public.current_app_role()')), null);
 		assert.equal(await asUser('root', () => scalar('select public.is_staff()')), false);
 		assert.equal(await asUser('root', () => scalar('select public.is_root_admin()')), false);
@@ -334,7 +356,7 @@ try {
 		assert.equal(
 			(await asUser('root', () => rows('select id from public.lessons'), sessions.freshRoot))
 				.length,
-			4
+			5
 		);
 		assert.deepEqual(await mode('root'), { hero_id: rootHero });
 	});
@@ -424,6 +446,12 @@ try {
 		}
 
 		await denied(() => write('parent', active, 'signal-workshop/13-15', sessions.parent), '23514');
+		assert.deepEqual(await write('parent', active, 'river-survey/7-9/2', sessions.parent), [
+			{ mark: 'river-survey/7-9/2' }
+		]);
+		await denied(() => write('parent', sibling, 'river-survey/7-9/2', sessions.parent));
+		await denied(() => write('parent', active, 'river-survey/7-9/3', sessions.parent), '23514');
+		await denied(() => write('parent', active, 'river-survey/1-3/0', sessions.parent), '23514');
 		await denied(() =>
 			asUser('parent', () => rows('delete from public.atlas_marks'), sessions.parent)
 		);
@@ -433,7 +461,8 @@ try {
 			{ child_profile_id: active, mark: 'mail-run/7-9/reed-precise' },
 			{ child_profile_id: active, mark: 'mail-run/7-9/stars-precise' },
 			{ child_profile_id: active, mark: 'ranger-camp/7-9/scout' },
-			{ child_profile_id: active, mark: 'river-archive/7-9' }
+			{ child_profile_id: active, mark: 'river-archive/7-9' },
+			{ child_profile_id: active, mark: 'river-survey/7-9/2' }
 		]);
 		assert.deepEqual(
 			await list('parent', sessions.freshParent),
