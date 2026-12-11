@@ -16,7 +16,7 @@ async function english(context: BrowserContext) {
 	]);
 }
 
-async function login(page: Page, role: 'parent' | 'teacher' | 'root_admin') {
+async function login(page: Page, role: 'parent' | 'teacher' | 'admin' | 'root_admin') {
 	await page.goto('/auth/login');
 	await page.getByLabel('Email', { exact: true }).fill(`${role}@example.test`);
 	await page.getByLabel('Password', { exact: true }).fill(password);
@@ -111,6 +111,7 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 		.getByRole('article')
 		.filter({ has: page.getByRole('heading', { name: 'Nova', exact: true }) });
 	await expect(comet.getByRole('region', { name: 'Atlas progress' })).toContainText('0/6 stations');
+	await expect(comet.locator('dd')).toHaveText(['0/3', '0/5', '0/5']);
 	const siblingEntry = await nova.locator('form').first().getAttribute('action');
 	expect(siblingEntry).toBeTruthy();
 	await comet.getByRole('button', { name: 'Enter the world' }).click();
@@ -169,12 +170,76 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 	}
 });
 
+test('curriculum admin can filter materials, clear an empty result and cannot manage users', async ({
+	page
+}) => {
+	await login(page, 'admin');
+	await page.goto('/studio');
+	const filters = page.getByRole('form', { name: 'Filter materials' });
+	const submit = filters.getByRole('button');
+	const lesson = page.getByRole('heading', { name: 'An observatory discovery' });
+	await expect(lesson).toBeVisible();
+	await filters.getByLabel('Status').selectOption('draft');
+	await submit.click();
+	await expect(page.getByText('No materials match these filters.')).toBeVisible();
+	await expect(lesson).toHaveCount(0);
+	await filters.getByLabel('Status').selectOption('published');
+	await filters.getByLabel('Content language').selectOption('en');
+	await filters.getByLabel('Age league').selectOption('7-9');
+	await filters.getByLabel('Learning place').selectOption('observatory');
+	await submit.click();
+	await expect(lesson).toBeVisible();
+	await page.reload();
+	await expect(filters.getByLabel('Learning place')).toHaveValue('observatory');
+	await filters.getByLabel('Age league').selectOption('4-6');
+	await submit.click();
+	await expect(lesson).toHaveCount(0);
+	await filters.getByRole('link', { name: 'Clear filters' }).click();
+	await expect(lesson).toBeVisible();
+	await expect(filters.getByLabel('Age league')).toHaveValue('');
+	expect((await page.request.get('/admin/users')).status()).toBe(403);
+});
+
+test('studio pagination preserves the draft filter and never repeats a lesson', async ({
+	page
+}) => {
+	await login(page, 'admin');
+	for (let i = 1; i <= 21; i++) {
+		const result = await page.request.post('/studio?/create', {
+			headers: { Origin: origin, Accept: 'text/html' },
+			maxRedirects: 0,
+			form: {
+				title: `River activity ${i}`,
+				body: 'Explore the river with your family.',
+				locale: 'en',
+				age_band: '7-9',
+				location: 'garden'
+			}
+		});
+		expect(result.status()).toBe(303);
+	}
+	await page.goto('/studio?status=draft&locale=en');
+	const cards = page.locator('.studio-card h3');
+	await expect(cards).toHaveCount(20);
+	const first = await cards.allTextContents();
+	await page.getByRole('link', { name: 'Next page' }).click();
+	await expect(cards).toHaveCount(1);
+	await expect(cards.first()).toHaveText(/^River activity /);
+	expect(first).not.toContain(await cards.first().textContent());
+	await expect(
+		page.getByRole('form', { name: 'Filter materials' }).getByLabel('Status')
+	).toHaveValue('draft');
+	await page.getByRole('link', { name: 'Previous page' }).click();
+	await expect(cards).toHaveText(first);
+});
+
 test('teacher creates a draft, edits it and publishes the reviewed material', async ({
 	page,
 	request
 }) => {
 	await login(page, 'teacher');
 	await enterBeforeHydration(page, '/studio', async () => {
+		const editor = page.locator('#new-material');
 		await page.getByLabel('Title', { exact: true }).fill('Shapes around us');
 		await page
 			.getByLabel('Short description', { exact: true })
@@ -182,9 +247,9 @@ test('teacher creates a draft, edits it and publishes the reviewed material', as
 		await page
 			.getByLabel('Lesson overview', { exact: false })
 			.fill('Find three shapes around the room. Compare them with a grown-up.');
-		await page.getByLabel('Content language').selectOption('en');
-		await page.getByLabel('Age league').selectOption('7-9');
-		await page.getByLabel('Learning place').selectOption('workshop');
+		await editor.getByLabel('Content language').selectOption('en');
+		await editor.getByLabel('Age league').selectOption('7-9');
+		await editor.getByLabel('Learning place').selectOption('workshop');
 	});
 	await page.getByRole('button', { name: 'Create draft', exact: true }).click();
 	await expect(page).toHaveURL(/\/studio\/[a-f0-9-]+$/);

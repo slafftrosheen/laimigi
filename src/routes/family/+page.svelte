@@ -8,11 +8,15 @@
 	import HeroForm from '#lib/components/HeroForm.svelte';
 	import RewardTrail from '#lib/components/RewardTrail.svelte';
 	import { atlasProgressText } from '#lib/i18n/atlas-progress';
+	import { mailText } from '#lib/i18n/mail-run';
+	import { rangerText } from '#lib/i18n/ranger-camp';
 	import { summarizeAtlas } from '#lib/learning/atlas-progress';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
 	let atlasCopy = $derived(atlasProgressText[data.locale]);
+	let mail = $derived(mailText[data.locale]);
+	let ranger = $derived(rangerText[data.locale]);
 	let atlasByHero = $derived(
 		Object.groupBy(data.atlasProgress ?? [], (row) => row.child_profile_id)
 	);
@@ -84,6 +88,20 @@
 											total: atlasSummary.totalChapters
 										})}
 									</p>
+									<dl>
+										<div>
+											<dt>{ranger.badges}</dt>
+											<dd>{atlasSummary.patches}/{atlasSummary.totalPatches}</dd>
+										</div>
+										<div>
+											<dt>{mail.stamps}</dt>
+											<dd>{atlasSummary.postStamps}/{atlasSummary.totalPosts}</dd>
+										</div>
+										<div>
+											<dt>{mail.perfect}</dt>
+											<dd>{atlasSummary.seals}/{atlasSummary.totalPosts}</dd>
+										</div>
+									</dl>
 								{:else}
 									<p>{atlasCopy.unavailable}</p>
 								{/if}
@@ -250,6 +268,23 @@
 	}
 	.hero-atlas p span {
 		padding-inline: 2px;
+	}
+	.hero-atlas dl {
+		margin: 9px 0 0;
+		padding-top: 7px;
+		border-top: 1px solid #e8dbc1;
+		font-size: 0.76rem;
+		line-height: 1.65;
+	}
+	.hero-atlas dl div {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.hero-atlas dd {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+		font-weight: 650;
 	}
 	@media (max-width: 1120px) {
 		.hero-grid {

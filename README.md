@@ -45,6 +45,8 @@ Live classrooms, video storage, subscriptions/payments, staff invitations and ed
 
 The [digital brandbook](docs/brandbook-digital.md) records the Play Blocks identity, asset sources and game UI conventions.
 
+On the family dashboard, each hero’s atlas shows Ranger Camp patches, post stamps and Kingfisher seals for their current age group. In the studio, staff can filter materials by publication status, language, age group and learning place. Filtered results have shareable URLs and show 20 materials per page. Teachers see their own work, while curriculum admins and root admins see materials from all authors.
+
 ## Local development
 
 Use Node.js 24 and npm:

@@ -81,19 +81,35 @@ describe('hero atlas sync', () => {
 			'moon-garden/bloomed',
 			'night-crossing/10-12',
 			'signal-workshop/10-12',
-			'river-archive/10-12'
+			'river-archive/10-12',
+			'ranger-camp/7-9/scout',
+			'ranger-camp/7-9/scout',
+			'mail-run/7-9/stars',
+			'mail-run/7-9/stars-precise',
+			'mail-run/10-12/orchard',
+			'mail-run/10-12/reed'
 		];
 		expect(summarizeAtlas(marks, '7-9')).toEqual({
 			stations: 1,
 			totalStations: 6,
 			chapters: 2,
-			totalChapters: 5
+			totalChapters: 5,
+			patches: 1,
+			totalPatches: 3,
+			postStamps: 1,
+			seals: 1,
+			totalPosts: 5
 		});
 		expect(summarizeAtlas(marks, '10-12')).toEqual({
 			stations: 2,
 			totalStations: 6,
 			chapters: 5,
-			totalChapters: 5
+			totalChapters: 5,
+			patches: 0,
+			totalPatches: 3,
+			postStamps: 2,
+			seals: 0,
+			totalPosts: 5
 		});
 	});
 });

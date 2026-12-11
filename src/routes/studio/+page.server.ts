@@ -3,21 +3,45 @@ import { requireRole } from '#lib/server/auth';
 import { readBoundedForm } from '#lib/server/http';
 import { uuid } from '#lib/validation';
 import { parseLessonForm, getEditorSnapshot } from '#lib/server/lesson-editor';
-import type { Lesson } from '#lib/types';
+import { AGE_BANDS, LOCALES, LOCATIONS, type Lesson } from '#lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
 const staff = ['teacher', 'admin', 'root_admin'] as const;
+const pageSize = 20;
+type Listing = Pick<
+	Lesson,
+	'id' | 'title' | 'description' | 'locale' | 'age_band' | 'location' | 'status'
+>;
+
 export const load: PageServerLoad = async (event) => {
 	const { supabase, user, role } = requireRole(event, staff);
+	const params = event.url.searchParams;
+	const requestedPage = Number(params.get('page'));
+	const page =
+		Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage < 100_000
+			? requestedPage
+			: 1;
+	const start = (page - 1) * pageSize;
+	const filters = {
+		status: ['draft', 'published'].find((value) => value === params.get('status')) ?? '',
+		locale: LOCALES.find((value) => value === params.get('locale')) ?? '',
+		age_band: AGE_BANDS.find((value) => value === params.get('age_band')) ?? '',
+		location: LOCATIONS.find((value) => value === params.get('location')) ?? ''
+	};
 	let query = supabase
 		.from('lessons')
-		.select('*')
+		.select('id,title,description,locale,age_band,location,status')
 		.order('updated_at', { ascending: false })
-		.limit(100);
+		.order('id')
+		.range(start, start + pageSize);
 	if (role === 'teacher') query = query.eq('author_id', user.id);
+	for (const [field, value] of Object.entries(filters)) {
+		if (value) query = query.eq(field, value);
+	}
 	const { data, error: queryError } = await query;
 	if (queryError) error(503, 'database_unavailable');
-	return { lessons: (data ?? []) as Lesson[] };
+	const rows = (data ?? []) as Listing[];
+	return { lessons: rows.slice(0, pageSize), filters, page, hasNext: rows.length > pageSize };
 };
 export const actions: Actions = {
 	create: async (event) => {

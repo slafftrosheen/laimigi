@@ -1,13 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { getMessages, localeNames, locationLabel } from '#lib/i18n/index';
+	import { getMessages, localeNames, locationLabel, leagueLabel } from '#lib/i18n/index';
+	import { AGE_BANDS, LOCALES, LOCATIONS } from '#lib/types';
 	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import LessonForm from '#lib/components/LessonForm.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
+	let filtered = $derived(Object.values(data.filters).some(Boolean));
+	let query = $derived(new URLSearchParams(data.filters).toString());
 	let confirmId = $state('');
 </script>
 
@@ -30,7 +33,65 @@
 				<h2>{m.materials}</h2>
 				<span class="badge">{data.lessons.length}</span>
 			</div>
-			{#if !data.lessons.length}<div class="empty-state">
+			{#if data.lessons.length || filtered || data.page > 1}
+				{#key query}
+					<form class="studio-filters" method="GET" aria-label={m.filter}>
+						<label class="field">
+							<span>{m.status}</span>
+							<select name="status">
+								<option value="">{m.allStatuses}</option>
+								<option value="draft" selected={data.filters.status === 'draft'}>{m.draft}</option>
+								<option value="published" selected={data.filters.status === 'published'}>
+									{m.published}
+								</option>
+							</select>
+						</label>
+						<label class="field">
+							<span>{m.contentLanguage}</span>
+							<select name="locale">
+								<option value="">{m.allLanguages}</option>
+								{#each LOCALES as locale (locale)}<option
+										value={locale}
+										selected={data.filters.locale === locale}
+									>
+										{localeNames[locale]}
+									</option>{/each}
+							</select>
+						</label>
+						<label class="field">
+							<span>{m.ageBand}</span>
+							<select name="age_band">
+								<option value="">{m.allAges}</option>
+								{#each AGE_BANDS as band (band)}<option
+										value={band}
+										selected={data.filters.age_band === band}
+									>
+										{leagueLabel(band, data.locale)}
+									</option>{/each}
+							</select>
+						</label>
+						<label class="field">
+							<span>{m.location}</span>
+							<select name="location">
+								<option value="">{m.allPlaces}</option>
+								{#each LOCATIONS as place (place)}<option
+										value={place}
+										selected={data.filters.location === place}
+									>
+										{locationLabel(place, data.locale)}
+									</option>{/each}
+							</select>
+						</label>
+						<div class="filter-actions">
+							<button class="btn small" type="submit">{m.filter}</button>
+							<a class="text-link" href={resolve('/studio')}>{m.clearFilters}</a>
+						</div>
+					</form>
+				{/key}
+			{/if}
+			{#if !data.lessons.length && (filtered || data.page > 1)}
+				<p class="empty-state">{m.noResults}</p>
+			{:else if !data.lessons.length}<div class="empty-state">
 					<div class="icon-disc"><Icon name="workshop" size={28} /></div>
 					<h3>{m.noDrafts}</h3>
 					<p>{m.noDraftsBody}</p>
@@ -107,6 +168,23 @@
 							</div>
 						</article>{/each}
 				</div>{/if}
+			{#if data.page > 1 || data.hasNext}
+				<nav class="pagination" aria-label={m.page}>
+					{#if data.page > 1}<a
+							class="text-link"
+							href={resolve(`/studio?${query}&page=${data.page - 1}`)}
+						>
+							{m.previousPage}
+						</a>{/if}
+					<span class="small">{m.page} {data.page}</span>
+					{#if data.hasNext}<a
+							class="text-link"
+							href={resolve(`/studio?${query}&page=${data.page + 1}`)}
+						>
+							{m.nextPage}
+						</a>{/if}
+				</nav>
+			{/if}
 			<p class="source-note spacer-top">{m.draftNote}</p>
 		</section>
 		<aside class="panel" id="new-material">
@@ -122,6 +200,24 @@
 </div>
 
 <style>
+	.studio-filters {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+		gap: 12px;
+		margin-bottom: 24px;
+	}
+	.filter-actions,
+	.pagination {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 16px;
+	}
+	.pagination {
+		justify-content: center;
+		margin-top: 24px;
+	}
 	.studio-layout {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 430px;

@@ -3,8 +3,8 @@ import { fieldMark } from './field-mastery';
 import { questIds, questRoute, quests } from './quests';
 import { riverChapters, riverExpedition } from './river-expedition';
 import { archiveCollection } from './river-archive';
-import { rangerCollection, rangerMarks } from './ranger-camp';
-import { mailCollection, mailMarks } from './mail-run';
+import { rangerCollection, rangerMark, rangerMarks, rangerRoles } from './ranger-camp';
+import { mailCollection, mailMark, mailMarks, mailPosts } from './mail-run';
 
 export const atlasMarks = [
 	...LOCATIONS.map((place) => `field-journal/${place}` as const),
@@ -59,6 +59,17 @@ export function summarizeAtlas(marks: readonly AtlasMark[], band: AgeBand) {
 			.length,
 		totalStations: LOCATIONS.length,
 		chapters: journey.completed,
-		totalChapters: riverChapters.length
+		totalChapters: riverChapters.length,
+		patches: rangerRoles.filter((role) =>
+			collected.has(`${rangerCollection}/${rangerMark(band, role)}`)
+		).length,
+		totalPatches: rangerRoles.length,
+		postStamps: mailPosts.filter((post) =>
+			collected.has(`${mailCollection}/${mailMark(band, post)}`)
+		).length,
+		seals: mailPosts.filter((post) =>
+			collected.has(`${mailCollection}/${mailMark(band, post, true)}`)
+		).length,
+		totalPosts: mailPosts.length
 	};
 }
