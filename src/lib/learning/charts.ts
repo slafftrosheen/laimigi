@@ -1,8 +1,11 @@
 import type { HeroReward, Lesson, LessonProgress, TrialUnit } from '#lib/types';
 import { gridPattern, gridValue, isGrid } from './grid';
+import { balancePattern, moment } from './balance';
 
 export function pairedReadings(readings: (number | string | undefined | null)[], unit?: TrialUnit) {
 	const numeric = readings.map((value) => {
+		if (unit === 'balance')
+			return typeof value === 'string' && balancePattern.test(value) ? moment(value) : null;
 		if (isGrid(unit))
 			return typeof value === 'string' && gridPattern.test(value) ? gridValue(value, unit) : null;
 		if (

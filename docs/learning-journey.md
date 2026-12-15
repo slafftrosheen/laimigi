@@ -45,3 +45,7 @@ Still to implement: live scheduling/video, media uploads, bespoke mini-games, ri
 In the hero world the chart above the lesson cards links to the five most recently updated lessons with steps and saved progress, within the current place filter. The filled segments count saved steps from the current revision. A learner still needs to confirm lesson completion to earn an award.
 
 Family and learner reward panels show new lesson awards on up to seven recent award dates in Riga time. Only one award per lesson and hero counts, even after a lesson is revised. Days without awards are omitted.
+
+Open **Learning progress** from a family hero card or the active hero’s world. The report at `/play/[heroId]/progress` counts unique confirmed steps in the current versions of published lessons for that hero’s language and age. Choose 7 or 28 calendar days ending today in Riga. The previous period has the same length and ends the day before the selected period. Select a day to see the lessons involved. The chart records step completions, so revisiting a step, saving a partial experiment or earning an atlas stamp does not add another step.
+
+Lesson status and activity type totals cover the entire current catalogue for this hero. A lesson remains in progress until its final completion is confirmed. Revising a lesson can change these counts. Previously earned rewards remain in the separate award history.

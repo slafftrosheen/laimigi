@@ -58,7 +58,7 @@ test('STEM constructor previews trial results and duplicates a question with ind
 }) => {
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
-	await expect(page.locator('article.panel')).toHaveCount(45);
+	await expect(page.locator('article.panel')).toHaveCount(54);
 	await page
 		.locator('#en article[data-collection=classic]')
 		.last()
@@ -98,7 +98,7 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'admin');
 	await page.goto('/studio/stem');
-	await expect(page.locator('#lv article')).toHaveCount(15);
+	await expect(page.locator('#lv article')).toHaveCount(18);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	await page
 		.locator('#lv article')
@@ -200,6 +200,72 @@ async function enterExperiment(page: Page, context: BrowserContext, answer: stri
 
 	return { click, url };
 }
+
+test('STEM balance investigations save both settings and update private activity charts', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(75000);
+	await login(page, 'teacher');
+	await page.goto('/studio/stem');
+	await page.getByRole('link', { name: 'Balance beam' }).click();
+	await expect(page.locator('article.panel')).toHaveCount(9);
+	await page.getByRole('link', { name: '7–9', exact: true }).click();
+	await expect(page.locator('article.panel')).toHaveCount(3);
+	await page.locator('#en article button').click();
+	const reach = page.getByLabel('Notches per side');
+	await expect(reach).toHaveValue('3');
+	await reach.selectOption('4');
+	await page.getByRole('button', { name: 'Preview step 5', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'A · Distance from centre · 4' })).toBeEnabled();
+	await page.getByText('Back to editing').click();
+	await page.locator('[name=status]').selectOption('published');
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(reach).toHaveValue('4');
+	const { click } = await enterExperiment(page, context, 'Only the distance of B from the centre');
+	await page.setViewportSize({ width: 375, height: 812 });
+	await click('A · Weights · 3');
+	await click('B · Weights · 1');
+	await expect(page.locator('.outcome')).toHaveText('A tips down');
+	await page.locator('.trials button').nth(1).click();
+	await click('Copy previous trial');
+	await click('B · Distance from centre · 3');
+	await expect(page.locator('.outcome')).toHaveText('In balance');
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved', {
+		timeout: 10000
+	});
+	await page.locator('.beam').screenshot({ path: test.info().outputPath('ui/beam.png') });
+	await page.reload();
+	await page.locator('.trials button').nth(1).click();
+	await expect(page.locator('.formula').last()).toContainText('1 × 3 = 3');
+	await expect(page.locator('form figure.chart .row > span')).toHaveText([
+		'3',
+		'1',
+		'3',
+		'3',
+		'—',
+		'—'
+	]);
+	await click('I have tried it');
+	await expect(page.getByText('5 of 8 steps saved')).toBeVisible();
+	await page.locator('header a[href^="/play/"]').first().click();
+	await page.getByRole('link', { name: 'Learning progress', exact: true }).click();
+	await expect(page.locator('.dashboard dd')).toHaveText(['5', '0', '1 / 7']);
+	await page.getByRole('button', { name: '28 days' }).click();
+	await expect(page.locator('.plot button')).toHaveCount(28);
+	await page.locator('.plot button').first().click();
+	await expect(page.locator('.detail')).toContainText('No steps recorded');
+	await page.locator('.plot button').last().click();
+	await expect(page.locator('.detail')).toContainText('One weight against three');
+	await expect(page.locator('.pending')).toContainText('5 / 8');
+	await expect(page.locator('.status-strip i').nth(1)).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	await page.locator('.dashboard').screenshot({ path: test.info().outputPath('ui/progress.png') });
+	await page.locator('.pending').click();
+	await expect(page.getByText('Step 6 of 8')).toBeVisible();
+});
 
 test('STEM charts keep tutor labels and compare matching trials in saved results', async ({
 	page,
@@ -344,7 +410,7 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
 	await page.getByRole('link', { name: '7–9', exact: true }).click();
-	await expect(page.locator('#en article')).toHaveCount(5);
+	await expect(page.locator('#en article')).toHaveCount(6);
 	await page.locator('#en article[data-collection=lab] button').click();
 	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
 	const units = page.getByLabel('Measurement tool');
@@ -478,8 +544,12 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 	await expect(comet.locator('dd')).toHaveText(['0/3', '0/5', '0/5', '0/3']);
 	const siblingEntry = await nova.locator('form').first().getAttribute('action');
 	expect(siblingEntry).toBeTruthy();
+	const report = await nova.getByRole('link', { name: 'Learning progress' }).getAttribute('href');
+	expect(report).toBeTruthy();
+	expect((await page.request.get(report!)).status()).toBe(200);
 	await comet.getByRole('button', { name: 'Enter the world' }).click();
 	await expect(page.locator('[data-atlas-sync]')).toHaveAttribute('data-atlas-sync', 'saved');
+	expect((await page.request.get(report!, { maxRedirects: 0 })).status()).toBe(303);
 
 	// A temporary connection failure keeps the completed station and offers a retry.
 	const journal = '**/journal';

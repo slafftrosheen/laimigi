@@ -1,4 +1,5 @@
 import { gardens } from './gardens.ts';
+import { balanceStudies } from './balance-studies.ts';
 import { dataStudies } from './data-studies.ts';
 import { fieldwork } from './fieldwork.ts';
 import { experiments } from './experiments.ts';
@@ -296,13 +297,14 @@ const targets: Record<Locale, Investigation> = {
 
 const investigations = { '4-6': bridges, '7-9': tracks, '10-12': targets };
 
-export const collections = ['classic', 'lab', 'field', 'garden', 'data'] as const;
+export const collections = ['classic', 'lab', 'field', 'garden', 'data', 'balance'] as const;
 export function stemDraft(
 	age_band: AgeBand,
 	locale: Locale,
 	collection: (typeof collections)[number] = 'classic'
 ) {
 	const units = {
+		balance: { '4-6': 'balance', '7-9': 'balance', '10-12': 'balance' },
 		data: { '4-6': 'count', '7-9': 'cm', '10-12': 'count' },
 		garden: { '4-6': 'tiles', '7-9': 'tiles', '10-12': 'fence' },
 		lab: { '4-6': 'count', '7-9': 'cm', '10-12': 's' },
@@ -310,6 +312,7 @@ export function stemDraft(
 	} as const;
 	const unit = collection === 'classic' ? undefined : units[collection][age_band];
 	const source = {
+		balance: balanceStudies,
 		classic: investigations,
 		lab: experiments,
 		field: fieldwork,
@@ -329,6 +332,7 @@ export function stemDraft(
 		type: 'reflection',
 		prompt,
 		...(measure && collection === 'data' ? dataStudies[age_band][locale].options : {}),
+		...(measure && collection === 'balance' ? balanceStudies[age_band][locale].options : {}),
 		...(unit ? { unit: measure ? unit : ('off' as const) } : {})
 	});
 	function question([prompt, labels, correct]: Question): AuthorLessonBlock {

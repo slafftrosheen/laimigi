@@ -49,7 +49,8 @@ export function childRouteAllowed(
 	if (routeId === '/auth/adult') return readOnly || method === 'POST';
 	if (routeId === '/auth/logout' || routeId === '/locale') return method === 'POST';
 	if (routeId === '/health') return readOnly;
-	if (routeId === '/play/[heroId]') return readOnly && params.heroId === mode.heroId;
+	if (routeId === '/play/[heroId]' || routeId === '/play/[heroId]/progress')
+		return readOnly && params.heroId === mode.heroId;
 	if (routeId === '/play/[heroId]/enter' || routeId === '/play/[heroId]/journal')
 		return method === 'POST' && params.heroId === mode.heroId;
 	if (routeId === '/learn/[lessonId]') return readOnly || method === 'POST';

@@ -61,6 +61,9 @@
 			</div>
 		</div>
 		<nav class="hero-shortcuts" aria-label={m.worldTitle}>
+			<a href={resolve('/play/[heroId]/progress', { heroId: data.hero.id })}>
+				<Icon name="crystal" size={17} />{m.report}
+			</a>
 			<a href="#ranger-camp"><Icon name="compass" size={17} />{rangerText[data.locale].title}</a>
 			<a href="#mail-run"><Icon name="ferry" size={17} />{mailText[data.locale].title}</a>
 			<a href="#river-expedition"><Icon name="ferry" size={17} />{riverText[data.locale].title}</a>

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import DesignGrid from './DesignGrid.svelte';
+	import BalanceBeam from './BalanceBeam.svelte';
 	import MeasurementChart from './MeasurementChart.svelte';
-	import type { ChartOptions } from '#lib/types';
+	import type { TrialOptions } from '#lib/types';
 	import { isGrid, trialLabel } from '#lib/learning/grid';
 	import { getMessages } from '#lib/i18n/index';
 	import { untrack } from 'svelte';
@@ -22,7 +23,7 @@
 	}: {
 		locale: Locale;
 		language: Locale;
-		options: ChartOptions;
+		options: TrialOptions;
 		band: AgeBand;
 		visible: boolean;
 		unit?: TrialUnit;
@@ -50,7 +51,8 @@
 			})
 		)
 	);
-	let snapshot = $derived(JSON.stringify(isGrid(unit) ? designs : values.flat()));
+	let usesDesigns = $derived(isGrid(unit) || unit === 'balance');
+	let snapshot = $derived(JSON.stringify(usesDesigns ? designs : values.flat()));
 	let dirty = $derived(snapshot !== JSON.stringify(saved?.readings ?? initial));
 	let saveButton = $state<HTMLButtonElement>();
 	let timer = $state<{ index: number; trial: number; start: number } | null>(null);
@@ -131,7 +133,10 @@
 					A · {options.labelA || 'A'}<br />B · {options.labelB || 'B'}
 				</p>
 			{/if}
-			{#if isGrid(unit)}
+			{#if unit === 'balance'}
+				<p>{band === '4-6' ? m.beamYoung : m.beamGuide}</p>
+				<BalanceBeam {locale} reach={options.reach} bind:designs />
+			{:else if isGrid(unit)}
 				<DesignGrid {unit} {locale} bind:designs />
 			{:else}
 				{#if unit === 's'}<p>{m.timerHelp}</p>{/if}
@@ -220,7 +225,7 @@
 				{language}
 				{options}
 				{unit}
-				readings={isGrid(unit) ? designs : values.flat()}
+				readings={usesDesigns ? designs : values.flat()}
 			/>
 			{#if canWrite}
 				<p role="status">
@@ -247,7 +252,7 @@
 					{m.saveTrials}
 				</button>
 			{/if}
-			{#if !isGrid(unit)}<button
+			{#if !usesDesigns}<button
 					type="button"
 					class="text-link"
 					disabled={counting}

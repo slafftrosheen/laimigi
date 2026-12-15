@@ -147,11 +147,15 @@
 			...blocks,
 			plan,
 			step(
-				studyUnit === 'tiles'
-					? text.gridPrompt
-					: studyUnit === 'fence'
-						? text.fencePrompt
-						: text.trialStudy,
+				studyUnit === 'balance'
+					? young
+						? text.beamYoung
+						: text.beamTask
+					: studyUnit === 'tiles'
+						? text.gridPrompt
+						: studyUnit === 'fence'
+							? text.fencePrompt
+							: text.trialStudy,
 				studyUnit
 			),
 			step(young ? text.youngReview : text.reviewStudy)
@@ -436,12 +440,27 @@
 											</option>
 										{/each}
 									</select>
-									{#if isGrid(block.unit)}<small>{m.gridHint}</small>{/if}
+									{#if isGrid(block.unit)}<small>
+											{m.gridHint}
+										</small>{:else if block.unit === 'balance'}<small>
+											{fields.age_band === '4-6' ? m.beamYoung : m.beamGuide}
+										</small>{/if}
 								</label>
 								{#if block.unit ? block.unit !== 'off' : fields.location === 'workshop'}
 									<fieldset class="chart-config">
 										<legend>{m.chartSeries}</legend>
 										<div>
+											{#if block.unit === 'balance' && fields.age_band !== '4-6'}
+												<label class="field">
+													<span>{m.beamReach}</span>
+													<select
+														value={block.reach ?? 5}
+														onchange={(e) => (block.reach = Number(e.currentTarget.value))}
+													>
+														{#each [2, 3, 4, 5] as n (n)}<option value={n}>{n}</option>{/each}
+													</select>
+												</label>
+											{/if}
 											<label class="field">
 												<span>{m.chartNameA}</span>
 												<input

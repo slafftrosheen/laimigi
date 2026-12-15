@@ -161,7 +161,8 @@ type AuthoredBlock =
 			id: UUID;
 			type: 'reflection';
 			prompt: string;
-			unit?: 'off' | 'count' | 'cm' | 's' | 'ml' | 'tiles' | 'fence';
+			unit?: 'off' | 'count' | 'cm' | 's' | 'ml' | 'tiles' | 'fence' | 'balance';
+			reach?: number;
 			labelA?: string;
 			labelB?: string;
 			chart?: 'bars' | 'gap';
@@ -248,5 +249,7 @@ Apply the lesson_measurements migration before deploying the learner and constru
 Apply the grid_experiments migration before enabling grid lessons. For tiles (area) and fence (perimeter), each non-null reading is a 36-character string of zeros and ones in row order from top left. The server and database validate the format. The player derives area and perimeter from the saved designs. An all-zero grid measures zero and a null entry has no measurement.
 
 Apply lesson_chart_options before saving named series or chart defaults. Both label strings are optional and limited to 40 characters each. Chart settings live in the versioned reflection block. The player derives the two chart views from the original readings. Changing views during play does not change any records.
+
+Apply balance_investigations before authoring beam activities. The reach is an optional integer from 2 to 5, defaulting to 5. For ages 4–6 both sides always use distance 1. Each non-null balance reading stores two single digits separated by x. The first is a count from 0 to 6 and the second is a distance from 1 to the effective reach. The chart multiplies the two factors. No raw trial records are needed by the progress dashboard.
 
 The request client reads only the selected hero's current data. Row policies check ownership, child mode, publication, age and language. The authenticated save_measurements function checks the step order and expected measurement revision under the lesson progress lock. A partial save leaves step completion unchanged. Confirmation writes the table and submits the block in one transaction. Clearing a table saves nulls and advances its revision. Old lesson versions remain inaccessible through the read policy. Deleting the lesson or hero cascades to its tables.

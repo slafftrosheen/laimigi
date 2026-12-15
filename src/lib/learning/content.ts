@@ -12,6 +12,7 @@ const reflection = z.strictObject({
 	id: z.uuid(),
 	type: z.literal('reflection'),
 	unit: z.enum(TRIAL_UNITS).optional(),
+	reach: z.number().int().min(2).max(5).optional(),
 	labelA: z.string().max(40).optional(),
 	labelB: z.string().max(40).optional(),
 	chart: z.enum(['bars', 'gap']).optional(),

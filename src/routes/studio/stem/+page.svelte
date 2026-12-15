@@ -48,7 +48,7 @@
 		{/each}
 	</nav>
 	<nav class="bands" aria-label={m.measureTool}>
-		{#each [['', m.gridAll], ['grid', m.gridPatterns], ['data', m.chartCollection]] as [tool, name] (tool)}
+		{#each [['', m.gridAll], ['grid', m.gridPatterns], ['data', m.chartCollection], ['balance', m.beamTool]] as [tool, name] (tool)}
 			<a
 				class="btn small"
 				class:secondary={data.tool !== tool}
@@ -63,7 +63,7 @@
 		<section id={language} aria-label={localeNames[language]}>
 			<h2 lang={language}>{localeNames[language]}</h2>
 			<div class="templates">
-				{#each data.templates.filter((item) => item.locale === language && (!band || item.age_band === band) && (!data.tool || (data.tool === 'grid' ? isGrid(item.unit) : item.collection === 'data'))) as item (item.age_band + item.collection)}
+				{#each data.templates.filter((item) => item.locale === language && (!band || item.age_band === band) && (!data.tool || (data.tool === 'grid' ? isGrid(item.unit) : item.collection === data.tool))) as item (item.age_band + item.collection)}
 					{@const key = language + item.age_band + item.collection}
 					<article class="panel" data-collection={item.collection}>
 						<div class="tags">

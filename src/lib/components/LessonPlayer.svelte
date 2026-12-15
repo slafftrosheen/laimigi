@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { gridPattern, gridValue, trialLabel } from '#lib/learning/grid';
+	import { balancePattern, moment } from '#lib/learning/balance';
 	import { enhance } from '$app/forms';
 	import { tick, untrack } from 'svelte';
 	import { formatMessage, getMessages, type Locale } from '#lib/i18n/index';
@@ -64,7 +65,15 @@
 				entry.readings
 					.slice(start, start + half)
 					.map((n) =>
-						n === null ? '—' : fmt.format(typeof n === 'string' ? gridValue(n, b.unit) : n)
+						n === null
+							? '—'
+							: fmt.format(
+									typeof n === 'string'
+										? b.unit === 'balance'
+											? moment(n)
+											: gridValue(n, b.unit)
+										: n
+								)
 					)
 					.join(' · ');
 			return [
@@ -245,7 +254,8 @@
 								.map((value) =>
 									value === ''
 										? null
-										: typeof value === 'string' && gridPattern.test(value)
+										: typeof value === 'string' &&
+											  (gridPattern.test(value) || balancePattern.test(value))
 											? value
 											: Number(value)
 								);

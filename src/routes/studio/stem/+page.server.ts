@@ -17,7 +17,7 @@ const selection = z.object({
 export const load: PageServerLoad = (event) => {
 	requireRole(event, staff);
 	return {
-		tool: ['grid', 'data'].find((t) => t === event.url.searchParams.get('tool')) ?? '',
+		tool: ['grid', 'data', 'balance'].find((t) => t === event.url.searchParams.get('tool')) ?? '',
 		band: AGE_BANDS.find((b) => b === event.url.searchParams.get('age_band')) ?? '',
 		templates: LOCALES.flatMap((locale) =>
 			AGE_BANDS.flatMap((age_band) =>

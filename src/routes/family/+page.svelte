@@ -74,6 +74,9 @@
 								/>{#if started}<p class="started-count">
 										<Icon name="clock" size={14} />{m.startedLessons}: {started}
 									</p>{/if}
+								<a class="text-link" href={resolve('/play/[heroId]/progress', { heroId: hero.id })}>
+									{m.report}
+								</a>
 							</div>
 							<section class="hero-atlas" aria-label={atlasCopy.label}>
 								<h4><Icon name="compass" size={16} />{atlasCopy.label}</h4>

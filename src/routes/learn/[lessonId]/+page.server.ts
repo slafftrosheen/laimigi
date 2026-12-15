@@ -1,4 +1,5 @@
 import { gridPattern } from '#lib/learning/grid';
+import { balancePattern } from '#lib/learning/balance';
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requireUser } from '#lib/server/auth';
@@ -28,6 +29,7 @@ const trialSubmission = z.object({
 			z.union([
 				z.literal('').transform(() => null),
 				z.string().regex(gridPattern),
+				z.string().regex(balancePattern),
 				z
 					.string()
 					.regex(/^\d{1,4}(?:\.\d{1,3})?$/)

@@ -410,6 +410,23 @@ try {
 		);
 		await db.query('delete from public.lessons where id=$1', [id]);
 	});
+	await test('balances preserve both factors, enforce the authored reach and reject stale edits', async () => {
+		const create = (reach) =>
+			save({ ...labContent, blocks: [{ ...labContent.blocks[1], unit: 'balance', reach }] });
+		for (const invalid of [1, 6, '3', 3.5, null]) await denied(() => create(invalid), '22023');
+		const id = await create(3);
+		const valid = ['2x3', '0x1', null, '3x2', '1x1', null];
+		const record = (values, revision = 0, finish = false) =>
+			measure(active, values, revision, finish, 1, id);
+		for (const bad of ['6x4', '0x0', '7x1', '1x2x3', 2, {}, true, ''])
+			await denied(() => record([bad, ...valid.slice(1)]), '22023');
+		assert.deepEqual(await record(valid), { revision: 1 });
+		assert.deepEqual(await readLab('parent'), [{ readings: valid, revision: 1 }]);
+		assert.deepEqual(await readLab('other'), []);
+		await denied(() => record(valid), '22023');
+		assert.equal((await record(valid, 1, true)).completed_count, 1);
+		await db.query('delete from public.lessons where id=$1', [id]);
+	});
 	await test('grid lessons preserve each design, reject mixed payloads and isolate hero and revision', async () => {
 		const mask = '111000'.repeat(4) + '000000'.repeat(2);
 		for (const unit of ['tiles', 'fence']) {

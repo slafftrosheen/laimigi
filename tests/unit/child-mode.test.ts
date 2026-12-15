@@ -95,6 +95,8 @@ describe('child route boundary', () => {
 	it.each([
 		['/play/[heroId]', 'GET', true],
 		['/play/[heroId]', 'POST', false],
+		['/play/[heroId]/progress', 'GET', true],
+		['/play/[heroId]/progress', 'POST', false],
 		['/play/[heroId]/enter', 'POST', true],
 		['/play/[heroId]/journal', 'POST', true],
 		['/play/[heroId]/journal', 'GET', false],
@@ -127,6 +129,15 @@ describe('child route boundary', () => {
 				'POST',
 				{ heroId: siblingId },
 				`/play/${siblingId}/enter`,
+				mode
+			)
+		).toBe(false);
+		expect(
+			childRouteAllowed(
+				'/play/[heroId]/progress',
+				'GET',
+				{ heroId: siblingId },
+				'/play/' + siblingId + '/progress',
 				mode
 			)
 		).toBe(false);
