@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
+	import { isGrid, trialLabel } from '#lib/learning/grid';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { getMessages, localeNames, locales } from '#lib/i18n/index';
@@ -10,6 +12,12 @@
 	let m = $derived(getMessages(data.locale));
 	let busy = $state('');
 	let band = $derived(data.band);
+	function filterPath(age: string, grid: boolean) {
+		const params = new SvelteURLSearchParams();
+		if (age) params.set('age_band', age);
+		if (grid) params.set('tool', 'grid');
+		return params.size ? (`/studio/stem?${params}` as const) : '/studio/stem';
+	}
 </script>
 
 <svelte:head><title>{m.stemLibrary} · Laimīgi bērni</title></svelte:head>
@@ -33,24 +41,44 @@
 				class="btn small"
 				class:secondary={band !== choice}
 				aria-current={band === choice ? 'page' : undefined}
-				href={choice ? resolve(`/studio/stem?age_band=${choice}`) : resolve('/studio/stem')}
+				href={resolve(filterPath(choice, data.gridOnly))}
 			>
 				{choice ? choice.replace('-', '–') : m.allStemBands}
 			</a>
 		{/each}
 	</nav>
+	<nav class="bands" aria-label={m.measureTool}>
+		<a
+			class="btn small"
+			class:secondary={data.gridOnly}
+			aria-current={!data.gridOnly ? 'page' : undefined}
+			href={resolve(filterPath(band, false))}
+		>
+			{m.gridAll}
+		</a>
+		<a
+			class="btn small"
+			class:secondary={!data.gridOnly}
+			aria-current={data.gridOnly ? 'page' : undefined}
+			href={resolve(filterPath(band, true))}
+		>
+			{m.gridPatterns}
+		</a>
+	</nav>
 	{#each locales as language (language)}
 		<section id={language} aria-label={localeNames[language]}>
 			<h2 lang={language}>{localeNames[language]}</h2>
 			<div class="templates">
-				{#each data.templates.filter((item) => item.locale === language && (!band || item.age_band === band)) as item (item.age_band + item.collection)}
+				{#each data.templates.filter((item) => item.locale === language && (!band || item.age_band === band) && (!data.gridOnly || isGrid(item.unit))) as item (item.age_band + item.collection)}
 					{@const key = language + item.age_band + item.collection}
 					<article class="panel" data-collection={item.collection}>
 						<div class="tags">
 							<span class="badge">{item.age_band.replace('-', '–')}</span>
 							<span>{m.lessonSteps} · {item.steps}</span>
 						</div>
-						{#if item.collection === 'field'}<span class="new">{m.newStudies}</span>{/if}
+						{#if item.unit}<span class="new">
+								{isGrid(item.unit) ? m.gridName + ' · ' : ''}{trialLabel(item.unit, m)}
+							</span>{/if}
 						<h3 lang={language}>{item.title}</h3>
 						<p lang={language}>{item.description}</p>
 						<details>
@@ -98,7 +126,7 @@
 		color: var(--forest);
 		margin-top: 12px;
 	}
-	article[data-collection='field'] {
+	article[data-collection='garden'] {
 		background: #f2f6e8;
 		border-color: #aec8aa;
 	}

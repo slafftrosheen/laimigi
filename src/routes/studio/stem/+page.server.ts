@@ -17,18 +17,23 @@ const selection = z.object({
 export const load: PageServerLoad = (event) => {
 	requireRole(event, staff);
 	return {
+		gridOnly: event.url.searchParams.get('tool') === 'grid',
 		band: AGE_BANDS.find((b) => b === event.url.searchParams.get('age_band')) ?? '',
 		templates: LOCALES.flatMap((locale) =>
 			AGE_BANDS.flatMap((age_band) =>
 				collections.map((collection) => {
 					const { title, description, blocks } = stemDraft(age_band, locale, collection);
 					const first = blocks[0];
+					const instrument = blocks.find(
+						(b) => b.type === 'reflection' && b.unit && b.unit !== 'off'
+					);
 					return {
 						collection,
 						locale,
 						age_band,
 						title,
 						description,
+						unit: instrument?.type === 'reflection' ? instrument.unit : undefined,
 						materials: first.type === 'reading' ? first.body : '',
 						steps: blocks.length
 					};

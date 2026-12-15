@@ -1,3 +1,4 @@
+import { gardens } from './gardens.ts';
 import { fieldwork } from './fieldwork.ts';
 import { experiments } from './experiments.ts';
 import type { AgeBand, AuthorLessonBlock, Locale } from '#lib/types';
@@ -294,20 +295,21 @@ const targets: Record<Locale, Investigation> = {
 
 const investigations = { '4-6': bridges, '7-9': tracks, '10-12': targets };
 
-export const collections = ['classic', 'lab', 'field'] as const;
+export const collections = ['classic', 'lab', 'field', 'garden'] as const;
 export function stemDraft(
 	age_band: AgeBand,
 	locale: Locale,
 	collection: (typeof collections)[number] = 'classic'
 ) {
 	const units = {
+		garden: { '4-6': 'tiles', '7-9': 'tiles', '10-12': 'fence' },
 		lab: { '4-6': 'count', '7-9': 'cm', '10-12': 's' },
 		field: { '4-6': 'count', '7-9': 's', '10-12': 'ml' }
 	} as const;
 	const unit = collection === 'classic' ? undefined : units[collection][age_band];
-	const source = { classic: investigations, lab: experiments, field: fieldwork }[collection][
-		age_band
-	][locale];
+	const source = { classic: investigations, lab: experiments, field: fieldwork, garden: gardens }[
+		collection
+	][age_band][locale];
 	const titles = headings[locale];
 	const id = () => crypto.randomUUID();
 	const read = (index: number, body: string): AuthorLessonBlock => ({

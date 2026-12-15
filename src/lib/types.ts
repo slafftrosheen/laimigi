@@ -15,11 +15,11 @@ export const LOCATIONS = [
 ] as const;
 export type WorldLocation = (typeof LOCATIONS)[number];
 
-export const TRIAL_UNITS = ['off', 'count', 'cm', 's', 'ml'] as const;
+export const TRIAL_UNITS = ['off', 'count', 'cm', 's', 'ml', 'tiles', 'fence'] as const;
 export type TrialUnit = (typeof TRIAL_UNITS)[number];
 export interface Measurements {
 	block_id: string;
-	readings: (number | null)[];
+	readings: (number | string | null)[];
 	revision: number;
 }
 export type LessonBlock =

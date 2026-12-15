@@ -1,4 +1,6 @@
 <script lang="ts">
+	import DesignGrid from './DesignGrid.svelte';
+	import { isGrid, trialLabel } from '#lib/learning/grid';
 	import { getMessages } from '#lib/i18n/index';
 	import { untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
@@ -27,14 +29,22 @@
 	let m = $derived(getMessages(locale));
 	const initial = untrack(
 		() =>
-			saved?.readings.map((n) => n ?? undefined) ??
+			saved?.readings.map((n) => (typeof n === 'number' ? n : undefined)) ??
 			Array<number | undefined>(band === '4-6' ? 2 : 6).fill(undefined)
 	);
 	let values = $state<(number | undefined)[][]>([
 		initial.slice(0, initial.length / 2),
 		initial.slice(initial.length / 2)
 	]);
-	let snapshot = $derived(JSON.stringify(values.flat()));
+	let designs = $state<(string | null)[]>(
+		untrack(() =>
+			initial.map((_, i) => {
+				const value = saved?.readings[i];
+				return typeof value === 'string' ? value : null;
+			})
+		)
+	);
+	let snapshot = $derived(JSON.stringify(isGrid(unit) ? designs : values.flat()));
 	let dirty = $derived(snapshot !== JSON.stringify(saved?.readings ?? initial));
 	let saveButton = $state<HTMLButtonElement>();
 	let timer = $state<{ index: number; trial: number; start: number } | null>(null);
@@ -83,7 +93,7 @@
 		if (canWrite && (dirty || savingTrials) && (willUnload || !window.confirm(m.unsavedTrials)))
 			cancel();
 	});
-	let label = $derived(unit === 'count' ? m.unitCount : (unit ?? ''));
+	let label = $derived(trialLabel(unit, m));
 	const names = ['A', 'B'];
 	let trials = $derived(band === '4-6' ? [0] : [0, 1, 2]);
 	let format = $derived(new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }));
@@ -110,85 +120,89 @@
 			<summary>{m.compareTrials}{label ? ' · ' + label : ''}</summary>
 			{#if canWrite}<input type="hidden" name="revision" value={saved?.revision ?? 0} />{/if}
 			<p>{canWrite ? m.trialNote : m.previewTrials}</p>
-			{#if unit === 's'}<p>{m.timerHelp}</p>{/if}
-			{#each names as name, index (name)}
-				<div class="series" class:second={index === 1}>
-					<strong>{name}</strong>
-					<div class="measurements">
-						{#each trials as i (i)}
-							<div class="trial">
-								<label>
-									<span>{m.trial} {i + 1}</span>
-									<input
-										type="number"
-										readonly={timer?.index === index && timer.trial === i}
-										name="reading"
-										step={unit === 'count' ? '1' : '0.001'}
-										min="0"
-										max="9999"
-										inputmode="decimal"
-										aria-label={`${name} · ${m.trial} ${i + 1}${label ? ' · ' + label : ''}`}
-										bind:value={values[index][i]}
-									/>
-									<span class="track" aria-hidden="true">
-										<span
-											style:width={`${max && valid(values[index][i]) ? (100 * (values[index][i] ?? 0)) / max : 0}%`}
-										></span>
-									</span>
-								</label>
-								{#if unit === 'count'}
-									<div class="counter">
-										{#each [-1, 1] as delta (delta)}
-											<button
-												type="button"
-												class="instrument"
-												aria-label={`${delta === 1 ? m.countPlus : m.countMinus} · ${name} · ${m.trial} ${i + 1}`}
-												disabled={delta === 1
-													? (values[index][i] ?? 0) >= 9999
-													: !(values[index][i] ?? 0)}
-												onclick={() =>
-													(values[index][i] = Math.max(
-														0,
-														Math.min(9999, Math.round(values[index][i] ?? 0) + delta)
-													))}
-											>
-												{delta === 1 ? '+' : '−'}
-											</button>
-										{/each}
-									</div>
-								{:else if unit === 's'}
-									{@const active = timer?.index === index && timer.trial === i}
-									<button
-										type="button"
-										class="instrument"
-										class:active
-										disabled={counting && !active}
-										aria-label={`${active ? m.stopClock : m.startClock} · ${name} · ${m.trial} ${i + 1}`}
-										onclick={() => time(index, i)}
-									>
-										{active ? m.stopClock : m.startClock}
-										{#if active}<span>{format.format(Math.floor(elapsed * 10) / 10)} s</span>{/if}
-									</button>
-								{/if}
-							</div>
-						{/each}
+			{#if isGrid(unit)}
+				<DesignGrid {unit} {locale} bind:designs />
+			{:else}
+				{#if unit === 's'}<p>{m.timerHelp}</p>{/if}
+				{#each names as name, index (name)}
+					<div class="series" class:second={index === 1}>
+						<strong>{name}</strong>
+						<div class="measurements">
+							{#each trials as i (i)}
+								<div class="trial">
+									<label>
+										<span>{m.trial} {i + 1}</span>
+										<input
+											type="number"
+											readonly={timer?.index === index && timer.trial === i}
+											name="reading"
+											step={unit === 'count' ? '1' : '0.001'}
+											min="0"
+											max="9999"
+											inputmode="decimal"
+											aria-label={`${name} · ${m.trial} ${i + 1}${label ? ' · ' + label : ''}`}
+											bind:value={values[index][i]}
+										/>
+										<span class="track" aria-hidden="true">
+											<span
+												style:width={`${max && valid(values[index][i]) ? (100 * (values[index][i] ?? 0)) / max : 0}%`}
+											></span>
+										</span>
+									</label>
+									{#if unit === 'count'}
+										<div class="counter">
+											{#each [-1, 1] as delta (delta)}
+												<button
+													type="button"
+													class="instrument"
+													aria-label={`${delta === 1 ? m.countPlus : m.countMinus} · ${name} · ${m.trial} ${i + 1}`}
+													disabled={delta === 1
+														? (values[index][i] ?? 0) >= 9999
+														: !(values[index][i] ?? 0)}
+													onclick={() =>
+														(values[index][i] = Math.max(
+															0,
+															Math.min(9999, Math.round(values[index][i] ?? 0) + delta)
+														))}
+												>
+													{delta === 1 ? '+' : '−'}
+												</button>
+											{/each}
+										</div>
+									{:else if unit === 's'}
+										{@const active = timer?.index === index && timer.trial === i}
+										<button
+											type="button"
+											class="instrument"
+											class:active
+											disabled={counting && !active}
+											aria-label={`${active ? m.stopClock : m.startClock} · ${name} · ${m.trial} ${i + 1}`}
+											onclick={() => time(index, i)}
+										>
+											{active ? m.stopClock : m.startClock}
+											{#if active}<span>{format.format(Math.floor(elapsed * 10) / 10)} s</span>{/if}
+										</button>
+									{/if}
+								</div>
+							{/each}
+						</div>
 					</div>
-				</div>
-			{/each}
-			{#if band === '10-12'}
-				<output aria-live="polite">
-					{m.trialAverage} · A {means[0] === null ? '—' : format.format(means[0])} · B {means[1] ===
-					null
-						? '—'
-						: format.format(means[1])}
-				</output>
-				<p>{m.trialRange} · A {span(values[0])} · B {span(values[1])} {label}</p>
-			{/if}
-			{#if means[0] !== null && means[1] !== null && band !== '7-9'}
-				<p class="difference">
-					{m.differenceTrials} · {format.format(Math.abs(means[0] - means[1]))}
-					{label}
-				</p>
+				{/each}
+				{#if band === '10-12'}
+					<output aria-live="polite">
+						{m.trialAverage} · A {means[0] === null ? '—' : format.format(means[0])} · B {means[1] ===
+						null
+							? '—'
+							: format.format(means[1])}
+					</output>
+					<p>{m.trialRange} · A {span(values[0])} · B {span(values[1])} {label}</p>
+				{/if}
+				{#if means[0] !== null && means[1] !== null && band !== '7-9'}
+					<p class="difference">
+						{m.differenceTrials} · {format.format(Math.abs(means[0] - means[1]))}
+						{label}
+					</p>
+				{/if}
 			{/if}
 			{#if canWrite}
 				<p role="status">
@@ -215,14 +229,14 @@
 					{m.saveTrials}
 				</button>
 			{/if}
-			<button
-				type="button"
-				class="text-link"
-				disabled={counting}
-				onclick={() => (values = values.map((row) => row.map(() => undefined)))}
-			>
-				{m.resetTrials}
-			</button>
+			{#if !isGrid(unit)}<button
+					type="button"
+					class="text-link"
+					disabled={counting}
+					onclick={() => (values = values.map((row) => row.map(() => undefined)))}
+				>
+					{m.resetTrials}
+				</button>{/if}
 		</details>
 	</fieldset>{/if}
 

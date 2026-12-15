@@ -392,6 +392,28 @@ try {
 		await db.query('delete from public.lessons where id in ($1,$2)', [lab, draftLab]);
 		assert.equal(await scalar('select count(*)::int from public.lesson_measurements'), 0);
 	});
+	await test('grid lessons preserve each design, reject mixed payloads and isolate hero and revision', async () => {
+		const mask = '111000'.repeat(4) + '000000'.repeat(2);
+		for (const unit of ['tiles', 'fence']) {
+			const grid = await save({ ...labContent, blocks: [{ ...labContent.blocks[1], unit }] });
+			const valid = [mask, mask, mask, mask, mask, mask];
+			const record = (values, revision = 0, hero = active, finish = false) =>
+				measure(hero, values, revision, finish, 1, grid);
+			await denied(() => record(valid, 0, sibling));
+			for (const bad of [12, mask.slice(1), mask + '0', 'x'.repeat(36), ['0'], true]) {
+				await denied(() => record([bad, ...valid.slice(1)]), '22023');
+			}
+			assert.deepEqual(await record(valid), { revision: 1 });
+			assert.deepEqual(await readLab('parent'), [{ readings: valid, revision: 1 }]);
+			assert.deepEqual(await readLab('other'), []);
+			await denied(() => record(valid), '22023');
+			const changed = [null, mask, null, mask, null, mask];
+			const confirmation = await record(changed, 1, active, true);
+			assert.equal(confirmation.completed_count, 1);
+			assert.deepEqual(await readLab('parent'), [{ readings: changed, revision: 2 }]);
+			await db.query('delete from public.lessons where id=$1', [grid]);
+		}
+	});
 	await test('locking a root administrator removes root and staff privileges too', async () => {
 		assert.deepEqual(await enter('root', rootHero), { hero_id: rootHero });
 		assert.deepEqual(await asUser('root', () => rows('select * from public.studio_coverage')), []);

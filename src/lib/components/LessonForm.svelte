@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isGrid, trialLabel } from '#lib/learning/grid';
 	import { enhance } from '$app/forms';
 	import { onMount, tick, untrack } from 'svelte';
 	import {
@@ -145,7 +146,14 @@
 		blocks = [
 			...blocks,
 			plan,
-			step(text.trialStudy, studyUnit),
+			step(
+				studyUnit === 'tiles'
+					? text.gridPrompt
+					: studyUnit === 'fence'
+						? text.fencePrompt
+						: text.trialStudy,
+				studyUnit
+			),
 			step(young ? text.youngReview : text.reviewStudy)
 		];
 		announcement = m.newStepFocus;
@@ -424,10 +432,11 @@
 										<option value={undefined}>{m.unitAuto}</option>
 										{#each TRIAL_UNITS as unit (unit)}
 											<option value={unit}>
-												{unit === 'off' ? m.unitOff : unit === 'count' ? m.unitCount : unit}
+												{trialLabel(unit, m)}
 											</option>
 										{/each}
 									</select>
+									{#if isGrid(block.unit)}<small>{m.gridHint}</small>{/if}
 								</label>
 								<label class="field">
 									<span>{m.reflectionPrompt}</span><textarea
@@ -525,14 +534,17 @@
 					<label class="field">
 						<span>{m.studyTool}</span><select bind:value={studyUnit}>
 							{#each TRIAL_UNITS.filter((u) => u !== 'off') as unit (unit)}
-								<option value={unit}>{unit === 'count' ? m.unitCount : unit}</option>
+								<option value={unit}>{trialLabel(unit, m)}</option>
 							{/each}
 						</select>
 					</label>
 					<button class="btn small" disabled={blocks.length > 9} type="button" onclick={addStudy}>
 						<Icon name="workshop" size={17} />{m.insertStudy}
 					</button>
-					<p>{blocks.length > 9 ? m.roomForThree : m.studySteps}</p>
+					<p>
+						{blocks.length > 9 ? m.roomForThree : m.studySteps}{#if isGrid(studyUnit)}
+							{m.gridHint}{/if}
+					</p>
 				</div>
 				<p class="source-note">{m.maxStepsHint}</p>
 			</fieldset>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gridPattern, gridValue, trialLabel } from '#lib/learning/grid';
 	import { enhance } from '$app/forms';
 	import { tick, untrack } from 'svelte';
 	import { formatMessage, getMessages, type Locale } from '#lib/i18n/index';
@@ -61,7 +62,9 @@
 			const row = (start: number) =>
 				entry.readings
 					.slice(start, start + half)
-					.map((n) => (n === null ? '—' : fmt.format(n)))
+					.map((n) =>
+						n === null ? '—' : fmt.format(typeof n === 'string' ? gridValue(n, b.unit) : n)
+					)
 					.join(' · ');
 			return [
 				{
@@ -69,7 +72,7 @@
 					index: i,
 					a: row(0),
 					b: row(half),
-					unit: b.unit === 'count' ? m.unitCount : (b.unit ?? '')
+					unit: trialLabel(b.unit, m)
 				}
 			];
 		})
@@ -169,6 +172,15 @@
 					<div class="results">
 						<strong>{m.stepLabel} {row.index + 1} {row.unit}</strong>
 						<span>A · {row.a}</span><span>B · {row.b}</span>
+						<button
+							class="text-link"
+							type="button"
+							disabled={locked}
+							onclick={() => moveTo(row.index)}
+						>
+							{m.gridOpen}
+							{row.index + 1}
+						</button>
 					</div>
 				{/each}
 			</details>
@@ -220,7 +232,13 @@
 							const block_id = String(formData.get('block_id'));
 							const readings = formData
 								.getAll('reading')
-								.map((value) => (value === '' ? null : Number(value)));
+								.map((value) =>
+									value === ''
+										? null
+										: typeof value === 'string' && gridPattern.test(value)
+											? value
+											: Number(value)
+								);
 							const destination = pendingMove;
 							pendingMove = null;
 							savingTrials = true;
@@ -254,7 +272,10 @@
 						requestedIndex = activeIndex;
 						return async ({ update }) => {
 							try {
-								await update({ reset: false });
+								// Refresh the current hero in place. Navigating away from a native
+								// action URL would trigger the unsaved-edit guard before the new
+								// measurement revision reaches the player.
+								await update({ reset: false, navigate: !formData.has('revision') });
 							} finally {
 								busy = false;
 							}
@@ -390,6 +411,13 @@
 </section>
 
 <style>
+	.results button {
+		justify-self: start;
+		border: none;
+		background: none;
+		cursor: pointer;
+		padding: 7px 0;
+	}
 	progress {
 		display: block;
 		width: calc(100% - 50px);

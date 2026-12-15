@@ -58,7 +58,7 @@ test('STEM constructor previews trial results and duplicates a question with ind
 }) => {
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
-	await expect(page.locator('article.panel')).toHaveCount(27);
+	await expect(page.locator('article.panel')).toHaveCount(36);
 	await page
 		.locator('#en article[data-collection=classic]')
 		.last()
@@ -98,7 +98,7 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'admin');
 	await page.goto('/studio/stem');
-	await expect(page.locator('#lv article')).toHaveCount(9);
+	await expect(page.locator('#lv article')).toHaveCount(12);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	await page
 		.locator('#lv article')
@@ -159,25 +159,7 @@ test('STEM builder inserts a localized study and previews counters and timing wi
 	await expect(blocks.nth(9).getByLabel('Measurement tool')).toHaveValue('s');
 });
 
-test('STEM trials resume after reloading and a stale tab cannot overwrite the saved revision', async ({
-	page,
-	context
-}) => {
-	test.setTimeout(60000);
-	await login(page, 'teacher');
-	await page.goto('/studio/stem');
-	await page.getByRole('link', { name: '7–9', exact: true }).click();
-	await expect(page.locator('#en article')).toHaveCount(3);
-	await page.locator('#en article[data-collection=lab] button').click();
-	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
-	const units = page.getByLabel('Measurement tool');
-	await expect(units.nth(1)).toHaveValue('cm');
-	await units.last().selectOption('count');
-	await page.locator('[name=status]').selectOption('published');
-	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
-	await page.reload();
-	await expect(units.last()).toHaveValue('count');
+async function enterExperiment(page: Page, context: BrowserContext, answer: string) {
 	const id = page.url().split('/').pop();
 	await context.clearCookies();
 	await english(context);
@@ -209,13 +191,105 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 		'Check my answer',
 		'I have read it'
 	].entries()) {
-		if (action === 'Check my answer')
-			await page.getByText('Keep the torch and screen fixed').click();
+		if (action === 'Check my answer') await page.getByText(answer, { exact: true }).click();
 		await click(action);
 		await expect(page.getByText(`${i + 1} of 8 steps saved`)).toBeVisible();
 		// Native submissions resume at the next step. Enhanced ones show feedback first.
 		if (await page.getByText(`Step ${i + 1} of 8`).isVisible()) await click('Next step');
 	}
+
+	return { click, url };
+}
+
+test('STEM grid activities filter, preview, save and reopen actual shapes', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(60000);
+	await login(page, 'teacher');
+	await page.goto('/studio/stem');
+	await page.getByRole('link', { name: 'Grid activities' }).click();
+	await expect(page.locator('article.panel')).toHaveCount(9);
+	await page.getByRole('link', { name: '7–9', exact: true }).click();
+	await expect(page.locator('article.panel')).toHaveCount(3);
+	await page.locator('#en article button').click();
+	await expect(page.locator('input[name=title]')).toHaveValue('Turn the seedling tray');
+	const unit = page.getByLabel('Measurement tool').nth(1);
+	await expect(unit).toHaveValue('tiles');
+	await unit.selectOption('fence');
+	await page.getByRole('button', { name: 'Preview step 5', exact: true }).click();
+	const studio = page.locator('.studio');
+	await studio.getByText('Fill a rectangle').click();
+	await studio.getByRole('button', { name: 'Fill 2 × 3' }).click();
+	await expect(studio.locator('.chosen strong')).toHaveText('10');
+	await page.getByText('Back to editing').click();
+	await unit.selectOption('tiles');
+	await page.locator('[name=status]').selectOption('published');
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	const { click } = await enterExperiment(page, context, '4 × 2');
+	await page.setViewportSize({ width: 375, height: 812 });
+	await studio.getByText('Fill a rectangle').click();
+	await click('Fill 2 × 3');
+	await expect(studio.locator('.chosen strong')).toHaveText('6');
+	await click('Design grid A2');
+	await click('Copy from A1');
+	await click('Row 1 · Column 1');
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByRole('button', { name: 'Row 1 · Column 2' })).toBeFocused();
+	await expect(studio.locator('.chosen strong')).toHaveText('5');
+	await click('Undo');
+	await expect(studio.locator('.chosen strong')).toHaveText('6');
+	await click('Clear this design');
+	await click('Row 6 · Column 6');
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved', {
+		timeout: 10000
+	});
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	await studio.screenshot({ path: test.info().outputPath('ui/design-grid.png') });
+	await page.reload();
+	await expect(studio.locator('.filled')).toHaveCount(6);
+	await click('Design grid A2');
+	await expect(page.getByRole('button', { name: 'Design grid A2' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(page.getByRole('button', { name: 'Row 6 · Column 6' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await click('I have tried it');
+	await expect(page.getByText('5 of 8 steps saved')).toBeVisible();
+	await click('Next step');
+	await page.getByText(/Saved results/).click();
+	await expect(page.locator('.results')).toContainText('A · 6 · 1 · —');
+	await click('Open step 5');
+	await expect(studio.locator('.filled')).toHaveCount(6);
+});
+
+test('STEM trials resume after reloading and a stale tab cannot overwrite the saved revision', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(60000);
+	await login(page, 'teacher');
+	await page.goto('/studio/stem');
+	await page.getByRole('link', { name: '7–9', exact: true }).click();
+	await expect(page.locator('#en article')).toHaveCount(4);
+	await page.locator('#en article[data-collection=lab] button').click();
+	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
+	const units = page.getByLabel('Measurement tool');
+	await expect(units.nth(1)).toHaveValue('cm');
+	await units.last().selectOption('count');
+	await page.locator('[name=status]').selectOption('published');
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(units.last()).toHaveValue('count');
+	const { click, url } = await enterExperiment(page, context, 'Keep the torch and screen fixed');
+	// A native submission can leave the learner on an action URL until the next reload.
+	const hero = await page.locator('input[name=hero_id]').first().inputValue();
+	await page.goto(url + '?/step&hero=' + hero);
 	const a = page.getByLabel('A · Trial 1 · cm');
 	const received = Promise.withResolvers<void>();
 	const release = Promise.withResolvers<void>();
