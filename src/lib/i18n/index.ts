@@ -1,5 +1,6 @@
 import { gridEn, gridLv, gridRu } from './grid';
 import { labEn, labLv, labRu } from './lab';
+import { spinEn, spinLv, spinRu } from './spinner';
 import { chartsEn, chartsLv, chartsRu } from './charts';
 import { learningEn, learningLv, learningRu } from './learning';
 
@@ -15,6 +16,7 @@ const en = {
 	...gridEn,
 	...chartsEn,
 	...labEn,
+	...spinEn,
 	brand: 'Laimīgi bērni',
 	navigation: 'Main navigation',
 	menu: 'Open navigation',
@@ -348,6 +350,7 @@ const lv: Messages = {
 	...gridLv,
 	...chartsLv,
 	...labLv,
+	...spinLv,
 	brand: 'Laimīgi bērni',
 	navigation: 'Galvenā navigācija',
 	menu: 'Atvērt izvēlni',
@@ -686,6 +689,7 @@ const ru: Messages = {
 	...gridRu,
 	...chartsRu,
 	...labRu,
+	...spinRu,
 	brand: 'Laimīgi bērni',
 	navigation: 'Основная навигация',
 	menu: 'Открыть меню',

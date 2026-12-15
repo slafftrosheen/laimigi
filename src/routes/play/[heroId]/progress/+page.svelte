@@ -4,13 +4,15 @@
 	import Emblem from '#lib/components/Emblem.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { activityWindow } from '#lib/learning/report';
+	import ExperimentBook from '#lib/components/ExperimentBook.svelte';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
 	let hero = $derived(data.hero);
 	let report = $derived(data.report);
 	let size = $state<7 | 28>(7);
-	let view = $derived(activityWindow(report.days, size));
+	let kind = $state<'all' | 'reading' | 'reflection' | 'choice'>('all');
+	let view = $derived(activityWindow(report.days, size, kind));
 	let chosen = $state('');
 	let selected = $derived(
 		view.visible.find((d) => d.date === chosen) ??
@@ -64,6 +66,15 @@
 					</button>{/each}
 			</div>
 		</div>
+		<label class="filter-kind">
+			{m.bookActivity}
+			<select bind:value={kind} onchange={() => (chosen = '')}>
+				<option value="all">{m.bookAllSteps}</option>
+				<option value="reading">{m.readingBlock}</option>
+				<option value="choice">{m.choiceBlock}</option>
+				<option value="reflection">{m.reflectionBlock}</option>
+			</select>
+		</label>
 		<p class="range">
 			{date.format(new Date(view.visible[0].date))} – {date.format(
 				new Date(view.visible[size - 1].date)
@@ -132,6 +143,12 @@
 			{/each}
 		</section>
 	</div>
+	<ExperimentBook
+		locale={data.locale}
+		language={hero.locale}
+		heroId={hero.id}
+		entries={data.notebook}
+	/>
 	{#if report.pending.length}
 		<section class="panel">
 			<h2>{m.reportOpen}</h2>
@@ -150,6 +167,23 @@
 </div>
 
 <style>
+	.filter-kind {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		flex-wrap: wrap;
+		font-size: 0.88rem;
+		margin-top: 16px;
+	}
+	.filter-kind select {
+		padding: 9px 12px;
+		max-width: 100%;
+		border-radius: 8px;
+		color: var(--forest);
+		background: #fff;
+		border: 1px solid var(--line);
+		font: inherit;
+	}
 	.dashboard {
 		max-width: 980px;
 		padding-block: 32px 70px;

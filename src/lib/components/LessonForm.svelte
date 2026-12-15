@@ -147,15 +147,17 @@
 			...blocks,
 			plan,
 			step(
-				studyUnit === 'balance'
-					? young
-						? text.beamYoung
-						: text.beamTask
-					: studyUnit === 'tiles'
-						? text.gridPrompt
-						: studyUnit === 'fence'
-							? text.fencePrompt
-							: text.trialStudy,
+				studyUnit === 'spinner'
+					? text.spinTask
+					: studyUnit === 'balance'
+						? young
+							? text.beamYoung
+							: text.beamTask
+						: studyUnit === 'tiles'
+							? text.gridPrompt
+							: studyUnit === 'fence'
+								? text.fencePrompt
+								: text.trialStudy,
 				studyUnit
 			),
 			step(young ? text.youngReview : text.reviewStudy)
@@ -442,6 +444,8 @@
 									</select>
 									{#if isGrid(block.unit)}<small>
 											{m.gridHint}
+										</small>{:else if block.unit === 'spinner'}<small>
+											{m.spinEditor}
 										</small>{:else if block.unit === 'balance'}<small>
 											{fields.age_band === '4-6' ? m.beamYoung : m.beamGuide}
 										</small>{/if}
@@ -450,7 +454,30 @@
 									<fieldset class="chart-config">
 										<legend>{m.chartSeries}</legend>
 										<div>
-											{#if block.unit === 'balance' && fields.age_band !== '4-6'}
+											{#if block.unit === 'spinner'}
+												{#each ['sunsA', 'sunsB'] as field (field)}
+													{@const key = field === 'sunsA' ? 'sunsA' : 'sunsB'}
+													<label class="field">
+														<span>{m.spinGold} {key === 'sunsA' ? 'A' : 'B'}</span>
+														<select
+															value={block[key] ?? (key === 'sunsA' ? 2 : 6)}
+															onchange={(e) => (block[key] = Number(e.currentTarget.value))}
+														>
+															{#each Array(9).keys() as n (n)}<option value={n}>
+																	{n} / 8
+																</option>{/each}
+														</select>
+													</label>
+												{/each}
+												<label class="field">
+													<span>{m.spinLimit}</span><select
+														value={block.spins ?? 8}
+														onchange={(e) => (block.spins = Number(e.currentTarget.value))}
+													>
+														{#each [4, 8, 16] as n (n)}<option value={n}>{n}</option>{/each}
+													</select>
+												</label>
+											{:else if block.unit === 'balance' && fields.age_band !== '4-6'}
 												<label class="field">
 													<span>{m.beamReach}</span>
 													<select

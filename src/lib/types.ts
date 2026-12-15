@@ -15,7 +15,17 @@ export const LOCATIONS = [
 ] as const;
 export type WorldLocation = (typeof LOCATIONS)[number];
 
-export const TRIAL_UNITS = ['off', 'count', 'cm', 's', 'ml', 'tiles', 'fence', 'balance'] as const;
+export const TRIAL_UNITS = [
+	'off',
+	'count',
+	'cm',
+	's',
+	'ml',
+	'tiles',
+	'fence',
+	'balance',
+	'spinner'
+] as const;
 export type TrialUnit = (typeof TRIAL_UNITS)[number];
 export interface ChartOptions {
 	labelA?: string;
@@ -23,6 +33,9 @@ export interface ChartOptions {
 	chart?: 'bars' | 'gap';
 }
 export interface TrialOptions extends ChartOptions {
+	sunsA?: number;
+	sunsB?: number;
+	spins?: number;
 	reach?: number;
 }
 export interface Measurements {

@@ -42,6 +42,10 @@ Still to implement: live scheduling/video, media uploads, bespoke mini-games, ri
 
 ## Progress charts
 
+Filter the daily chart by activity type to compare reading, questions or practical work across equal periods. The totals, days active and selected day’s lesson list follow the filter.
+
+The **Experiment notebook** lists saved experiments from the current lesson revisions. Expand a step to compare its trials or use **Incomplete pairs** to find unfinished work. Each mean uses only pairs with both readings. The mean absolute difference averages the size of each pair’s gap. A spinner set contributes one reading when complete. **Reopen experiment** returns to the measured step, including any saved partial set.
+
 In the hero world the chart above the lesson cards links to the five most recently updated lessons with steps and saved progress, within the current place filter. The filled segments count saved steps from the current revision. A learner still needs to confirm lesson completion to earn an award.
 
 Family and learner reward panels show new lesson awards on up to seven recent award dates in Riga time. Only one award per lesson and hero counts, even after a lesson is revised. Days without awards are omitted.

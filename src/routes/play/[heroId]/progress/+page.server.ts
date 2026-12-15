@@ -3,6 +3,7 @@ import { requireUser } from '#lib/server/auth';
 import { getHero, getFamily, PROGRESS_COLUMNS, BLOCK_PROGRESS_COLUMNS } from '#lib/server/content';
 import { uuid } from '#lib/validation';
 import { learningReport } from '#lib/learning/report';
+import { experimentBook, type SavedExperiment } from '#lib/learning/notebook';
 import type { Lesson, BlockProgress, LessonProgress } from '#lib/types';
 import type { PageServerLoad } from './$types';
 
@@ -25,7 +26,7 @@ export const load: PageServerLoad = async (event) => {
 	if (mode && mode.heroId !== id) error(403, 'forbidden');
 	const hero = await getHero(supabase, id);
 	if (!mode && (await getFamily(supabase, user.id)).id !== hero.family_id) error(404, 'not_found');
-	const [lessons, progress, steps] = await Promise.all([
+	const [lessons, progress, steps, entries] = await Promise.all([
 		pages<Pick<Lesson, 'id' | 'title' | 'blocks' | 'content_version'>>((a, b) =>
 			supabase
 				.from('lessons')
@@ -53,10 +54,21 @@ export const load: PageServerLoad = async (event) => {
 				.order('content_version')
 				.order('block_id')
 				.range(a, b)
+		),
+		pages<SavedExperiment>((a, b) =>
+			supabase
+				.from('lesson_measurements')
+				.select('child_profile_id,lesson_id,block_id,content_version,readings,revision')
+				.eq('child_profile_id', id)
+				.order('lesson_id')
+				.order('content_version')
+				.order('block_id')
+				.range(a, b)
 		)
 	]);
 	return {
 		hero: { id, nickname: hero.nickname, avatar: hero.avatar, locale: hero.locale },
+		notebook: experimentBook(id, lessons, entries),
 		report: learningReport(id, lessons, progress, steps, new Date())
 	};
 };

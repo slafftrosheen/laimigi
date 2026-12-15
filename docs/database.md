@@ -161,7 +161,10 @@ type AuthoredBlock =
 			id: UUID;
 			type: 'reflection';
 			prompt: string;
-			unit?: 'off' | 'count' | 'cm' | 's' | 'ml' | 'tiles' | 'fence' | 'balance';
+			unit?: 'off' | 'count' | 'cm' | 's' | 'ml' | 'tiles' | 'fence' | 'balance' | 'spinner';
+			spins?: 4 | 8 | 16;
+			sunsA?: number;
+			sunsB?: number;
 			reach?: number;
 			labelA?: string;
 			labelB?: string;
@@ -250,6 +253,8 @@ Apply the grid_experiments migration before enabling grid lessons. For tiles (ar
 
 Apply lesson_chart_options before saving named series or chart defaults. Both label strings are optional and limited to 40 characters each. Chart settings live in the versioned reflection block. The player derives the two chart views from the original readings. Changing views during play does not change any records.
 
-Apply balance_investigations before authoring beam activities. The reach is an optional integer from 2 to 5, defaulting to 5. For ages 4–6 both sides always use distance 1. Each non-null balance reading stores two single digits separated by x. The first is a count from 0 to 6 and the second is a distance from 1 to the effective reach. The chart multiplies the two factors. No raw trial records are needed by the progress dashboard.
+Apply balance_investigations before authoring beam activities. The reach is an optional integer from 2 to 5, defaulting to 5. For ages 4–6 both sides always use distance 1. Each non-null balance reading stores two single digits separated by x. The first is a count from 0 to 6 and the second is a distance from 1 to the effective reach. The chart multiplies the two factors.
+
+Apply spinner_experiments before authoring chance activities. Each wheel has eight equally likely slices. The first sunsA or sunsB slices show suns, with integer counts from 0 to 8 and defaults of 2 and 6. The set size defaults to 8. Each reading is null or an s followed by one digit per draw from 0 to 7, in order, up to the configured set size. The progress page converts the selected hero’s current measurements to numeric pairs on the server. Raw sequences and designs stay out of the report payload.
 
 The request client reads only the selected hero's current data. Row policies check ownership, child mode, publication, age and language. The authenticated save_measurements function checks the step order and expected measurement revision under the lesson progress lock. A partial save leaves step completion unchanged. Confirmation writes the table and submits the block in one transaction. Clearing a table saves nulls and advances its revision. Old lesson versions remain inaccessible through the read policy. Deleting the lesson or hero cascades to its tables.

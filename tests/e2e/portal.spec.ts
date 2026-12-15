@@ -58,7 +58,7 @@ test('STEM constructor previews trial results and duplicates a question with ind
 }) => {
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
-	await expect(page.locator('article.panel')).toHaveCount(54);
+	await expect(page.locator('article.panel')).toHaveCount(63);
 	await page
 		.locator('#en article[data-collection=classic]')
 		.last()
@@ -98,7 +98,7 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'admin');
 	await page.goto('/studio/stem');
-	await expect(page.locator('#lv article')).toHaveCount(18);
+	await expect(page.locator('#lv article')).toHaveCount(21);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	await page
 		.locator('#lv article')
@@ -200,6 +200,73 @@ async function enterExperiment(page: Page, context: BrowserContext, answer: stri
 
 	return { click, url };
 }
+
+test('STEM spinners preserve partial draws and the notebook reopens the measured step', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(80000);
+	await login(page, 'teacher');
+	await page.goto('/studio/stem');
+	await page.getByRole('link', { name: 'Chance spinners' }).click();
+	await expect(page.locator('article.panel')).toHaveCount(9);
+	await page.getByRole('link', { name: '7–9', exact: true }).click();
+	await expect(page.locator('article.panel')).toHaveCount(3);
+	await page.locator('#en article button').click();
+	const a = page.getByLabel('Sun slices A');
+	const b = page.getByLabel('Sun slices B');
+	await expect(a).toHaveValue('2');
+	await expect(b).toHaveValue('6');
+	await a.selectOption('8');
+	await b.selectOption('0');
+	await page.getByLabel('Spins per wheel per trial').selectOption('4');
+	await page.getByRole('button', { name: 'Preview step 5', exact: true }).click();
+	await page.getByRole('button', { name: 'Finish set A' }).click();
+	await expect(page.locator('.score').first()).toContainText('Suns · 4');
+	await page.getByText('Back to editing').click();
+	await page.locator('[name=status]').selectOption('published');
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(a).toHaveValue('8');
+	await expect(b).toHaveValue('0');
+	const { click } = await enterExperiment(page, context, 'Spin each wheel eight times');
+	await page.setViewportSize({ width: 375, height: 812 });
+	await click('Spin A');
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved', {
+		timeout: 10000
+	});
+	await page.reload();
+	await expect(page.locator('.score').first()).toContainText('Spins · 1/4');
+	await expect(page.locator('form figure.chart')).toHaveCount(0);
+	await click('Finish set A');
+	await click('Finish set B');
+	await expect(page.locator('form figure.chart .row > span')).toHaveText([
+		'4',
+		'0',
+		'—',
+		'—',
+		'—',
+		'—'
+	]);
+	await page.locator('.spinners').screenshot({ path: test.info().outputPath('ui/spinners.png') });
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	await click('I have tried it');
+	await expect(page.getByText('5 of 8 steps saved')).toBeVisible();
+	await page.locator('header a[href^="/play/"]').first().click();
+	await page.getByRole('link', { name: 'Learning progress', exact: true }).click();
+	await page.getByLabel('Activity type').selectOption('reflection');
+	await expect(page.locator('.dashboard dd')).toHaveText(['2', '0', '1 / 7']);
+	const book = page.locator('.notebook');
+	await expect(book.locator('.summary strong')).toHaveText(['1', '2', '1 / 3']);
+	await book.getByRole('button', { name: 'Incomplete pairs' }).click();
+	await book.locator('summary').click();
+	await expect(book.locator('.record')).toContainText('4 Suns');
+	await book.screenshot({ path: test.info().outputPath('ui/notebook.png') });
+	await book.getByRole('link', { name: 'Reopen experiment' }).click();
+	await expect(page.getByText('Step 5 of 8')).toBeVisible();
+	await expect(page.locator('.score').last()).toContainText('Spins · 4/4');
+});
 
 test('STEM balance investigations save both settings and update private activity charts', async ({
 	page,
@@ -410,7 +477,7 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
 	await page.getByRole('link', { name: '7–9', exact: true }).click();
-	await expect(page.locator('#en article')).toHaveCount(6);
+	await expect(page.locator('#en article')).toHaveCount(7);
 	await page.locator('#en article[data-collection=lab] button').click();
 	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
 	const units = page.getByLabel('Measurement tool');

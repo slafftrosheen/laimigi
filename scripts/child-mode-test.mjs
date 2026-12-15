@@ -410,6 +410,37 @@ try {
 		);
 		await db.query('delete from public.lessons where id=$1', [id]);
 	});
+	await test('spinner histories enforce sector, sample size, ownership and optimistic revision', async () => {
+		const create = (values) =>
+			save({
+				...labContent,
+				blocks: [
+					{ ...labContent.blocks[1], unit: 'spinner', spins: 4, sunsA: 0, sunsB: 8, ...values }
+				]
+			});
+		for (const bad of [
+			{ spins: 9 },
+			{ spins: '4' },
+			{ sunsA: -1 },
+			{ sunsB: 9 },
+			{ sunsA: 2.5 },
+			{ sunsB: null }
+		])
+			await denied(() => create(bad), '22023');
+		const id = await create({});
+		const record = (value, revision = 0, finish = false) =>
+			measure(active, [value, null, null, 's7620', null, null], revision, finish, 1, id);
+		for (const bad of ['s', 's8', 's12345', '0123', 1, true, {}])
+			await denied(() => record(bad), '22023');
+		assert.deepEqual(await record('s0'), { revision: 1 });
+		assert.deepEqual(await readLab('parent'), [
+			{ readings: ['s0', null, null, 's7620', null, null], revision: 1 }
+		]);
+		assert.deepEqual(await readLab('other'), []);
+		await denied(() => record('s1234'), '22023');
+		assert.equal((await record('s0000', 1, true)).completed_count, 1);
+		await db.query('delete from public.lessons where id=$1', [id]);
+	});
 	await test('balances preserve both factors, enforce the authored reach and reject stale edits', async () => {
 		const create = (reach) =>
 			save({ ...labContent, blocks: [{ ...labContent.blocks[1], unit: 'balance', reach }] });

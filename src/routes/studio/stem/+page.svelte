@@ -48,7 +48,7 @@
 		{/each}
 	</nav>
 	<nav class="bands" aria-label={m.measureTool}>
-		{#each [['', m.gridAll], ['grid', m.gridPatterns], ['data', m.chartCollection], ['balance', m.beamTool]] as [tool, name] (tool)}
+		{#each [['', m.gridAll], ['grid', m.gridPatterns], ['data', m.chartCollection], ['balance', m.beamTool], ['spinner', m.spinTool]] as [tool, name] (tool)}
 			<a
 				class="btn small"
 				class:secondary={data.tool !== tool}

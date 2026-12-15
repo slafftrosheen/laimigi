@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { getMessages, localeNames, locationLabel, leagueLabel } from '#lib/i18n/index';
 	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -65,6 +66,7 @@
 					locale={data.locale}
 					heroId={selectedHero?.id}
 					measurements={data.measurements}
+					initialExperiment={page.url.searchParams.get('experiment')}
 					blockProgress={data.blockProgress}
 					{progress}
 					{form}

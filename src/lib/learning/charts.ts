@@ -1,9 +1,19 @@
-import type { HeroReward, Lesson, LessonProgress, TrialUnit } from '#lib/types';
+import type { HeroReward, Lesson, LessonProgress, TrialUnit, TrialOptions } from '#lib/types';
+import { spinSummary, wheels } from './spinner';
 import { gridPattern, gridValue, isGrid } from './grid';
 import { balancePattern, moment } from './balance';
 
-export function pairedReadings(readings: (number | string | undefined | null)[], unit?: TrialUnit) {
-	const numeric = readings.map((value) => {
+export function pairedReadings(
+	readings: (number | string | undefined | null)[],
+	unit?: TrialUnit,
+	options: TrialOptions = {}
+) {
+	const numeric = readings.map((value, i) => {
+		if (unit === 'spinner') {
+			const { suns, size } = wheels(options);
+			const { count, hits } = spinSummary(value, suns[i < readings.length / 2 ? 0 : 1]);
+			return count === size ? hits : null;
+		}
 		if (unit === 'balance')
 			return typeof value === 'string' && balancePattern.test(value) ? moment(value) : null;
 		if (isGrid(unit))

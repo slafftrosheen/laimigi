@@ -17,7 +17,11 @@ export function learningReport(
 	const days = Array.from({ length: 56 }, (_, i) => ({
 		date: new Date(end - (55 - i) * day).toISOString().slice(0, 10),
 		count: 0,
-		lessons: {} as Record<string, number>
+		lessons: {} as Record<string, number>,
+		byType: { reading: {}, reflection: {}, choice: {} } as Record<
+			Lesson['blocks'][number]['type'],
+			Record<string, number>
+		>
 	}));
 	const byId = new Map(lessons.map((l) => [l.id, l]));
 	const current = new Map(
@@ -37,11 +41,12 @@ export function learningReport(
 	const saved = new Map<string, Set<string>>();
 	for (const step of steps) {
 		const lesson = byId.get(step.lesson_id);
+		const block = lesson?.blocks.find((b) => b.id === step.block_id);
 		if (
 			step.child_profile_id !== heroId ||
 			!lesson ||
 			lesson.content_version !== step.content_version ||
-			!lesson.blocks.some((b) => b.id === step.block_id)
+			!block
 		)
 			continue;
 		const ids = saved.get(lesson.id) ?? new Set<string>();
@@ -53,6 +58,8 @@ export function learningReport(
 		if (bucket) {
 			bucket.count++;
 			bucket.lessons[lesson.id] = (bucket.lessons[lesson.id] ?? 0) + 1;
+			const counts = bucket.byType[block.type];
+			counts[lesson.id] = (counts[lesson.id] ?? 0) + 1;
 		}
 	}
 	let completed = 0,
@@ -87,13 +94,24 @@ export function learningReport(
 		titles: Object.fromEntries(lessons.filter((l) => saved.has(l.id)).map((l) => [l.id, l.title]))
 	};
 }
-export function activityWindow(days: ReturnType<typeof learningReport>['days'], size: 7 | 28) {
-	const visible = days.slice(-size);
+export function activityWindow(
+	days: ReturnType<typeof learningReport>['days'],
+	size: 7 | 28,
+	kind: Lesson['blocks'][number]['type'] | 'all' = 'all'
+) {
+	const filtered =
+		kind === 'all'
+			? days
+			: days.map((d) => {
+					const lessons = d.byType[kind];
+					return { ...d, lessons, count: Object.values(lessons).reduce((sum, n) => sum + n, 0) };
+				});
+	const visible = filtered.slice(-size);
 	const total = (rows: typeof days) => rows.reduce((sum, d) => sum + d.count, 0);
 	return {
 		visible,
 		total: total(visible),
-		previous: total(days.slice(-size * 2, -size)),
+		previous: total(filtered.slice(-size * 2, -size)),
 		active: visible.filter((d) => d.count > 0).length,
 		max: Math.max(1, ...visible.map((d) => d.count))
 	};

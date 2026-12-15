@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { getMessages } from '#lib/i18n/index';
 	import type { Locale, ChartOptions, TrialUnit } from '#lib/types';
-	import { pairedReadings } from '#lib/learning/charts';
+	import type { pairedReadings } from '#lib/learning/charts';
 	import { trialLabel } from '#lib/learning/grid';
 	let {
-		readings,
+		pairs,
 		unit,
 		locale,
 		language,
 		options
 	}: {
-		readings: (number | string | undefined | null)[];
+		pairs: ReturnType<typeof pairedReadings>;
 		unit?: TrialUnit;
 		locale: Locale;
 		language: Locale;
@@ -19,14 +19,13 @@
 	let m = $derived(getMessages(locale));
 	let override = $state<'bars' | 'gap'>();
 	let gap = $derived((override ?? options.chart) === 'gap');
-	let pairs = $derived(pairedReadings(readings, unit));
 	let hasData = $derived(pairs.some((p) => p.a !== null || p.b !== null));
 	let hasPair = $derived(pairs.some((p) => p.gap !== null));
 	let top = $derived(
 		Math.max(0, ...pairs.flatMap((p) => (gap ? [p.gap ?? 0] : [p.a ?? 0, p.b ?? 0]))) || 1
 	);
 	let format = $derived(new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }));
-	let label = $derived(trialLabel(unit, m));
+	let label = $derived(unit === 'spinner' ? m.spinHits : trialLabel(unit, m));
 </script>
 
 {#if hasData}

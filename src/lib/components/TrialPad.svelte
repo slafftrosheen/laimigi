@@ -1,6 +1,8 @@
 <script lang="ts">
 	import DesignGrid from './DesignGrid.svelte';
 	import BalanceBeam from './BalanceBeam.svelte';
+	import SpinLab from './SpinLab.svelte';
+	import { pairedReadings } from '#lib/learning/charts';
 	import MeasurementChart from './MeasurementChart.svelte';
 	import type { TrialOptions } from '#lib/types';
 	import { isGrid, trialLabel } from '#lib/learning/grid';
@@ -51,7 +53,7 @@
 			})
 		)
 	);
-	let usesDesigns = $derived(isGrid(unit) || unit === 'balance');
+	let usesDesigns = $derived(isGrid(unit) || unit === 'balance' || unit === 'spinner');
 	let snapshot = $derived(JSON.stringify(usesDesigns ? designs : values.flat()));
 	let dirty = $derived(snapshot !== JSON.stringify(saved?.readings ?? initial));
 	let saveButton = $state<HTMLButtonElement>();
@@ -133,7 +135,9 @@
 					A · {options.labelA || 'A'}<br />B · {options.labelB || 'B'}
 				</p>
 			{/if}
-			{#if unit === 'balance'}
+			{#if unit === 'spinner'}
+				<SpinLab {locale} {options} bind:designs />
+			{:else if unit === 'balance'}
 				<p>{band === '4-6' ? m.beamYoung : m.beamGuide}</p>
 				<BalanceBeam {locale} reach={options.reach} bind:designs />
 			{:else if isGrid(unit)}
@@ -225,7 +229,7 @@
 				{language}
 				{options}
 				{unit}
-				readings={usesDesigns ? designs : values.flat()}
+				pairs={pairedReadings(usesDesigns ? designs : values.flat(), unit, options)}
 			/>
 			{#if canWrite}
 				<p role="status">

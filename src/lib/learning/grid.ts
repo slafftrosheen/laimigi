@@ -8,6 +8,7 @@ export function isGrid(unit?: TrialUnit): unit is 'tiles' | 'fence' {
 	return unit === 'tiles' || unit === 'fence';
 }
 export function trialLabel(unit: TrialUnit | undefined, m: Messages) {
+	if (unit === 'spinner') return m.spinTool;
 	if (unit === 'balance') return m.beamTool;
 	if (unit === 'tiles') return m.gridArea;
 	if (unit === 'fence') return m.gridPerimeter;

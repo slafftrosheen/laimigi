@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { gridPattern, gridValue, trialLabel } from '#lib/learning/grid';
-	import { balancePattern, moment } from '#lib/learning/balance';
+	import { gridPattern, trialLabel } from '#lib/learning/grid';
+	import { spinPattern } from '#lib/learning/spinner';
+	import { pairedReadings } from '#lib/learning/charts';
+	import { balancePattern } from '#lib/learning/balance';
 	import { enhance } from '$app/forms';
 	import { tick, untrack } from 'svelte';
 	import { formatMessage, getMessages, type Locale } from '#lib/i18n/index';
@@ -15,6 +17,7 @@
 		heroId = null,
 		blockProgress = [],
 		measurements = [],
+		initialExperiment = null,
 		progress,
 		form,
 		preview = false,
@@ -26,6 +29,7 @@
 		heroId?: string | null;
 		blockProgress?: BlockProgress[];
 		measurements?: Measurements[];
+		initialExperiment?: string | null;
 		progress?: LessonProgress;
 		form?: {
 			error?: unknown;
@@ -51,7 +55,20 @@
 		return local && local.revision > (remote?.revision ?? 0) ? local : remote;
 	}
 	let locked = $derived(busy || savingTrials);
-	let requestedIndex = $state<number | null>(untrack(() => (preview ? previewIndex : null)));
+	let requestedIndex = $state<number | null>(
+		untrack(() => {
+			if (preview) return previewIndex;
+			if (!initialExperiment || !measurements.some((item) => item.block_id === initialExperiment))
+				return null;
+			const target = lesson.blocks.findIndex(
+				(b) => b.type === 'reflection' && b.id === initialExperiment
+			);
+			const done = savedBlockIds(blockProgress, lesson, heroId);
+			return target >= 0 && lesson.blocks.slice(0, target).every((b) => done.has(b.id))
+				? target
+				: null;
+		})
+	);
 	let selectedOption = $state('');
 	const alreadyRewarded = untrack(() => rewardEarned);
 	let stepHeading: HTMLHeadingElement | undefined = $state();
@@ -59,31 +76,18 @@
 		lesson.blocks.flatMap((b, i) => {
 			const entry = latest(b.id);
 			if (b.type !== 'reflection' || !entry || !entry.readings.some((v) => v !== null)) return [];
-			const half = entry.readings.length / 2;
+			const pairs = pairedReadings(entry.readings, b.unit, b);
 			const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
-			const row = (start: number) =>
-				entry.readings
-					.slice(start, start + half)
-					.map((n) =>
-						n === null
-							? '—'
-							: fmt.format(
-									typeof n === 'string'
-										? b.unit === 'balance'
-											? moment(n)
-											: gridValue(n, b.unit)
-										: n
-								)
-					)
-					.join(' · ');
+			const row = (key: 'a' | 'b') =>
+				pairs.map((p) => (p[key] === null ? '—' : fmt.format(p[key]))).join(' · ');
 			return [
 				{
 					id: b.id,
 					options: b,
-					readings: entry.readings,
+					pairs,
 					index: i,
-					a: row(0),
-					b: row(half),
+					a: row('a'),
+					b: row('b'),
 					unit: trialLabel(b.unit, m)
 				}
 			];
@@ -184,11 +188,12 @@
 					<div class="results">
 						<strong>{m.stepLabel} {row.index + 1} {row.unit}</strong>
 						<span>A · {row.a}</span><span>B · {row.b}</span>
+						{#if row.options.unit === 'spinner'}<span>{m.spinChart}</span>{/if}
 						<MeasurementChart
 							{locale}
 							options={row.options}
 							unit={row.options.unit}
-							readings={row.readings}
+							pairs={row.pairs}
 							language={lesson.locale}
 						/>
 						<button
@@ -255,7 +260,9 @@
 									value === ''
 										? null
 										: typeof value === 'string' &&
-											  (gridPattern.test(value) || balancePattern.test(value))
+											  (gridPattern.test(value) ||
+													balancePattern.test(value) ||
+													spinPattern.test(value))
 											? value
 											: Number(value)
 								);
