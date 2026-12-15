@@ -53,6 +53,74 @@ test.beforeEach(async ({ request, context }) => {
 	await english(context);
 });
 
+test('STEM constructor previews trial results and duplicates a question with independent answers', async ({
+	page
+}) => {
+	await login(page, 'teacher');
+	await page.goto('/studio/stem');
+	await expect(page.locator('article.panel')).toHaveCount(9);
+	await page
+		.locator('#en article')
+		.last()
+		.getByRole('button', { name: 'Create editable draft' })
+		.click();
+	await expect(page.locator('input[name=title]')).toHaveValue('A precision stop by the Daugava');
+	await expect(page.locator('[data-block-id]')).toHaveCount(8);
+	const previewButton = page.getByRole('button', { name: 'Preview step 5', exact: true });
+	await previewButton.click();
+	const panel = page.locator('.editor-preview');
+	await expect(panel).toBeFocused();
+	await panel.getByText('Compare two tests').click();
+	for (const [name, row] of Object.entries({ A: [4, 0, 2], B: [0, 9, 0] })) {
+		for (const [index, n] of row.entries())
+			await panel.getByLabel(`${name} · Trial ${index + 1}`).fill(String(n));
+	}
+	await expect(panel.locator('output')).toHaveText('Mean · A 2 · B 3');
+	await panel.getByText('Clear measurements').click();
+	await expect(panel.locator('output')).toHaveText('Mean · A — · B —');
+	await panel.getByText('Back to editing').click();
+	await expect(previewButton).toBeFocused();
+	await page.getByRole('button', { name: 'Duplicate step 3', exact: true }).click();
+	await expect(page.locator('[data-block-id]')).toHaveCount(9);
+	const blocks = JSON.parse(await page.locator('input[name=blocks]').inputValue());
+	expect(blocks[3].id).not.toBe(blocks[2].id);
+	expect(blocks[3].correct_option_id).not.toBe(blocks[2].correct_option_id);
+	expect(blocks[3].correct_option_id).toBe(blocks[3].options[0].id);
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(page.locator('[data-block-id]')).toHaveCount(9);
+});
+
+test('STEM mobile preview keeps Latvian content independent of the admin interface', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await login(page, 'admin');
+	await page.goto('/studio/stem');
+	await expect(page.locator('#lv article')).toHaveCount(3);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	await page
+		.locator('#lv article')
+		.first()
+		.getByRole('button', { name: 'Create editable draft' })
+		.click();
+	await expect(page.locator('input[name=title]')).toHaveValue('Tilts papīra zaķim');
+	await page.getByRole('button', { name: 'Preview step 5', exact: true }).click();
+	const panel = page.locator('.editor-preview');
+	await expect(panel.locator('h2[lang=lv]')).toBeVisible();
+	await panel.getByText('Compare two tests').click();
+	await expect(panel.getByRole('spinbutton')).toHaveCount(2);
+	await panel.getByLabel('A · Trial 1').fill('1');
+	await panel.getByLabel('B · Trial 1').fill('3');
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	await panel.screenshot({ path: test.info().outputPath('ui/stem-mobile.png') });
+	await panel.getByRole('button', { name: /^Step 6:/ }).click();
+	await expect(panel.getByText('Compare two tests')).toBeHidden();
+	await panel.getByRole('button', { name: /^Step 8:/ }).click();
+	await expect(panel.getByLabel('B · Trial 1')).toHaveValue('3');
+});
+
 test('family creates a hero, enters the world, completes a published lesson and keeps progress', async ({
 	page,
 	request

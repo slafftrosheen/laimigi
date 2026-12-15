@@ -78,6 +78,29 @@ test('HTTP: verified server session carries a family through hero creation and l
 	);
 });
 
+test('HTTP: STEM copies only accept valid selections and always start as author drafts', async ({
+	request
+}) => {
+	await login(request, 'teacher');
+	expect(
+		(await submit(request, '/studio/stem', { locale: 'ru', age_band: '13-15' })).status()
+	).toBe(400);
+	const created = await submit(request, '/studio/stem', {
+		locale: 'ru',
+		age_band: '4-6',
+		status: 'published'
+	});
+	expect(created.status()).toBe(303);
+	const state = await (await request.get(`${fixture}/__test/state`)).json();
+	const id = created.headers().location.split('/').pop();
+	expect(state.lessons.find((l: { id: string }) => l.id === id)).toMatchObject({
+		status: 'draft',
+		locale: 'ru',
+		age_band: '4-6',
+		author_id: teacherId
+	});
+});
+
 test('HTTP: teacher material is created as draft, edited and published through real form actions', async ({
 	request
 }) => {
@@ -180,6 +203,10 @@ test('HTTP: unauthorized administration, staff AI and cross-origin form mutation
 	expect((await request.get('/admin/ai')).status()).toBe(403);
 	expect((await request.get('/admin/users')).status()).toBe(403);
 	expect((await request.get('/studio/coverage')).status()).toBe(403);
+	expect((await request.get('/studio/stem')).status()).toBe(403);
+	expect((await submit(request, '/studio/stem', { age_band: '4-6', locale: 'lv' })).status()).toBe(
+		403
+	);
 	const keyWrite = await submit(request, '/admin/ai?/save', {
 		provider: 'openai',
 		model: 'test-model',

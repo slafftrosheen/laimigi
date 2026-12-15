@@ -1,0 +1,133 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { enhance } from '$app/forms';
+	import { getMessages, localeNames, locales } from '#lib/i18n/index';
+	import Icon from '#lib/components/Icon.svelte';
+	import Notice from '#lib/components/Notice.svelte';
+	import type { PageProps } from './$types';
+	let { data, form }: PageProps = $props();
+	let m = $derived(getMessages(data.locale));
+	let busy = $state('');
+</script>
+
+<svelte:head><title>{m.stemLibrary} · Laimīgi bērni</title></svelte:head>
+<div class="container content-section">
+	<div class="page-heading">
+		<a class="text-link" href={resolve('/studio')}><Icon name="back" size={16} />{m.studio}</a>
+		<h1>{m.stemLibrary}</h1>
+		<p>{m.stemIntro}</p>
+	</div>
+	<Notice {form} locale={data.locale} />
+	<nav aria-label={m.contentLanguage}>
+		{#each locales as language (language)}
+			<a class="btn secondary small" href={`#${language}`} lang={language}>
+				{localeNames[language]}
+			</a>
+		{/each}
+	</nav>
+	{#each locales as language (language)}
+		<section id={language} aria-label={localeNames[language]}>
+			<h2 lang={language}>{localeNames[language]}</h2>
+			<div class="templates">
+				{#each data.templates.filter((item) => item.locale === language) as item (item.age_band)}
+					{@const key = language + item.age_band}
+					<article class="panel">
+						<div class="tags">
+							<span class="badge">{item.age_band.replace('-', '–')}</span>
+							<span>{m.lessonSteps} · {item.steps}</span>
+						</div>
+						<h3 lang={language}>{item.title}</h3>
+						<p lang={language}>{item.description}</p>
+						<details>
+							<summary>{m.stemMaterials}</summary>
+							<p lang={language}>{item.materials}</p>
+							<p>{m.stemSteps}</p>
+						</details>
+						<form
+							method="POST"
+							use:enhance={() => {
+								busy = key;
+								return async ({ update }) => {
+									try {
+										await update();
+									} finally {
+										busy = '';
+									}
+								};
+							}}
+						>
+							<input type="hidden" name="age_band" value={item.age_band} />
+							<input type="hidden" name="locale" value={language} />
+							<button class="btn small" disabled={!!busy}>
+								<Icon name="plus" size={16} />{busy === key ? m.saving : m.stemCopy}
+							</button>
+						</form>
+					</article>
+				{/each}
+			</div>
+		</section>
+	{/each}
+</div>
+
+<style>
+	nav,
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		align-items: center;
+	}
+	.tags {
+		justify-content: space-between;
+		font-size: 0.78rem;
+		color: var(--forest-2);
+	}
+	section {
+		padding-top: 32px;
+		scroll-margin-top: 16px;
+	}
+	h2 {
+		font-size: 2rem;
+		margin-bottom: 16px;
+	}
+	.templates {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+		gap: 18px;
+	}
+	article {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		min-width: 0;
+		padding: clamp(16px, 2vw, 26px);
+	}
+	article h3 {
+		font: 1.55rem/1.18 var(--font-display);
+		margin: 18px 0 8px;
+		overflow-wrap: anywhere;
+	}
+	article p {
+		font-size: 0.9rem;
+		line-height: 1.6;
+		margin: 0 0 14px;
+	}
+	details {
+		margin-bottom: 20px;
+		font-size: 0.85rem;
+	}
+	summary {
+		cursor: pointer;
+		font-weight: 650;
+		color: var(--forest-2);
+		padding: 8px 0;
+	}
+	form {
+		margin-top: auto;
+	}
+	button.btn {
+		white-space: normal;
+		text-align: left;
+		min-height: 44px;
+	}
+</style>

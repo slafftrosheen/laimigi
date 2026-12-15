@@ -81,6 +81,7 @@ npm run test:e2e
 - [Database schema, RLS and RPCs](docs/database.md)
 - [Application flows and architecture](docs/architecture.md)
 - [Interactive lessons and child mode](docs/learning-journey.md)
+- [STEM lesson templates and tutor review guide](docs/stem-lessons.md)
 - [Security boundaries and remaining work](SECURITY.md)
 
 ## AI credential handling

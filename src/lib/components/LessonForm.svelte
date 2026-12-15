@@ -31,6 +31,20 @@
 	let m = $derived(getMessages(locale));
 	let busy = $state(false);
 	let preview = $state(false);
+	let previewIndex = $state(0);
+	let previewPanel: HTMLElement | undefined = $state();
+	let returnButton: HTMLButtonElement | undefined;
+	async function showPreview(index: number, button: HTMLButtonElement) {
+		returnButton = button;
+		previewIndex = index;
+		preview = true;
+		await tick();
+		previewPanel?.focus();
+	}
+	function closePreview() {
+		preview = false;
+		returnButton?.focus();
+	}
 	let announcement = $state('');
 	let interactive = $state(false);
 	let settingsForm: HTMLFormElement;
@@ -112,6 +126,23 @@
 						};
 		blocks = [...blocks, block];
 		announcement = m.newStepFocus;
+		await focusStep(id);
+	}
+	async function duplicateStep(index: number) {
+		if (blocks.length >= 12) return;
+		const source = blocks[index];
+		const id = crypto.randomUUID();
+		let copy: AuthorLessonBlock = { ...source, id };
+		if (source.type === 'choice') {
+			const correct = source.options.findIndex((item) => item.id === source.correct_option_id);
+			const options = source.options.map((item) => ({ ...item, id: crypto.randomUUID() }));
+			copy = { ...source, id, options, correct_option_id: options[correct]?.id ?? '' };
+		}
+		blocks.splice(index + 1, 0, copy);
+		announcement = m.newStepFocus;
+		await focusStep(id);
+	}
+	async function focusStep(id: string) {
 		await tick();
 		editor
 			?.querySelector<HTMLInputElement | HTMLTextAreaElement>(
@@ -248,6 +279,28 @@
 			</noscript>
 			<fieldset class="interactive-fields" disabled={!interactive}>
 				<legend class="sr-only">{m.lessonSteps}</legend>
+				{#if blocks.length}
+					<nav class="outline" aria-label={m.stepOutline}>
+						{#each blocks as block, index (block.id)}
+							{@const label = block.type === 'reading' ? block.title : block.prompt}
+							<button
+								type="button"
+								title={label}
+								aria-label={`${m.stepLabel} ${index + 1} · ${label}`}
+								onclick={() => focusStep(block.id)}
+							>
+								<Icon
+									name={block.type === 'reading'
+										? 'library'
+										: block.type === 'choice'
+											? 'compass'
+											: 'workshop'}
+									size={15}
+								/>{index + 1}
+							</button>
+						{/each}
+					</nav>
+				{/if}
 				<div class="block-list">
 					{#each blocks as block, index (block.id)}
 						<section
@@ -267,6 +320,23 @@
 									</h4>
 								</div>
 								<div class="block-tools">
+									<button
+										type="button"
+										title={m.stepPreview}
+										aria-label={`${m.stepPreview} ${index + 1}`}
+										onclick={(event) => showPreview(index, event.currentTarget)}
+									>
+										<Icon name="eye" size={17} />
+									</button>
+									<button
+										type="button"
+										title={m.duplicateStep}
+										aria-label={`${m.duplicateStep} ${index + 1}`}
+										disabled={blocks.length >= 12}
+										onclick={() => duplicateStep(index)}
+									>
+										<Icon name="copy" size={17} />
+									</button>
 									<button
 										type="button"
 										aria-label={`${m.moveUp}: ${m.stepLabel} ${index + 1}`}
@@ -424,14 +494,22 @@
 					class="btn secondary"
 					disabled={!interactive}
 					aria-expanded={preview}
-					onclick={() => (preview = !preview)}
+					onclick={(event) => (preview ? closePreview() : showPreview(0, event.currentTarget))}
 				>
 					<Icon name="eye" size={17} />{preview ? m.closePreview : m.previewLesson}
 				</button>
 			</div>
 		</fieldset>
 	</form>
-	{#if preview}<section class="editor-preview" aria-label={m.previewLabel}>
+	{#if preview}<section
+			class="editor-preview"
+			aria-label={m.previewLabel}
+			tabindex="-1"
+			bind:this={previewPanel}
+		>
+			<button class="text-link" type="button" onclick={closePreview}>
+				<Icon name="back" size={16} />{m.backToStep}
+			</button>
 			<div class="section-heading">
 				<div>
 					<div class="eyebrow">{m.previewLabel}</div>
@@ -441,11 +519,55 @@
 			</div>
 			<p class="source-note">{m.unsavedPreview}</p>
 			<p class="preview-description">{fields.description}</p>
-			<LessonPlayer lesson={previewLesson} {locale} preview />
+			{#key previewIndex}
+				<LessonPlayer lesson={previewLesson} {locale} preview {previewIndex} />
+			{/key}
 		</section>{/if}
 </div>
 
 <style>
+	.outline {
+		display: flex;
+		gap: 6px;
+		flex-wrap: wrap;
+		margin-bottom: 16px;
+	}
+	.outline button {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		background: var(--paper);
+		color: var(--forest);
+		font-weight: 650;
+		min-height: 40px;
+		padding: 6px 11px;
+	}
+	.outline button:hover {
+		background: var(--sage);
+	}
+	.editor-block {
+		scroll-margin-top: 30px;
+	}
+	.editor-preview > button {
+		border: none;
+		background: none;
+		margin-bottom: 20px;
+		cursor: pointer;
+	}
+	.editor-block-toolbar {
+		flex-wrap: wrap;
+	}
+	.editor-block :global(input),
+	.editor-block :global(select),
+	.editor-block :global(textarea) {
+		min-width: 0;
+		max-width: 100%;
+	}
+	.block-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
 	.editor-fields,
 	.interactive-fields {
 		border: 0;

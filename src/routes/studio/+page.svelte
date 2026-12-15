@@ -23,6 +23,9 @@
 			<p>{m.studioIntro}</p>
 		</div>
 		<div class="studio-links">
+			<a class="btn" href={resolve('/studio/stem')}>
+				<Icon name="workshop" size={18} />{m.stemLibrary}
+			</a>
 			<a class="btn secondary" href={resolve('/studio/coverage')}>
 				<Icon name="globe" size={18} />{m.coverage}
 			</a>

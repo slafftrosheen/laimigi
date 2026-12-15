@@ -5,6 +5,7 @@
 	import { savedBlockIds } from '#lib/learning/presentation';
 	import type { BlockProgress, Lesson, LessonProgress, StepResult } from '#lib/types';
 	import Icon from './Icon.svelte';
+	import TrialPad from './TrialPad.svelte';
 	let {
 		lesson,
 		locale,
@@ -13,6 +14,7 @@
 		progress,
 		form,
 		preview = false,
+		previewIndex = 0,
 		rewardEarned = false
 	}: {
 		lesson: Lesson;
@@ -28,11 +30,12 @@
 			stepResult?: StepResult;
 		} | null;
 		preview?: boolean;
+		previewIndex?: number;
 		rewardEarned?: boolean;
 	} = $props();
 	let m = $derived(getMessages(locale));
 	let busy = $state(false);
-	let requestedIndex = $state<number | null>(null);
+	let requestedIndex = $state<number | null>(untrack(() => (preview ? previewIndex : null)));
 	let selectedOption = $state('');
 	const alreadyRewarded = untrack(() => rewardEarned);
 	let stepHeading: HTMLHeadingElement | undefined = $state();
@@ -109,7 +112,7 @@
 		</nav>
 		{#if lesson.body}<details class="player-overview">
 				<summary>{m.lessonOverview}</summary>
-				<div class="prose">{lesson.body}</div>
+				<div class="prose" lang={lesson.locale}>{lesson.body}</div>
 			</details>{/if}
 		{#if current}
 			<article class="step-content">
@@ -123,18 +126,28 @@
 						size={20}
 					/>{label(current.type)}
 				</div>
-				<h2 bind:this={stepHeading} tabindex="-1">
+				<h2
+					bind:this={stepHeading}
+					tabindex="-1"
+					lang={lesson.locale}
+					class:long={current.type !== 'reading' && current.prompt.length > 105}
+				>
 					{current.type === 'reading'
 						? current.title || m.readingBlock
 						: current.prompt || label(current.type)}
 				</h2>
 				{#if current.type === 'reading'}
-					<div class="prose reading-body">{current.body}</div>
+					<div class="prose reading-body" lang={lesson.locale}>{current.body}</div>
 					{#if lesson.age_band === '4-6'}<p class="player-help">
 							<Icon name="family" size={17} />{m.readingTogether}
 						</p>{/if}
 				{:else if current.type === 'reflection'}
 					<p class="reflection-hint"><Icon name="leaf" size={22} />{m.reflectionHint}</p>
+				{/if}
+				{#if lesson.location === 'workshop'}
+					{#key JSON.stringify([lesson.id, lesson.content_version, heroId, lesson.age_band])}
+						<TrialPad {locale} band={lesson.age_band} visible={current.type === 'reflection'} />
+					{/key}
 				{/if}
 				<form
 					method="POST"
@@ -172,7 +185,7 @@
 									/>
 									<span class="option-number" aria-hidden="true">
 										{String.fromCharCode(65 + index)}
-									</span><span>{option.label}</span>
+									</span><span lang={lesson.locale}>{option.label}</span>
 								</label>
 							{/each}
 						</fieldset>
@@ -372,6 +385,10 @@
 	.step-content h2:focus-visible {
 		outline: 2px solid #b7832d;
 		outline-offset: 6px;
+	}
+	.step-content h2.long {
+		font-size: clamp(1.15rem, 2vw, 1.5rem);
+		line-height: 1.45;
 	}
 	.reading-body {
 		margin-bottom: 25px;
