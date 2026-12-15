@@ -39,3 +39,9 @@ The UI derives level progress at 100 XP per level and three personal milestones:
 The SQL tests exercise real migrations in PGlite. HTTP tests run the actual SvelteKit server against an isolated Supabase protocol fixture. Neither replaces hosted Auth, PostgREST or Vercel integration checks. Apply every migration in order before running the new application against the shared development project.
 
 Still to implement: live scheduling/video, media uploads, bespoke mini-games, richer character customization, content translation linking, and subscriptions. Child-mode protection and its bearer-token/device limitations are described in [SECURITY.md](../SECURITY.md).
+
+## Progress charts
+
+In the hero world the chart above the lesson cards links to the five most recently updated lessons with steps and saved progress, within the current place filter. The filled segments count saved steps from the current revision. A learner still needs to confirm lesson completion to earn an award.
+
+Family and learner reward panels show new lesson awards on up to seven recent award dates in Riga time. Only one award per lesson and hero counts, even after a lesson is revised. Days without awards are omitted.

@@ -4,20 +4,23 @@ Teachers, admins and root admins can open **Studio → STEM templates** at `/stu
 
 Each copy has eight steps. Learners gather materials, predict an outcome, identify a fair test, follow the procedure, record observations, interpret sample data, explain a result and test an improvement. The two scored questions cover the test design and a supplied example. The learner's own results may differ from that example.
 
-| Ages  | Investigation      | Evidence to look for during adult review                                                                                                                            |
-| ----- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4–6   | Paper bridges      | With a grown-up, keep the gap fixed, compare flat and folded paper, count supported blocks and show the result with fingers or dots. Accept a tie.                  |
-| 7–9   | Rolling distance   | Hold the car, ramp and release point constant. Compare three runs per surface in centimetres. Ask what could explain variation between runs.                        |
-| 10–12 | Precision stop     | Alternate two starting points. Measure absolute errors from 50 cm, check **every** run against the 5 cm tolerance and compare means. Choose and test a third start. |
-| 4–6   | Block towers       | Count how many blocks stand for three seconds when the base changes. Keep the floor and blocks fixed.                                                               |
-| 7–9   | Shadow theatre     | Measure three shadow heights at each position. Keep the screen and torch fixed. Explain how a fuzzy edge affects measurement.                                       |
-| 10–12 | Paper spinner      | Change the blade angle and alternate three timed drops per design. Compare means and ranges, then discuss timing uncertainty.                                       |
-| 4–6   | Rabbit trail       | Keep both endpoints fixed. Compare the number of long and short paper strips needed to cover the trail without gaps.                                                |
-| 7–9   | Pendulum           | Time five complete swings from the same small starting angle. Keep the bob and the timekeeper fixed while changing the length.                                      |
-| 10–12 | Water displacement | Record the change in volume for each stone. Distinguish the spread of repeated readings from the accuracy of the measuring jug.                                     |
-| 4–6   | Leaf beds          | Rearrange the same number of leaves. Count each square once and compare the totals.                                                                                 |
-| 7–9   | Seedling tray      | Rotate rectangular arrays. Explain why exchanging rows and columns preserves the number of seedlings.                                                               |
-| 10–12 | Garden fence       | Keep the area at 12 squares. Compare exposed edges and justify which layout uses the least fencing.                                                                 |
+| Ages  | Investigation           | Evidence to look for during adult review                                                                                                                            |
+| ----- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4–6   | Paper bridges           | With a grown-up, keep the gap fixed, compare flat and folded paper, count supported blocks and show the result with fingers or dots. Accept a tie.                  |
+| 7–9   | Rolling distance        | Hold the car, ramp and release point constant. Compare three runs per surface in centimetres. Ask what could explain variation between runs.                        |
+| 10–12 | Precision stop          | Alternate two starting points. Measure absolute errors from 50 cm, check **every** run against the 5 cm tolerance and compare means. Choose and test a third start. |
+| 4–6   | Block towers            | Count how many blocks stand for three seconds when the base changes. Keep the floor and blocks fixed.                                                               |
+| 7–9   | Shadow theatre          | Measure three shadow heights at each position. Keep the screen and torch fixed. Explain how a fuzzy edge affects measurement.                                       |
+| 10–12 | Paper spinner           | Change the blade angle and alternate three timed drops per design. Compare means and ranges, then discuss timing uncertainty.                                       |
+| 4–6   | Rabbit trail            | Keep both endpoints fixed. Compare the number of long and short paper strips needed to cover the trail without gaps.                                                |
+| 7–9   | Pendulum                | Time five complete swings from the same small starting angle. Keep the bob and the timekeeper fixed while changing the length.                                      |
+| 10–12 | Water displacement      | Record the change in volume for each stone. Distinguish the spread of repeated readings from the accuracy of the measuring jug.                                     |
+| 4–6   | Leaf beds               | Rearrange the same number of leaves. Count each square once and compare the totals.                                                                                 |
+| 7–9   | Seedling tray           | Rotate rectangular arrays. Explain why exchanging rows and columns preserves the number of seedlings.                                                               |
+| 10–12 | Garden fence            | Keep the area at 12 squares. Compare exposed edges and justify which layout uses the least fencing.                                                                 |
+| 4–6   | A pattern of six shapes | Draw two repeating patterns of equal length. Tally circles and change one shape to make the counts equal.                                                           |
+| 7–9   | How long is my pencil?  | Pair each length estimate with its measurement. Explain how a zero difference relates to rounding.                                                                  |
+| 10–12 | The number search race  | Compare linear and binary search on the same ordered list. Include successful checks and test all targets before drawing conclusions.                               |
 
 These are adaptations of engineering practices for mixed ages. The references are [NGSS K–2 comparison of designs](https://www.nextgenscience.org/sites/default/files/evidence_statement/black_white/K-2%20ETS1%20Evidence%20Statements%20June%202015%20asterisks.pdf#page=3), [3–5 fair tests](https://www.nextgenscience.org/search-standards?keys=3-5-ETS1-3) and [middle school evaluation of design data](https://www.nextgenscience.org/sites/default/files/evidence_statement/black_white/MS-ETS1-3%20Evidence%20Statements%20June%202015%20asterisks.pdf). They do not establish formal standards alignment or local curriculum approval.
 
@@ -32,6 +35,10 @@ These are adaptations of engineering practices for mixed ages. The references ar
 ## Saving experiments
 
 Select **Grid activities** in the gallery to find the garden investigations. Choose area or perimeter in the constructor to set the value shown for each design. On the 6 × 6 board, tap a square or use arrow keys and Space. Older learners can fill a rectangle. Copy a design to vary one feature. Undo works separately for each design during the current visit. The player saves shapes and recalculates the totals when reopened. Perimeter counts every exposed edge, including the edges of holes and separate pieces. Adults check the design constraints and the learner's explanation.
+
+Choose **Data activities** for lessons that focus on comparing paired observations. In **Chart settings**, enter short names for A and B in the lesson language. Choose the initial view and preview with sample readings before publishing. Changing a published lesson’s chart settings creates a new revision.
+
+**Side by side** shows paired measurements on a common scale starting at zero. **Difference** shows the absolute difference within each pair, in the same units. Keep trial order consistent. A dash means a missing value. A zero is a recorded value. Learners can switch views as they work and in **Saved results**.
 
 With JavaScript enabled, valid entries save 1.5 seconds after the last edit. Wait for the saved message before leaving. **Save measurements** sends a partial table immediately. Confirming the step also saves the table and advances progress. Saving measurements alone never completes a step. Each reflection has a separate table under **Saved results** in the current revision. Clearing a table also triggers saving. If saving fails, the current entries stay in the open player. Retry manually for a connection failure. Record any unsaved designs or numbers before reloading after a conflict.
 

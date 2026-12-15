@@ -7,6 +7,7 @@
 	import type { BlockProgress, Lesson, LessonProgress, StepResult, Measurements } from '#lib/types';
 	import Icon from './Icon.svelte';
 	import TrialPad from './TrialPad.svelte';
+	import MeasurementChart from './MeasurementChart.svelte';
 	let {
 		lesson,
 		locale,
@@ -69,6 +70,8 @@
 			return [
 				{
 					id: b.id,
+					options: b,
+					readings: entry.readings,
 					index: i,
 					a: row(0),
 					b: row(half),
@@ -172,6 +175,13 @@
 					<div class="results">
 						<strong>{m.stepLabel} {row.index + 1} {row.unit}</strong>
 						<span>A · {row.a}</span><span>B · {row.b}</span>
+						<MeasurementChart
+							{locale}
+							options={row.options}
+							unit={row.options.unit}
+							readings={row.readings}
+							language={lesson.locale}
+						/>
 						<button
 							class="text-link"
 							type="button"
@@ -290,6 +300,8 @@
 							{#key [lesson.age_band, b.unit, measurements.find((item) => item.block_id === b.id)?.revision].join('/')}
 								<TrialPad
 									{locale}
+									language={lesson.locale}
+									options={b}
 									{saved}
 									{savingTrials}
 									failed={failedSteps[b.id] ?? ''}

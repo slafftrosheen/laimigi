@@ -438,6 +438,48 @@
 									</select>
 									{#if isGrid(block.unit)}<small>{m.gridHint}</small>{/if}
 								</label>
+								{#if block.unit ? block.unit !== 'off' : fields.location === 'workshop'}
+									<fieldset class="chart-config">
+										<legend>{m.chartSeries}</legend>
+										<div>
+											<label class="field">
+												<span>{m.chartNameA}</span>
+												<input
+													lang={fields.locale}
+													maxlength="40"
+													placeholder="A"
+													value={block.labelA ?? ''}
+													oninput={(event) =>
+														(block.labelA = event.currentTarget.value || undefined)}
+												/>
+											</label>
+											<label class="field">
+												<span>{m.chartNameB}</span>
+												<input
+													lang={fields.locale}
+													maxlength="40"
+													placeholder="B"
+													value={block.labelB ?? ''}
+													oninput={(event) =>
+														(block.labelB = event.currentTarget.value || undefined)}
+												/>
+											</label>
+											<label class="field">
+												<span>{m.chartSetting}</span>
+												<select
+													value={block.chart ?? 'bars'}
+													onchange={(event) =>
+														(block.chart = event.currentTarget.value === 'gap' ? 'gap' : 'bars')}
+												>
+													<option value="bars">{m.chartBars}</option><option value="gap">
+														{m.chartGap}
+													</option>
+												</select>
+											</label>
+										</div>
+										<small>{m.chartHelp}</small>
+									</fieldset>
+								{/if}
 								<label class="field">
 									<span>{m.reflectionPrompt}</span><textarea
 										required
@@ -602,6 +644,28 @@
 </div>
 
 <style>
+	.chart-config {
+		margin: 0;
+		min-width: 0;
+		border: 1px solid var(--line);
+		border-radius: 12px;
+		padding: 12px;
+	}
+	.chart-config legend {
+		font-weight: 650;
+		font-size: 0.9rem;
+	}
+	.chart-config div {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+		gap: 10px;
+	}
+	.chart-config small {
+		display: block;
+		color: var(--muted);
+		margin-top: 8px;
+		line-height: 1.5;
+	}
 	.study-builder {
 		display: flex;
 		flex-wrap: wrap;

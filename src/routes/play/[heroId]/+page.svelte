@@ -13,6 +13,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import LessonCard from '#lib/components/LessonCard.svelte';
 	import RewardTrail from '#lib/components/RewardTrail.svelte';
+	import { lessonSteps } from '#lib/learning/charts';
 	import { latestUnfinishedLesson, heroRewardSummary } from '#lib/learning/presentation';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
@@ -38,6 +39,7 @@
 	);
 	let resume = $derived(latestUnfinishedLesson(data.lessons, data.progress, data.hero.id));
 	let summary = $derived(heroRewardSummary(data.rewards, data.hero.id));
+	let recent = $derived(lessonSteps(lessons, data.progress, data.hero.id));
 </script>
 
 <svelte:head><title>{data.hero.nickname} · {m.worldTitle}</title></svelte:head>
@@ -108,6 +110,20 @@
 				<span class="badge">{data.hero.locale.toUpperCase()} · {data.hero.age_band}</span>
 			</div>
 		</div>
+		{#if recent.length}
+			<figure class="steps" aria-label={m.chartSteps}>
+				<figcaption>{m.chartSteps}</figcaption>
+				{#each recent as row (row.id)}
+					<a href={resolve(`/learn/[lessonId]?hero=${data.hero.id}`, { lessonId: row.id })}>
+						<span lang={data.hero.locale}>{row.title}</span>
+						<strong>{row.done} / {row.total}</strong>
+						<div class="segments" aria-hidden="true">
+							{#each Array(row.total).keys() as i (i)}<i class:done={i < row.done}></i>{/each}
+						</div>
+					</a>
+				{/each}
+			</figure>
+		{/if}
 		{#if lessons.length}<div class="lesson-grid">
 				{#each lessons as lesson (lesson.id)}<LessonCard
 						{lesson}
@@ -138,6 +154,47 @@
 </div>
 
 <style>
+	.steps {
+		margin: 0 0 24px;
+		padding: 18px 22px;
+		background: #fffdf6;
+		color: var(--ink);
+		border: 1px solid var(--line);
+		border-radius: 18px;
+	}
+	.steps figcaption {
+		font: 650 1.15rem var(--font-display);
+		margin-bottom: 6px;
+	}
+	.steps a {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: 7px 12px;
+		color: var(--forest);
+		font-size: 0.92rem;
+		padding: 10px 0;
+	}
+	.steps a:hover span {
+		text-decoration: underline;
+	}
+	.steps span {
+		overflow-wrap: anywhere;
+	}
+	.segments {
+		grid-column: 1/-1;
+		display: flex;
+		gap: 4px;
+	}
+	.segments i {
+		flex: 1;
+		height: 10px;
+		border-radius: 4px;
+		background: #e2e8d9;
+	}
+	.segments .done {
+		background: #29735b;
+	}
 	.hero-heading,
 	.hero-stat,
 	.lesson-controls,

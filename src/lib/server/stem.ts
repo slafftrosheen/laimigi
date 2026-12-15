@@ -1,4 +1,5 @@
 import { gardens } from './gardens.ts';
+import { dataStudies } from './data-studies.ts';
 import { fieldwork } from './fieldwork.ts';
 import { experiments } from './experiments.ts';
 import type { AgeBand, AuthorLessonBlock, Locale } from '#lib/types';
@@ -295,21 +296,26 @@ const targets: Record<Locale, Investigation> = {
 
 const investigations = { '4-6': bridges, '7-9': tracks, '10-12': targets };
 
-export const collections = ['classic', 'lab', 'field', 'garden'] as const;
+export const collections = ['classic', 'lab', 'field', 'garden', 'data'] as const;
 export function stemDraft(
 	age_band: AgeBand,
 	locale: Locale,
 	collection: (typeof collections)[number] = 'classic'
 ) {
 	const units = {
+		data: { '4-6': 'count', '7-9': 'cm', '10-12': 'count' },
 		garden: { '4-6': 'tiles', '7-9': 'tiles', '10-12': 'fence' },
 		lab: { '4-6': 'count', '7-9': 'cm', '10-12': 's' },
 		field: { '4-6': 'count', '7-9': 's', '10-12': 'ml' }
 	} as const;
 	const unit = collection === 'classic' ? undefined : units[collection][age_band];
-	const source = { classic: investigations, lab: experiments, field: fieldwork, garden: gardens }[
-		collection
-	][age_band][locale];
+	const source = {
+		classic: investigations,
+		lab: experiments,
+		field: fieldwork,
+		garden: gardens,
+		data: dataStudies
+	}[collection][age_band][locale];
 	const titles = headings[locale];
 	const id = () => crypto.randomUUID();
 	const read = (index: number, body: string): AuthorLessonBlock => ({
@@ -322,6 +328,7 @@ export function stemDraft(
 		id: id(),
 		type: 'reflection',
 		prompt,
+		...(measure && collection === 'data' ? dataStudies[age_band][locale].options : {}),
 		...(unit ? { unit: measure ? unit : ('off' as const) } : {})
 	});
 	function question([prompt, labels, correct]: Question): AuthorLessonBlock {

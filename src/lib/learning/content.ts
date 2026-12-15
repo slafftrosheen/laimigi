@@ -12,6 +12,9 @@ const reflection = z.strictObject({
 	id: z.uuid(),
 	type: z.literal('reflection'),
 	unit: z.enum(TRIAL_UNITS).optional(),
+	labelA: z.string().max(40).optional(),
+	labelB: z.string().max(40).optional(),
+	chart: z.enum(['bars', 'gap']).optional(),
 	prompt: z.string().trim().min(1).max(1_200)
 });
 const choice = z.strictObject({

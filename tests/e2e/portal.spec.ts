@@ -58,7 +58,7 @@ test('STEM constructor previews trial results and duplicates a question with ind
 }) => {
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
-	await expect(page.locator('article.panel')).toHaveCount(36);
+	await expect(page.locator('article.panel')).toHaveCount(45);
 	await page
 		.locator('#en article[data-collection=classic]')
 		.last()
@@ -98,7 +98,7 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'admin');
 	await page.goto('/studio/stem');
-	await expect(page.locator('#lv article')).toHaveCount(12);
+	await expect(page.locator('#lv article')).toHaveCount(15);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	await page
 		.locator('#lv article')
@@ -201,6 +201,75 @@ async function enterExperiment(page: Page, context: BrowserContext, answer: stri
 	return { click, url };
 }
 
+test('STEM charts keep tutor labels and compare matching trials in saved results', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(60000);
+	await login(page, 'teacher');
+	await page.goto('/studio/stem');
+	await page.getByRole('link', { name: 'Data activities' }).click();
+	await expect(page.locator('article.panel')).toHaveCount(9);
+	await page.getByRole('link', { name: '7–9', exact: true }).click();
+	await expect(page.locator('article.panel')).toHaveCount(3);
+	await page.locator('#en article button').click();
+	await expect(page.getByLabel('Name for A')).toHaveValue('Estimate');
+	await page.getByLabel('Name for A').fill('My guess');
+	await expect(page.getByLabel('Opening chart')).toHaveValue('gap');
+	await page.getByLabel('Opening chart').selectOption('bars');
+	await page.getByRole('button', { name: 'Preview step 5', exact: true }).click();
+	await page.getByLabel('A · Trial 1 · cm').fill('7');
+	const chart = page.getByRole('figure', { name: 'Measurement chart' });
+	await expect(chart).toContainText('My guess');
+	await expect(chart.getByRole('button', { name: 'Side by side' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await chart.getByText('Difference', { exact: true }).click();
+	await expect(chart).toContainText('Enter A and B');
+	await page.getByText('Back to editing').click();
+	await page.locator('[name=status]').selectOption('published');
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel('Opening chart')).toHaveValue('bars');
+	const { click } = await enterExperiment(
+		page,
+		context,
+		'Line up one end with zero and read the other end'
+	);
+	await page.setViewportSize({ width: 375, height: 812 });
+	for (const [name, value] of [
+		['A · Trial 1', '12'],
+		['B · Trial 1', '9.5'],
+		['A · Trial 2', '0'],
+		['B · Trial 2', '0']
+	]) {
+		await page.getByLabel(name + ' · cm').fill(value);
+	}
+	const live = page.locator('form figure.chart');
+	await expect(live).toContainText('My guess');
+	await expect(live.locator('.row span')).toHaveText(['12', '9.5', '0', '0', '—', '—']);
+	await live.screenshot({ path: test.info().outputPath('ui/pairs.png') });
+	await live.getByRole('button', { name: 'Difference' }).click();
+	await expect(live.locator('.row > span')).toHaveText(['2.5', '0', '—']);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	await click('I have tried it');
+	await expect(page.getByText('5 of 8 steps saved')).toBeVisible();
+	await page.reload();
+	await page.getByText(/Saved results/).click();
+	await expect(page.locator('.results figure .row span')).toHaveText([
+		'12',
+		'9.5',
+		'0',
+		'0',
+		'—',
+		'—'
+	]);
+	await page.locator('header a[href^="/play/"]').first().click();
+	await expect(page.getByRole('figure', { name: /Recent lessons/ })).toContainText('5 / 8');
+});
+
 test('STEM grid activities filter, preview, save and reopen actual shapes', async ({
 	page,
 	context
@@ -275,7 +344,7 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
 	await page.getByRole('link', { name: '7–9', exact: true }).click();
-	await expect(page.locator('#en article')).toHaveCount(4);
+	await expect(page.locator('#en article')).toHaveCount(5);
 	await page.locator('#en article[data-collection=lab] button').click();
 	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
 	const units = page.getByLabel('Measurement tool');
@@ -374,6 +443,9 @@ test('family creates a hero, enters the world, completes a published lesson and 
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Completed', exact: true })).toBeDisabled();
 	await capture(page, 'completed-lesson-mobile');
+	await expect(
+		page.getByRole('figure', { name: 'New lesson awards' }).locator('.day strong')
+	).toHaveText('1');
 	const state = await (await request.get(`${fixture}/__test/state`)).json();
 	expect(state.children).toHaveLength(1);
 	expect(state.children[0]).toMatchObject({ age_band: '7-9', avatar: 'compass', locale: 'en' });

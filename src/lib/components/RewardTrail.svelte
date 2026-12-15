@@ -3,6 +3,7 @@
 	import { heroRewardSummary, type AchievementId } from '#lib/learning/presentation';
 	import type { ChildProfile, HeroReward } from '#lib/types';
 	import Icon from './Icon.svelte';
+	import { rewardDays } from '#lib/learning/charts';
 	let {
 		hero,
 		rewards,
@@ -18,6 +19,11 @@
 	} = $props();
 	let m = $derived(getMessages(locale));
 	let summary = $derived(heroRewardSummary(rewards, hero.id));
+	let days = $derived(rewardDays(rewards, hero.id));
+	let maxAwards = $derived(Math.max(1, ...days.map((d) => d.count)));
+	let date = $derived(
+		new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+	);
 	let suffix = $derived(hero.age_band === '4-6' ? '46' : hero.age_band === '7-9' ? '79' : '1012');
 	const icons: Record<AchievementId, string> = {
 		first: 'compass',
@@ -41,6 +47,21 @@
 		<progress max="100" value={summary.levelXP} aria-label={m.levelProgress}></progress>
 		<span>{formatMessage(m.nextLevel, { xp: summary.nextLevelXP })}</span>
 	</div>
+	{#if days.length}
+		<figure class="days" aria-label={m.chartDays}>
+			<figcaption>{m.chartDays}</figcaption>
+			<div class="columns">
+				{#each days as day (day.date)}
+					<div class="day">
+						<strong>{day.count}</strong>
+						<div class="column" style:height={(day.count / maxAwards) * 62 + 'px'}></div>
+						<time datetime={day.date} title={day.date}>{date.format(new Date(day.date))}</time>
+					</div>
+				{/each}
+			</div>
+			<small>{m.chartDaysNote}</small>
+		</figure>
+	{/if}
 	{#if !compact}
 		<div class="collection-heading">
 			<h2>{m.achievements}</h2>
@@ -72,6 +93,51 @@
 </section>
 
 <style>
+	.days {
+		margin: 18px 0 0;
+		min-width: 0;
+		padding: 14px 0;
+		border-block: 1px solid var(--reward-border);
+	}
+	.days figcaption {
+		font-size: 0.92rem;
+		font-weight: 650;
+	}
+	.columns {
+		display: flex;
+		align-items: end;
+		gap: 4px;
+		margin: 12px 0;
+		max-width: 510px;
+	}
+	.day {
+		display: grid;
+		grid-template-rows: auto auto 2.4em;
+		justify-items: center;
+		min-width: 0;
+		flex: 1;
+		max-width: 68px;
+		font-size: 0.73rem;
+		line-height: 1.15;
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+	.day strong {
+		font-size: 0.93rem;
+	}
+	.column {
+		width: 60%;
+		max-width: 28px;
+		border-radius: 6px 6px 0 0;
+		background: #429783;
+		align-self: end;
+		margin: 4px 0;
+	}
+	.days small {
+		font-size: 0.75rem;
+		color: var(--reward-muted);
+		line-height: 1.45;
+	}
 	.reward-trail {
 		--reward-ink: var(--ink);
 		--reward-muted: var(--muted);

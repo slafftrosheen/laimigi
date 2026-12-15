@@ -1,4 +1,5 @@
 import { gridEn, gridLv, gridRu } from './grid';
+import { chartsEn, chartsLv, chartsRu } from './charts';
 import { learningEn, learningLv, learningRu } from './learning';
 
 export const locales = ['lv', 'ru', 'en'] as const;
@@ -11,6 +12,7 @@ export function isLocale(value: unknown): value is Locale {
 const en = {
 	...learningEn,
 	...gridEn,
+	...chartsEn,
 	brand: 'Laimīgi bērni',
 	navigation: 'Main navigation',
 	menu: 'Open navigation',
@@ -342,6 +344,7 @@ export type Messages = { [K in MessageKey]: string };
 const lv: Messages = {
 	...learningLv,
 	...gridLv,
+	...chartsLv,
 	brand: 'Laimīgi bērni',
 	navigation: 'Galvenā navigācija',
 	menu: 'Atvērt izvēlni',
@@ -678,6 +681,7 @@ const lv: Messages = {
 const ru: Messages = {
 	...learningRu,
 	...gridRu,
+	...chartsRu,
 	brand: 'Laimīgi bērni',
 	navigation: 'Основная навигация',
 	menu: 'Открыть меню',

@@ -392,6 +392,24 @@ try {
 		await db.query('delete from public.lessons where id in ($1,$2)', [lab, draftLab]);
 		assert.equal(await scalar('select count(*)::int from public.lesson_measurements'), 0);
 	});
+	await test('chart settings survive a save and reject malformed fields', async () => {
+		const step = { ...labContent.blocks[1], chart: 'gap', labelA: 'Minējums', labelB: 'Mērījums' };
+		const create = (changes) => save({ ...labContent, blocks: [{ ...step, ...changes }] });
+		for (const bad of [
+			{ chart: 'line' },
+			{ labelA: 'x'.repeat(41) },
+			{ labelB: null },
+			{ labelA: {} },
+			{ chart: 7 }
+		])
+			await denied(() => create(bad), '22023');
+		const id = await create({});
+		assert.deepEqual(
+			await scalar('select blocks -> 0 from public.lessons where id=$1', [id]),
+			step
+		);
+		await db.query('delete from public.lessons where id=$1', [id]);
+	});
 	await test('grid lessons preserve each design, reject mixed payloads and isolate hero and revision', async () => {
 		const mask = '111000'.repeat(4) + '000000'.repeat(2);
 		for (const unit of ['tiles', 'fence']) {

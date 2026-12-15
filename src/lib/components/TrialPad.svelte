@@ -1,5 +1,7 @@
 <script lang="ts">
 	import DesignGrid from './DesignGrid.svelte';
+	import MeasurementChart from './MeasurementChart.svelte';
+	import type { ChartOptions } from '#lib/types';
 	import { isGrid, trialLabel } from '#lib/learning/grid';
 	import { getMessages } from '#lib/i18n/index';
 	import { untrack } from 'svelte';
@@ -7,6 +9,8 @@
 	import type { AgeBand, Locale, TrialUnit, Measurements } from '#lib/types';
 	let {
 		locale,
+		language,
+		options,
 		band,
 		visible,
 		unit,
@@ -17,6 +21,8 @@
 		busy
 	}: {
 		locale: Locale;
+		language: Locale;
+		options: ChartOptions;
 		band: AgeBand;
 		visible: boolean;
 		unit?: TrialUnit;
@@ -120,6 +126,11 @@
 			<summary>{m.compareTrials}{label ? ' · ' + label : ''}</summary>
 			{#if canWrite}<input type="hidden" name="revision" value={saved?.revision ?? 0} />{/if}
 			<p>{canWrite ? m.trialNote : m.previewTrials}</p>
+			{#if options.labelA || options.labelB}
+				<p lang={language} class="names">
+					A · {options.labelA || 'A'}<br />B · {options.labelB || 'B'}
+				</p>
+			{/if}
 			{#if isGrid(unit)}
 				<DesignGrid {unit} {locale} bind:designs />
 			{:else}
@@ -204,6 +215,13 @@
 					</p>
 				{/if}
 			{/if}
+			<MeasurementChart
+				{locale}
+				{language}
+				{options}
+				{unit}
+				readings={isGrid(unit) ? designs : values.flat()}
+			/>
 			{#if canWrite}
 				<p role="status">
 					{savingTrials
@@ -241,6 +259,11 @@
 	</fieldset>{/if}
 
 <style>
+	.names {
+		font-weight: 650;
+		overflow-wrap: anywhere;
+		line-height: 1.65;
+	}
 	.trial {
 		min-width: 0;
 	}

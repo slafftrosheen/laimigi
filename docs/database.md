@@ -162,6 +162,9 @@ type AuthoredBlock =
 			type: 'reflection';
 			prompt: string;
 			unit?: 'off' | 'count' | 'cm' | 's' | 'ml' | 'tiles' | 'fence';
+			labelA?: string;
+			labelB?: string;
+			chart?: 'bars' | 'gap';
 	  };
 ```
 
@@ -243,5 +246,7 @@ The project deliberately has no real family seed data and no embedded credential
 Apply the lesson_measurements migration before deploying the learner and constructor changes. The optional reflection unit is part of the sanitized block and changes the lesson revision. A missing unit keeps the existing location default. Each step stores one A/B table per hero and lesson revision. Missing entries are null. Counts must be integers. Other numeric entries allow up to three decimal places from 0 to 9999.
 
 Apply the grid_experiments migration before enabling grid lessons. For tiles (area) and fence (perimeter), each non-null reading is a 36-character string of zeros and ones in row order from top left. The server and database validate the format. The player derives area and perimeter from the saved designs. An all-zero grid measures zero and a null entry has no measurement.
+
+Apply lesson_chart_options before saving named series or chart defaults. Both label strings are optional and limited to 40 characters each. Chart settings live in the versioned reflection block. The player derives the two chart views from the original readings. Changing views during play does not change any records.
 
 The request client reads only the selected hero's current data. Row policies check ownership, child mode, publication, age and language. The authenticated save_measurements function checks the step order and expected measurement revision under the lesson progress lock. A partial save leaves step completion unchanged. Confirmation writes the table and submits the block in one transaction. Clearing a table saves nulls and advances its revision. Old lesson versions remain inaccessible through the read policy. Deleting the lesson or hero cascades to its tables.
