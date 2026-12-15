@@ -50,7 +50,7 @@
 							<span class="badge">{item.age_band.replace('-', '–')}</span>
 							<span>{m.lessonSteps} · {item.steps}</span>
 						</div>
-						{#if item.collection === 'lab'}<span class="new">{m.newStudies}</span>{/if}
+						{#if item.collection === 'field'}<span class="new">{m.newStudies}</span>{/if}
 						<h3 lang={language}>{item.title}</h3>
 						<p lang={language}>{item.description}</p>
 						<details>
@@ -98,7 +98,7 @@
 		color: var(--forest);
 		margin-top: 12px;
 	}
-	article[data-collection='lab'] {
+	article[data-collection='field'] {
 		background: #f2f6e8;
 		border-color: #aec8aa;
 	}

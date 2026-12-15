@@ -155,7 +155,13 @@ export const actions: Actions = {
 		if (partial) {
 			if (!Number.isInteger(data?.revision))
 				return fail(503, { error: 'save_failed', values: parsed.data });
-			return { success: true, message: 'measurements_saved', block_id, hero_id };
+			return {
+				success: true,
+				message: 'measurements_saved',
+				revision: data.revision,
+				block_id,
+				hero_id
+			};
 		}
 		const result = stepResultSchema.safeParse(data);
 		if (!result.success) return fail(503, { error: 'save_failed', values: parsed.data });

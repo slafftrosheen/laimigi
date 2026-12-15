@@ -9,7 +9,7 @@
 		leagueLabel,
 		type Locale
 	} from '#lib/i18n/index';
-	import { TRIAL_UNITS } from '#lib/types';
+	import { TRIAL_UNITS, type TrialUnit } from '#lib/types';
 	import type { AgeBand, AuthorLessonBlock, Lesson, LessonBlock, WorldLocation } from '#lib/types';
 	import type { LessonEditorValues } from '#lib/server/lesson-editor';
 	import Icon from './Icon.svelte';
@@ -129,6 +129,35 @@
 		announcement = m.newStepFocus;
 		await focusStep(id);
 	}
+	let studyUnit = $state<Exclude<TrialUnit, 'off'>>('count');
+	let removed = $state<{ index: number; block: AuthorLessonBlock } | null>(null);
+	async function addStudy() {
+		if (blocks.length > 9) return;
+		const text = getMessages(fields.locale);
+		const young = fields.age_band === '4-6';
+		const step = (prompt: string, unit: TrialUnit = 'off'): AuthorLessonBlock => ({
+			id: crypto.randomUUID(),
+			type: 'reflection',
+			prompt,
+			unit
+		});
+		const plan = step(young ? text.youngPlan : text.planStudy);
+		blocks = [
+			...blocks,
+			plan,
+			step(text.trialStudy, studyUnit),
+			step(young ? text.youngReview : text.reviewStudy)
+		];
+		announcement = m.newStepFocus;
+		await focusStep(plan.id);
+	}
+	async function restoreStep() {
+		if (!removed || blocks.length >= 12) return;
+		const { index, block } = removed;
+		blocks.splice(index, 0, block);
+		removed = null;
+		await focusStep(block.id);
+	}
 	async function duplicateStep(index: number) {
 		if (blocks.length >= 12) return;
 		const source = blocks[index];
@@ -168,6 +197,7 @@
 		if (block.correct_option_id === optionId) block.correct_option_id = '';
 	}
 	async function removeBlock(index: number) {
+		removed = { index, block: blocks[index] };
 		blocks = blocks.filter((_, position) => position !== index);
 		await tick();
 		const nextId = blocks[Math.min(index, blocks.length - 1)]?.id;
@@ -193,6 +223,7 @@
 				try {
 					await update({ reset: false });
 					if (result.type === 'success') {
+						removed = null;
 						await tick();
 						updatedAt = lesson?.updated_at ?? updatedAt;
 					}
@@ -280,6 +311,14 @@
 			</noscript>
 			<fieldset class="interactive-fields" disabled={!interactive}>
 				<legend class="sr-only">{m.lessonSteps}</legend>
+				{#if removed}<button
+						type="button"
+						class="btn secondary small"
+						disabled={blocks.length >= 12}
+						onclick={restoreStep}
+					>
+						<Icon name="back" size={16} />{m.undoRemoval}
+					</button>{/if}
 				{#if blocks.length}
 					<nav class="outline" aria-label={m.stepOutline}>
 						{#each blocks as block, index (block.id)}
@@ -482,6 +521,19 @@
 						<Icon name="workshop" size={17} />{m.addReflection}
 					</button>
 				</div>
+				<div class="study-builder">
+					<label class="field">
+						<span>{m.studyTool}</span><select bind:value={studyUnit}>
+							{#each TRIAL_UNITS.filter((u) => u !== 'off') as unit (unit)}
+								<option value={unit}>{unit === 'count' ? m.unitCount : unit}</option>
+							{/each}
+						</select>
+					</label>
+					<button class="btn small" disabled={blocks.length > 9} type="button" onclick={addStudy}>
+						<Icon name="workshop" size={17} />{m.insertStudy}
+					</button>
+					<p>{blocks.length > 9 ? m.roomForThree : m.studySteps}</p>
+				</div>
 				<p class="source-note">{m.maxStepsHint}</p>
 			</fieldset>
 			{#if lesson}<label class="field status-field">
@@ -538,6 +590,32 @@
 </div>
 
 <style>
+	.study-builder {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		align-items: end;
+		padding: 18px;
+		border: 1px solid #c5d5ba;
+		border-radius: 12px;
+		background: #eff4e8;
+		margin-top: 18px;
+	}
+	.study-builder .field {
+		margin: 0;
+		flex: 1 1 155px;
+		min-width: 0;
+	}
+	.study-builder .btn {
+		white-space: normal;
+	}
+	.study-builder p {
+		margin: 0;
+		flex-basis: 100%;
+		font-size: 0.84rem;
+		color: var(--forest);
+	}
+
 	.outline {
 		display: flex;
 		gap: 6px;

@@ -58,7 +58,7 @@ test('STEM constructor previews trial results and duplicates a question with ind
 }) => {
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
-	await expect(page.locator('article.panel')).toHaveCount(18);
+	await expect(page.locator('article.panel')).toHaveCount(27);
 	await page
 		.locator('#en article[data-collection=classic]')
 		.last()
@@ -98,7 +98,7 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'admin');
 	await page.goto('/studio/stem');
-	await expect(page.locator('#lv article')).toHaveCount(6);
+	await expect(page.locator('#lv article')).toHaveCount(9);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	await page
 		.locator('#lv article')
@@ -121,6 +121,44 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await expect(panel.getByLabel('B · Trial 1')).toHaveValue('3');
 });
 
+test('STEM builder inserts a localized study and previews counters and timing without saves', async ({
+	page
+}) => {
+	await login(page, 'admin');
+	await page.goto('/studio/stem');
+	await page.locator('#lv article[data-collection=classic]').first().getByRole('button').click();
+	await expect(page.getByLabel('Investigation tool')).toBeEnabled();
+	await page.getByRole('button', { name: 'Add investigation' }).click();
+	const blocks = page.locator('[data-block-id]');
+	await expect(blocks).toHaveCount(11);
+	await expect(blocks.nth(8).locator('textarea')).toHaveValue(/Parādi A vai B/);
+	await expect(page.getByRole('button', { name: 'Add investigation' })).toBeDisabled();
+	await page.getByRole('button', { name: 'Remove step: 10', exact: true }).click();
+	await expect(blocks).toHaveCount(10);
+	await page.getByRole('button', { name: 'Restore last removed step' }).click();
+	await expect(blocks).toHaveCount(11);
+	const preview = page.getByRole('button', { name: 'Preview step 10', exact: true });
+	await preview.click();
+	const panel = page.locator('.editor-preview');
+	await panel.getByRole('button', { name: 'Add one · A · Trial 1' }).click();
+	await expect(panel.getByLabel('A · Trial 1 · Count')).toHaveValue('1');
+	await panel.getByRole('button', { name: 'Subtract one · A · Trial 1' }).click();
+	await expect(panel.getByLabel('A · Trial 1 · Count')).toHaveValue('0');
+	await panel.getByText('Back to editing').click();
+	await blocks.nth(9).getByLabel('Measurement tool').selectOption('s');
+	await preview.click();
+	await panel.getByRole('button', { name: 'Start timer · A · Trial 1' }).click();
+	await expect(panel.getByRole('button', { name: 'Start timer · B · Trial 1' })).toBeDisabled();
+	await panel.getByRole('button', { name: 'Stop · A · Trial 1' }).click();
+	await expect(panel.getByLabel('A · Trial 1 · s')).not.toHaveValue('');
+	await expect(panel.getByRole('button', { name: 'Save measurements' })).toHaveCount(0);
+	await panel.getByText('Back to editing').click();
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(blocks.nth(9).getByLabel('Measurement tool')).toHaveValue('s');
+});
+
 test('STEM trials resume after reloading and a stale tab cannot overwrite the saved revision', async ({
 	page,
 	context
@@ -129,7 +167,7 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
 	await page.getByRole('link', { name: '7–9', exact: true }).click();
-	await expect(page.locator('#en article')).toHaveCount(2);
+	await expect(page.locator('#en article')).toHaveCount(3);
 	await page.locator('#en article[data-collection=lab] button').click();
 	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
 	const units = page.getByLabel('Measurement tool');
@@ -179,10 +217,26 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 		if (await page.getByText(`Step ${i + 1} of 8`).isVisible()) await click('Next step');
 	}
 	const a = page.getByLabel('A · Trial 1 · cm');
-	await a.fill('14.5');
+	const received = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	await page.route(
+		/\/learn\/[^?]+\?\/step/,
+		async (route) => {
+			received.resolve();
+			await release.promise;
+			await route.continue();
+		},
+		{ times: 1 }
+	);
+	await a.fill('14');
 	await page.getByLabel('B · Trial 2 · cm').fill('0');
-	await click('Save measurements');
-	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved');
+	await received.promise;
+	await a.fill('14.5');
+	release.resolve();
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved', {
+		timeout: 10000
+	});
+	await expect(a).toBeFocused();
 	await page.reload();
 	await expect(a).toHaveValue('14.5');
 	await expect(page.getByLabel('B · Trial 2 · cm')).toHaveValue('0');
@@ -203,6 +257,13 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 	await expect(page.locator('.results')).toContainText('A · 15');
 	await click('Previous step');
 	await expect(a).toHaveValue('15');
+	await a.fill('16');
+	await click('Next step');
+	await expect(page.getByText('Step 6 of 8')).toBeVisible();
+	await page.reload();
+	await page.getByText(/Saved results/).click();
+	await expect(page.locator('.results')).toContainText('A · 16');
+	await click('Previous step');
 	await click('Clear measurements');
 	await click('Save measurements');
 	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved');

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getMessages } from '#lib/i18n/index';
 	import { untrack } from 'svelte';
+	import { beforeNavigate } from '$app/navigation';
 	import type { AgeBand, Locale, TrialUnit, Measurements } from '#lib/types';
 	let {
 		locale,
@@ -9,6 +10,8 @@
 		unit,
 		saved,
 		canWrite,
+		savingTrials,
+		failed,
 		busy
 	}: {
 		locale: Locale;
@@ -17,6 +20,8 @@
 		unit?: TrialUnit;
 		saved?: Measurements;
 		canWrite: boolean;
+		savingTrials: boolean;
+		failed: string;
 		busy: boolean;
 	} = $props();
 	let m = $derived(getMessages(locale));
@@ -29,7 +34,55 @@
 		initial.slice(0, initial.length / 2),
 		initial.slice(initial.length / 2)
 	]);
-	let dirty = $derived(values.flat().some((n, i) => n !== initial[i]));
+	let snapshot = $derived(JSON.stringify(values.flat()));
+	let dirty = $derived(snapshot !== JSON.stringify(saved?.readings ?? initial));
+	let saveButton = $state<HTMLButtonElement>();
+	let timer = $state<{ index: number; trial: number; start: number } | null>(null);
+	let elapsed = $state(0);
+	let counting = $derived(timer !== null);
+	function time(index: number, trial: number) {
+		if (timer) {
+			values[index][trial] = Math.min(
+				9999,
+				Math.round((performance.now() - timer.start) / 10) / 100
+			);
+			timer = null;
+		} else {
+			elapsed = 0;
+			timer = { index, trial, start: performance.now() };
+		}
+	}
+	$effect(() => {
+		const active = timer;
+		if (!active) return;
+		if (!visible) {
+			timer = null;
+			return;
+		}
+		const handle = setInterval(() => {
+			elapsed = (performance.now() - active.start) / 1000;
+		}, 100);
+		return () => clearInterval(handle);
+	});
+	$effect(() => {
+		if (!visible || !canWrite || busy || savingTrials || !dirty || failed || !saveButton) return;
+		const pending = snapshot;
+		const button = saveButton;
+		const handle = setTimeout(() => {
+			if (
+				snapshot === pending &&
+				button.isConnected &&
+				!button.disabled &&
+				button.form?.checkValidity()
+			)
+				button.form.requestSubmit(button);
+		}, 1500);
+		return () => clearTimeout(handle);
+	});
+	beforeNavigate(({ cancel, willUnload }) => {
+		if (canWrite && (dirty || savingTrials) && (willUnload || !window.confirm(m.unsavedTrials)))
+			cancel();
+	});
 	let label = $derived(unit === 'count' ? m.unitCount : (unit ?? ''));
 	const names = ['A', 'B'];
 	let trials = $derived(band === '4-6' ? [0] : [0, 1, 2]);
@@ -57,29 +110,67 @@
 			<summary>{m.compareTrials}{label ? ' · ' + label : ''}</summary>
 			{#if canWrite}<input type="hidden" name="revision" value={saved?.revision ?? 0} />{/if}
 			<p>{canWrite ? m.trialNote : m.previewTrials}</p>
+			{#if unit === 's'}<p>{m.timerHelp}</p>{/if}
 			{#each names as name, index (name)}
 				<div class="series" class:second={index === 1}>
 					<strong>{name}</strong>
 					<div class="measurements">
 						{#each trials as i (i)}
-							<label>
-								<span>{m.trial} {i + 1}</span>
-								<input
-									type="number"
-									name="reading"
-									step={unit === 'count' ? '1' : '0.001'}
-									min="0"
-									max="9999"
-									inputmode="decimal"
-									aria-label={`${name} · ${m.trial} ${i + 1}${label ? ' · ' + label : ''}`}
-									bind:value={values[index][i]}
-								/>
-								<span class="track" aria-hidden="true">
-									<span
-										style:width={`${max && valid(values[index][i]) ? (100 * (values[index][i] ?? 0)) / max : 0}%`}
-									></span>
-								</span>
-							</label>
+							<div class="trial">
+								<label>
+									<span>{m.trial} {i + 1}</span>
+									<input
+										type="number"
+										readonly={timer?.index === index && timer.trial === i}
+										name="reading"
+										step={unit === 'count' ? '1' : '0.001'}
+										min="0"
+										max="9999"
+										inputmode="decimal"
+										aria-label={`${name} · ${m.trial} ${i + 1}${label ? ' · ' + label : ''}`}
+										bind:value={values[index][i]}
+									/>
+									<span class="track" aria-hidden="true">
+										<span
+											style:width={`${max && valid(values[index][i]) ? (100 * (values[index][i] ?? 0)) / max : 0}%`}
+										></span>
+									</span>
+								</label>
+								{#if unit === 'count'}
+									<div class="counter">
+										{#each [-1, 1] as delta (delta)}
+											<button
+												type="button"
+												class="instrument"
+												aria-label={`${delta === 1 ? m.countPlus : m.countMinus} · ${name} · ${m.trial} ${i + 1}`}
+												disabled={delta === 1
+													? (values[index][i] ?? 0) >= 9999
+													: !(values[index][i] ?? 0)}
+												onclick={() =>
+													(values[index][i] = Math.max(
+														0,
+														Math.min(9999, Math.round(values[index][i] ?? 0) + delta)
+													))}
+											>
+												{delta === 1 ? '+' : '−'}
+											</button>
+										{/each}
+									</div>
+								{:else if unit === 's'}
+									{@const active = timer?.index === index && timer.trial === i}
+									<button
+										type="button"
+										class="instrument"
+										class:active
+										disabled={counting && !active}
+										aria-label={`${active ? m.stopClock : m.startClock} · ${name} · ${m.trial} ${i + 1}`}
+										onclick={() => time(index, i)}
+									>
+										{active ? m.stopClock : m.startClock}
+										{#if active}<span>{format.format(Math.floor(elapsed * 10) / 10)} s</span>{/if}
+									</button>
+								{/if}
+							</div>
 						{/each}
 					</div>
 				</div>
@@ -100,13 +191,26 @@
 				</p>
 			{/if}
 			{#if canWrite}
-				<p role="status">{dirty ? m.trialsDirty : saved ? m.trialsSaved : ''}</p>
+				<p role="status">
+					{savingTrials
+						? m.saving
+						: failed === 'conflict'
+							? m.trialConflict
+							: failed
+								? m.trialSaveFailed
+								: dirty
+									? m.trialsDirty
+									: saved
+										? m.trialsSaved
+										: ''}
+				</p>
 				<button
 					class="btn small secondary"
 					type="submit"
+					bind:this={saveButton}
 					name="intent"
 					value="measure"
-					disabled={!dirty}
+					disabled={!dirty || savingTrials}
 				>
 					{m.saveTrials}
 				</button>
@@ -114,6 +218,7 @@
 			<button
 				type="button"
 				class="text-link"
+				disabled={counting}
 				onclick={() => (values = values.map((row) => row.map(() => undefined)))}
 			>
 				{m.resetTrials}
@@ -122,6 +227,47 @@
 	</fieldset>{/if}
 
 <style>
+	.trial {
+		min-width: 0;
+	}
+	.instrument {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 4px;
+		width: 100%;
+		margin-top: 7px;
+		min-height: 42px;
+		background: #fffdf6;
+		border: 1px solid var(--bar);
+		color: var(--bar);
+		border-radius: 10px;
+		font: inherit;
+		font-weight: 650;
+		font-size: 0.86rem;
+		cursor: pointer;
+		padding: 6px;
+		overflow-wrap: anywhere;
+		font-variant-numeric: tabular-nums;
+	}
+	.instrument.active,
+	.instrument:hover:not(:disabled) {
+		background: var(--bar);
+		color: white;
+	}
+	.instrument:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+	.counter {
+		display: flex;
+		gap: 6px;
+	}
+	.counter button {
+		font-size: 1.25rem;
+	}
+
 	fieldset {
 		min-width: 0;
 		padding: 0;

@@ -1,3 +1,4 @@
+import { fieldwork } from './fieldwork.ts';
 import { experiments } from './experiments.ts';
 import type { AgeBand, AuthorLessonBlock, Locale } from '#lib/types';
 
@@ -293,15 +294,20 @@ const targets: Record<Locale, Investigation> = {
 
 const investigations = { '4-6': bridges, '7-9': tracks, '10-12': targets };
 
-export const collections = ['classic', 'lab'] as const;
+export const collections = ['classic', 'lab', 'field'] as const;
 export function stemDraft(
 	age_band: AgeBand,
 	locale: Locale,
 	collection: (typeof collections)[number] = 'classic'
 ) {
-	const lab = collection === 'lab';
-	const unit = ({ '4-6': 'count', '7-9': 'cm', '10-12': 's' } as const)[age_band];
-	const source = (lab ? experiments : investigations)[age_band][locale];
+	const units = {
+		lab: { '4-6': 'count', '7-9': 'cm', '10-12': 's' },
+		field: { '4-6': 'count', '7-9': 's', '10-12': 'ml' }
+	} as const;
+	const unit = collection === 'classic' ? undefined : units[collection][age_band];
+	const source = { classic: investigations, lab: experiments, field: fieldwork }[collection][
+		age_band
+	][locale];
 	const titles = headings[locale];
 	const id = () => crypto.randomUUID();
 	const read = (index: number, body: string): AuthorLessonBlock => ({
@@ -314,7 +320,7 @@ export function stemDraft(
 		id: id(),
 		type: 'reflection',
 		prompt,
-		...(lab ? { unit: measure ? unit : ('off' as const) } : {})
+		...(unit ? { unit: measure ? unit : ('off' as const) } : {})
 	});
 	function question([prompt, labels, correct]: Question): AuthorLessonBlock {
 		const options = labels.map((label) => ({ id: id(), label }));

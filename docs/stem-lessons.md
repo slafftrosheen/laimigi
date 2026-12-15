@@ -4,14 +4,17 @@ Teachers, admins and root admins can open **Studio → STEM templates** at `/stu
 
 Each copy has eight steps. Learners gather materials, predict an outcome, identify a fair test, follow the procedure, record observations, interpret sample data, explain a result and test an improvement. The two scored questions cover the test design and a supplied example. The learner's own results may differ from that example.
 
-| Ages  | Investigation    | Evidence to look for during adult review                                                                                                                            |
-| ----- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4–6   | Paper bridges    | With a grown-up, keep the gap fixed, compare flat and folded paper, count supported blocks and show the result with fingers or dots. Accept a tie.                  |
-| 7–9   | Rolling distance | Hold the car, ramp and release point constant. Compare three runs per surface in centimetres. Ask what could explain variation between runs.                        |
-| 10–12 | Precision stop   | Alternate two starting points. Measure absolute errors from 50 cm, check **every** run against the 5 cm tolerance and compare means. Choose and test a third start. |
-| 4–6   | Block towers     | Count how many blocks stand for three seconds when the base changes. Keep the floor and blocks fixed.                                                               |
-| 7–9   | Shadow theatre   | Measure three shadow heights at each position. Keep the screen and torch fixed. Explain how a fuzzy edge affects measurement.                                       |
-| 10–12 | Paper spinner    | Change the blade angle and alternate three timed drops per design. Compare means and ranges, then discuss timing uncertainty.                                       |
+| Ages  | Investigation      | Evidence to look for during adult review                                                                                                                            |
+| ----- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4–6   | Paper bridges      | With a grown-up, keep the gap fixed, compare flat and folded paper, count supported blocks and show the result with fingers or dots. Accept a tie.                  |
+| 7–9   | Rolling distance   | Hold the car, ramp and release point constant. Compare three runs per surface in centimetres. Ask what could explain variation between runs.                        |
+| 10–12 | Precision stop     | Alternate two starting points. Measure absolute errors from 50 cm, check **every** run against the 5 cm tolerance and compare means. Choose and test a third start. |
+| 4–6   | Block towers       | Count how many blocks stand for three seconds when the base changes. Keep the floor and blocks fixed.                                                               |
+| 7–9   | Shadow theatre     | Measure three shadow heights at each position. Keep the screen and torch fixed. Explain how a fuzzy edge affects measurement.                                       |
+| 10–12 | Paper spinner      | Change the blade angle and alternate three timed drops per design. Compare means and ranges, then discuss timing uncertainty.                                       |
+| 4–6   | Rabbit trail       | Keep both endpoints fixed. Compare the number of long and short paper strips needed to cover the trail without gaps.                                                |
+| 7–9   | Pendulum           | Time five complete swings from the same small starting angle. Keep the bob and the timekeeper fixed while changing the length.                                      |
+| 10–12 | Water displacement | Record the change in volume for each stone. Distinguish the spread of repeated readings from the accuracy of the measuring jug.                                     |
 
 These are adaptations of engineering practices for mixed ages. The references are [NGSS K–2 comparison of designs](https://www.nextgenscience.org/sites/default/files/evidence_statement/black_white/K-2%20ETS1%20Evidence%20Statements%20June%202015%20asterisks.pdf#page=3), [3–5 fair tests](https://www.nextgenscience.org/search-standards?keys=3-5-ETS1-3) and [middle school evaluation of design data](https://www.nextgenscience.org/sites/default/files/evidence_statement/black_white/MS-ETS1-3%20Evidence%20Statements%20June%202015%20asterisks.pdf). They do not establish formal standards alignment or local curriculum approval.
 
@@ -20,10 +23,13 @@ These are adaptations of engineering practices for mixed ages. The references ar
 1. Try the materials with an adult. Check the paper span, make room for the car and adjust the ramp if the target is unreachable. Use large, lightweight pieces with young children.
 2. Use the numbered outline to jump to a step. Preview the step and check the wording, measurement units and answer choices. Duplicating a choice creates new identifiers for the step and its options. Review its correct answer after editing.
 3. On a reflection step, choose a count, centimetres, seconds or millilitres. You can also switch measurements off. The default enables a unitless chart in Creative workshop. Ages 4–6 get one entry per row. Older learners get three trials. Ages 10–12 can compare means and ranges. Preview values stay local.
-4. Have a fluent adult check each language version and the two worked examples. Save changes as a draft until the review is complete. Publishing is a separate editorial decision for each copy.
+4. To extend a lesson with at least three empty slots, choose an investigation tool and select **Add investigation**. The editor appends prediction, measurement and review prompts in the lesson language. Specify the materials, what A and B mean and how to conduct a fair comparison before saving. The last removed step can be restored before saving.
+5. Have a fluent adult check each language version and the two worked examples. Save changes as a draft until the review is complete. Publishing is a separate editorial decision for each copy.
 
 ## Saving experiments
 
-Learners can use **Save measurements** to keep a partial table or confirm the step to save and advance. **Saved results** shows earlier readings in the same lesson revision. Each reflection has its own table. Use **Clear measurements**, then save, to remove the values. Unsaved entries disappear on reload. A conflict means another tab has saved newer numbers. Copy any unsaved readings before reloading.
+With JavaScript enabled, valid entries save 1.5 seconds after the last edit. Wait for the saved message before leaving. **Save measurements** sends a partial table immediately. Confirming the step also saves the table and advances progress. Saving numbers alone never completes a step. Each reflection has a separate table under **Saved results** in the current revision. Clearing a table also triggers saving. If saving fails, the current entries stay in the open player. Retry manually for a connection failure. Copy any unsaved numbers before reloading after a conflict.
+
+For counts, use the plus and minus buttons or type a whole number. For seconds, start the timer next to a trial and stop it to replace that trial's value. One timer runs at a time. An unfinished timer stops when changing steps. The stopwatch uses the device's elapsed time. Manual input remains available for external timers. Tutor previews do not write measurements.
 
 The server creates copies from `src/lib/server/stem.ts` through the existing authenticated `save_lesson` function. Template updates leave existing lessons unchanged. The gallery sends summaries and materials only. Correct option identifiers are stored separately from learner blocks.

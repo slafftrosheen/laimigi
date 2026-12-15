@@ -37,13 +37,24 @@
 	} = $props();
 	let m = $derived(getMessages(locale));
 	let busy = $state(false);
+	// A partial save keeps the live inputs mounted. Only the submitted snapshot
+	// becomes the baseline, so a change made during the request stays dirty.
+	let savingTrials = $state(false);
+	let failedSteps = $state<Record<string, string>>({});
+	let localSaves = $state<Record<string, Measurements>>({});
+	function latest(id: string) {
+		const remote = measurements.find((row) => row.block_id === id);
+		const local = localSaves[id];
+		return local && local.revision > (remote?.revision ?? 0) ? local : remote;
+	}
+	let locked = $derived(busy || savingTrials);
 	let requestedIndex = $state<number | null>(untrack(() => (preview ? previewIndex : null)));
 	let selectedOption = $state('');
 	const alreadyRewarded = untrack(() => rewardEarned);
 	let stepHeading: HTMLHeadingElement | undefined = $state();
 	let resultRows = $derived(
 		lesson.blocks.flatMap((b, i) => {
-			const entry = measurements.find((row) => row.block_id === b.id);
+			const entry = latest(b.id);
 			if (b.type !== 'reflection' || !entry || !entry.readings.some((v) => v !== null)) return [];
 			const half = entry.readings.length / 2;
 			const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
@@ -82,7 +93,19 @@
 	let justEarned = $derived(
 		completed && rewardEarned && !alreadyRewarded && form?.message === 'lesson_completed'
 	);
+	let stepForm = $state<HTMLFormElement>();
+	let pendingMove: number | null = null;
 	async function moveTo(index: number) {
+		// Moving immediately after an edit should flush the active table before
+		// its controls disappear, even on a previously confirmed step.
+		const save = stepForm?.querySelector<HTMLButtonElement>('button[name="intent"]:enabled');
+		if (canWrite && stepForm && save) {
+			if (stepForm.reportValidity()) {
+				pendingMove = index;
+				stepForm.requestSubmit(save);
+			}
+			return;
+		}
 		requestedIndex = index;
 		selectedOption = '';
 		await tick();
@@ -128,7 +151,7 @@
 							class:saved={canWrite && savedIds.has(block.id)}
 							aria-current={index === activeIndex ? 'step' : undefined}
 							aria-label={`${m.stepLabel} ${index + 1}: ${label(block.type)}${canWrite && savedIds.has(block.id) ? ` · ${m.progressSaved}` : ''}`}
-							disabled={busy || (!preview && index > frontier)}
+							disabled={locked || (!preview && index > frontier)}
 							onclick={() => moveTo(index)}
 						>
 							{#if canWrite && savedIds.has(block.id)}<Icon name="check" size={17} />{:else}<span>
@@ -186,11 +209,46 @@
 				{/if}
 				<form
 					method="POST"
+					bind:this={stepForm}
 					action={`?/step&hero=${heroId ?? ''}`}
-					use:enhance={({ cancel }) => {
-						if (!canWrite) {
+					use:enhance={({ cancel, formData }) => {
+						if (!canWrite || locked) {
 							cancel();
 							return;
+						}
+						if (formData.get('intent') === 'measure') {
+							const block_id = String(formData.get('block_id'));
+							const readings = formData
+								.getAll('reading')
+								.map((value) => (value === '' ? null : Number(value)));
+							const destination = pendingMove;
+							pendingMove = null;
+							savingTrials = true;
+							failedSteps[block_id] = '';
+							return async ({ result, update }) => {
+								try {
+									if (
+										result.type === 'success' &&
+										result.data?.block_id === block_id &&
+										result.data.hero_id === heroId &&
+										typeof result.data.revision === 'number'
+									) {
+										localSaves[block_id] = { block_id, readings, revision: result.data.revision };
+									} else {
+										failedSteps[block_id] =
+											result.type === 'failure' && result.data?.error === 'measurement_conflict'
+												? 'conflict'
+												: 'error';
+										if (result.type === 'redirect') await update();
+									}
+								} finally {
+									savingTrials = false;
+								}
+								if (destination !== null && !failedSteps[block_id]) {
+									await tick();
+									await moveTo(destination);
+								}
+							};
 						}
 						busy = true;
 						requestedIndex = activeIndex;
@@ -207,11 +265,13 @@
 					<input type="hidden" name="block_id" value={current.id} />
 					{#each lesson.blocks as b (b.id)}
 						{#if b.type === 'reflection' && (b.unit ? b.unit !== 'off' : lesson.location === 'workshop')}
-							{@const saved = measurements.find((item) => item.block_id === b.id)}
-							{#key [lesson.age_band, b.unit, saved?.revision].join('/')}
+							{@const saved = latest(b.id)}
+							{#key [lesson.age_band, b.unit, measurements.find((item) => item.block_id === b.id)?.revision].join('/')}
 								<TrialPad
 									{locale}
 									{saved}
+									{savingTrials}
+									failed={failedSteps[b.id] ?? ''}
 									{busy}
 									{canWrite}
 									unit={b.unit}
@@ -223,7 +283,7 @@
 					{/each}
 					<input type="hidden" name="content_version" value={lesson.content_version} />
 					{#if current.type === 'choice'}
-						<fieldset class="choice-fieldset" disabled={busy || currentSaved}>
+						<fieldset class="choice-fieldset" disabled={locked || currentSaved}>
 							<legend>{m.chooseAnswer}</legend>
 							{#each current.options as option, index (option.id)}
 								<label class="choice-option" class:selected={selectedOption === option.id}>
@@ -253,7 +313,7 @@
 								<Icon name="compass" size={21} /><span>{m.incorrectAnswer}</span>
 							</div>{/if}
 					</div>
-					{#if canWrite && !currentSaved}<button class="btn" disabled={busy}>
+					{#if canWrite && !currentSaved}<button class="btn" disabled={locked}>
 							{busy
 								? m.saving
 								: current.type === 'reading'
@@ -267,7 +327,7 @@
 					<button
 						type="button"
 						class="btn secondary small"
-						disabled={busy || activeIndex === 0}
+						disabled={locked || activeIndex === 0}
 						onclick={() => moveTo(activeIndex - 1)}
 					>
 						<Icon name="back" size={16} />{m.previousStep}
@@ -275,7 +335,7 @@
 					{#if activeIndex < lesson.blocks.length - 1}<button
 							type="button"
 							class="btn gold small"
-							disabled={busy || (!preview && !currentSaved)}
+							disabled={locked || (!preview && !currentSaved)}
 							onclick={() => moveTo(activeIndex + 1)}
 						>
 							{preview ? m.previewNext : m.nextStep}<Icon name="arrow" size={16} />
@@ -318,7 +378,7 @@
 					name="content_version"
 					value={lesson.content_version}
 				/>
-				<button class="btn" disabled={busy || completed || !allSaved}>
+				<button class="btn" disabled={locked || completed || !allSaved}>
 					{completed ? m.completed : busy ? m.saving : m.finishLesson}<Icon
 						name="check"
 						size={17}
