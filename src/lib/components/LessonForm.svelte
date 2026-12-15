@@ -9,6 +9,7 @@
 		leagueLabel,
 		type Locale
 	} from '#lib/i18n/index';
+	import { TRIAL_UNITS } from '#lib/types';
 	import type { AgeBand, AuthorLessonBlock, Lesson, LessonBlock, WorldLocation } from '#lib/types';
 	import type { LessonEditorValues } from '#lib/server/lesson-editor';
 	import Icon from './Icon.svelte';
@@ -378,6 +379,17 @@
 										bind:value={block.body}></textarea>
 								</label>
 							{:else if block.type === 'reflection'}
+								<label class="field">
+									<span>{m.measureTool}</span>
+									<select bind:value={block.unit}>
+										<option value={undefined}>{m.unitAuto}</option>
+										{#each TRIAL_UNITS as unit (unit)}
+											<option value={unit}>
+												{unit === 'off' ? m.unitOff : unit === 'count' ? m.unitCount : unit}
+											</option>
+										{/each}
+									</select>
+								</label>
 								<label class="field">
 									<span>{m.reflectionPrompt}</span><textarea
 										required

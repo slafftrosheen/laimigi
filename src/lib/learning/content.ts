@@ -1,3 +1,4 @@
+import { TRIAL_UNITS } from '#lib/types';
 import { z } from 'zod';
 
 const option = z.strictObject({ id: z.uuid(), label: z.string().trim().min(1).max(400) });
@@ -10,6 +11,7 @@ const reading = z.strictObject({
 const reflection = z.strictObject({
 	id: z.uuid(),
 	type: z.literal('reflection'),
+	unit: z.enum(TRIAL_UNITS).optional(),
 	prompt: z.string().trim().min(1).max(1_200)
 });
 const choice = z.strictObject({

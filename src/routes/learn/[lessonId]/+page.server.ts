@@ -12,7 +12,7 @@ import {
 import { readBoundedForm } from '#lib/server/http';
 import { learningError } from '#lib/server/lesson-editor';
 import { uuid } from '#lib/validation';
-import type { Lesson, LessonProgress, BlockProgress } from '#lib/types';
+import type { Lesson, LessonProgress, BlockProgress, Measurements } from '#lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
 const submission = z.object({
@@ -20,6 +20,21 @@ const submission = z.object({
 	content_version: z.coerce.number().int().min(1).max(2_000_000_000)
 });
 const stepSubmission = submission.extend({ block_id: uuid, option_id: uuid.nullable() });
+const trialSubmission = z.object({
+	revision: z.coerce.number().int().min(0).max(2147483646),
+	readings: z
+		.array(
+			z.union([
+				z.literal('').transform(() => null),
+				z
+					.string()
+					.regex(/^\d{1,4}(?:\.\d{1,3})?$/)
+					.transform(Number)
+					.pipe(z.number().max(9999))
+			])
+		)
+		.refine((r) => r.length === 2 || r.length === 6)
+});
 const stepResultSchema = z.object({
 	correct: z.boolean(),
 	completed: z.boolean(),
@@ -59,11 +74,12 @@ export const load: PageServerLoad = async (event) => {
 			lesson,
 			heroes,
 			activeHeroId,
+			measurements: [] as Measurements[],
 			progress: [] as LessonProgress[],
 			blockProgress: [] as BlockProgress[],
 			rewards: []
 		};
-	const [progress, blockProgress, rewards] = await Promise.all([
+	const [progress, blockProgress, measurements, rewards] = await Promise.all([
 		supabase
 			.from('lesson_progress')
 			.select(PROGRESS_COLUMNS)
@@ -75,13 +91,21 @@ export const load: PageServerLoad = async (event) => {
 			.eq('lesson_id', lesson.id)
 			.eq('content_version', lesson.content_version)
 			.in('child_profile_id', heroIds),
+		supabase
+			.from('lesson_measurements')
+			.select('block_id,readings,revision')
+			.eq('lesson_id', lesson.id)
+			.eq('child_profile_id', activeHeroId)
+			.eq('content_version', lesson.content_version),
 		getRewards(supabase, heroIds)
 	]);
-	if (progress.error || blockProgress.error) error(503, 'database_unavailable');
+	if (progress.error || blockProgress.error || measurements.error)
+		error(503, 'database_unavailable');
 	return {
 		lesson,
 		heroes,
 		activeHeroId,
+		measurements: (measurements.data ?? []) as Measurements[],
 		progress: (progress.data ?? []) as LessonProgress[],
 		blockProgress: (blockProgress.data ?? []) as BlockProgress[],
 		rewards
@@ -101,15 +125,38 @@ export const actions: Actions = {
 		if (event.locals.childMode && event.locals.childMode.heroId !== parsed.data.hero_id)
 			return fail(403, { error: 'forbidden' });
 		const { hero_id, block_id, option_id, content_version } = parsed.data;
-		const { data, error: mutationError } = await supabase.rpc('submit_lesson_block', {
+		const base = {
 			p_child_profile_id: hero_id,
 			p_lesson_id: event.params.lessonId,
 			p_block_id: block_id,
-			p_option_id: option_id,
 			p_content_version: content_version
+		};
+		const partial = form.get('intent') === 'measure';
+		const measured = partial || form.has('reading') || form.has('revision');
+		const trials = trialSubmission.safeParse({
+			revision: form.get('revision') ?? undefined,
+			readings: form.getAll('reading')
 		});
+		if (measured && (!trials.success || option_id !== null))
+			return fail(400, { error: 'invalid_input' });
+		const { data, error: mutationError } =
+			measured && trials.success
+				? await supabase.rpc('save_measurements', {
+						...base,
+						p_revision: trials.data.revision,
+						p_readings: trials.data.readings,
+						p_finish: !partial
+					})
+				: await supabase.rpc('submit_lesson_block', { ...base, p_option_id: option_id });
+		if (mutationError?.message === 'measurement_conflict')
+			return fail(409, { error: 'measurement_conflict', values: parsed.data });
 		if (mutationError)
 			return fail(400, { error: learningError(mutationError), values: parsed.data });
+		if (partial) {
+			if (!Number.isInteger(data?.revision))
+				return fail(503, { error: 'save_failed', values: parsed.data });
+			return { success: true, message: 'measurements_saved', block_id, hero_id };
+		}
 		const result = stepResultSchema.safeParse(data);
 		if (!result.success) return fail(503, { error: 'save_failed', values: parsed.data });
 		return {

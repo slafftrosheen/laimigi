@@ -157,7 +157,7 @@ type AuthoredBlock =
 			options: { id: UUID; label: string }[];
 			correct_option_id: UUID;
 	  }
-	| { id: UUID; type: 'reflection'; prompt: string };
+	| { id: UUID; type: 'reflection'; prompt: string; unit?: 'off' | 'count' | 'cm' | 's' | 'ml' };
 ```
 
 Block IDs must be unique within the material. A reading title has 1–160 trimmed characters and its body has 1–6,000 characters. Choice/reflection prompts have 1–1,200 trimmed characters. Choices require two to four options, unique option IDs within that choice, labels of 1–400 trimmed characters, and an answer ID matching one of the supplied options. The RPC canonicalizes UUIDs and builds the public payload from these allowed fields.
@@ -232,3 +232,9 @@ node scripts/learning-test.mjs
 These tests do not substitute for checking hosted Supabase Auth configuration, PostgREST, email delivery or simultaneous requests against the linked project. PGlite's single-process tests verify SQL behavior and repeated calls; they do not measure hosted contention or prove a multi-connection load test.
 
 The project deliberately has no real family seed data and no embedded credentials. Scheduling/enrollment, video rooms, payment entitlements, media storage policies, broader retention workflows and assessed achievement awards require their own implementation before a production launch.
+
+## Lesson measurements
+
+Apply the lesson_measurements migration before deploying the learner and constructor changes. The optional reflection unit is part of the sanitized block and changes the lesson revision. A missing unit keeps the existing location default. Each step stores one numeric A/B table per hero and lesson revision. Missing entries are null. Counts must be integers. Other entries allow up to three decimal places from 0 to 9999.
+
+The request client reads only the selected hero's current data. Row policies check ownership, child mode, publication, age and language. The authenticated save_measurements function checks the step order and expected measurement revision under the lesson progress lock. A partial save leaves step completion unchanged. Confirmation writes the table and submits the block in one transaction. Clearing a table saves nulls and advances its revision. Old lesson versions remain inaccessible through the read policy. Deleting the lesson or hero cascades to its tables.

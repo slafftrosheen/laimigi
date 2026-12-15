@@ -15,10 +15,17 @@ export const LOCATIONS = [
 ] as const;
 export type WorldLocation = (typeof LOCATIONS)[number];
 
+export const TRIAL_UNITS = ['off', 'count', 'cm', 's', 'ml'] as const;
+export type TrialUnit = (typeof TRIAL_UNITS)[number];
+export interface Measurements {
+	block_id: string;
+	readings: (number | null)[];
+	revision: number;
+}
 export type LessonBlock =
 	| { id: string; type: 'reading'; title: string; body: string }
 	| { id: string; type: 'choice'; prompt: string; options: { id: string; label: string }[] }
-	| { id: string; type: 'reflection'; prompt: string };
+	| { id: string; type: 'reflection'; prompt: string; unit?: TrialUnit };
 export type AuthorLessonBlock =
 	| Exclude<LessonBlock, { type: 'choice' }>
 	| (Extract<LessonBlock, { type: 'choice' }> & { correct_option_id: string });

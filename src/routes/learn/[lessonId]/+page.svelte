@@ -46,7 +46,7 @@
 	</header>
 	{#if data.lesson.description}<p class="lesson-description">{data.lesson.description}</p>{/if}
 	<Notice form={notice} locale={data.locale} />
-	{#if form?.error === 'lesson_changed'}<a
+	{#if form?.error === 'lesson_changed' || form?.error === 'measurement_conflict'}<a
 			class="btn secondary spacer-top"
 			href={selectedHero
 				? resolve(`/learn/[lessonId]?hero=${selectedHero.id}`, { lessonId: data.lesson.id })
@@ -64,6 +64,7 @@
 					lesson={data.lesson}
 					locale={data.locale}
 					heroId={selectedHero?.id}
+					measurements={data.measurements}
 					blockProgress={data.blockProgress}
 					{progress}
 					{form}

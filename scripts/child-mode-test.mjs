@@ -299,6 +299,99 @@ try {
 			25
 		);
 	});
+	const labBlock = '53000000-0000-4000-8000-000000000002';
+	const labContent = {
+		...content,
+		blocks: [
+			...content.blocks,
+			{ id: labBlock, type: 'reflection', prompt: 'Compare two shadows.', unit: 'cm' }
+		]
+	};
+	const lab = await save(labContent);
+	const draftLab = await save({ ...labContent, status: 'draft' });
+	const readings = [0, 3.25, null, 5, 6, null];
+	const measure = (
+		hero = active,
+		values = readings,
+		revision = 0,
+		finish = false,
+		version = 1,
+		lessonId = lab,
+		step = labBlock
+	) =>
+		asUser('parent', () =>
+			scalar('select public.save_measurements($1,$2,$3,$4,$5::jsonb,$6,$7)', [
+				hero,
+				lessonId,
+				step,
+				version,
+				JSON.stringify(values),
+				revision,
+				finish
+			])
+		);
+	await test('measurement steps require valid units, an eligible hero, the current revision and prior steps', async () => {
+		await denied(
+			() => save({ ...labContent, blocks: [{ ...labContent.blocks[1], unit: 'secret' }] }),
+			'22023'
+		);
+		await denied(() => measure(sibling));
+		await denied(() => measure(foreign));
+		await denied(() => measure(), '22023');
+		await denied(() => measure(active, readings, 0, false, 2), '22023');
+		await denied(() => measure(active, readings, 0, false, 1, lab, block), '22023');
+		await denied(() => measure(active, readings, 0, false, 1, draftLab), '22023');
+		await submit('parent', active, lab);
+		for (const invalid of [
+			[1, 2],
+			[-1, ...readings.slice(1)],
+			[10000, ...readings.slice(1)],
+			['3', ...readings.slice(1)],
+			[0.0001, ...readings.slice(1)]
+		]) {
+			await denied(() => measure(active, invalid), '22023');
+		}
+	});
+	const readLab = (name) =>
+		asUser(name, () => rows('select readings, revision from public.lesson_measurements'));
+	await test('partial readings round-trip only for the owning family and never advance the step', async () => {
+		assert.deepEqual(await measure(), { revision: 1 });
+		assert.deepEqual(await readLab('parent'), [{ readings, revision: 1 }]);
+		assert.deepEqual(await readLab('other'), []);
+		assert.deepEqual(await readLab('root'), []);
+		await denied(() => asUser('parent', () => rows('delete from public.lesson_measurements')));
+		await denied(() => complete('parent', active, lab), '22023');
+		await denied(() => measure(), '22023');
+	});
+	await test('confirming measurements advances progress atomically and edits preserve completion', async () => {
+		const result = await measure(active, readings, 1, true);
+		assert.equal(result.completed_count, 2);
+		assert.equal(result.revision, 2);
+		await complete('parent', active, lab);
+		await measure(active, [null, null, null, null, null, null], 2);
+		assert.equal(
+			await scalar('select status from public.lesson_progress where lesson_id=$1', [lab]),
+			'completed'
+		);
+		assert.equal(
+			await scalar('select count(*)::int from public.hero_rewards where lesson_id=$1', [lab]),
+			1
+		);
+	});
+	await test('unit changes invalidate old readings and stale saves', async () => {
+		const stamp = await scalar('select updated_at::text from public.lessons where id=$1', [lab]);
+		const revised = {
+			...labContent,
+			blocks: [content.blocks[0], { ...labContent.blocks[1], unit: 'count' }]
+		};
+		await asUser('root', () =>
+			scalar('select public.save_lesson($1,$2::jsonb,$3)', [lab, JSON.stringify(revised), stamp])
+		);
+		assert.deepEqual(await readLab('parent'), []);
+		await denied(() => measure(active, readings, 3), '22023');
+		await db.query('delete from public.lessons where id in ($1,$2)', [lab, draftLab]);
+		assert.equal(await scalar('select count(*)::int from public.lesson_measurements'), 0);
+	});
 	await test('locking a root administrator removes root and staff privileges too', async () => {
 		assert.deepEqual(await enter('root', rootHero), { hero_id: rootHero });
 		assert.deepEqual(await asUser('root', () => rows('select * from public.studio_coverage')), []);

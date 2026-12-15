@@ -58,9 +58,9 @@ test('STEM constructor previews trial results and duplicates a question with ind
 }) => {
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
-	await expect(page.locator('article.panel')).toHaveCount(9);
+	await expect(page.locator('article.panel')).toHaveCount(18);
 	await page
-		.locator('#en article')
+		.locator('#en article[data-collection=classic]')
 		.last()
 		.getByRole('button', { name: 'Create editable draft' })
 		.click();
@@ -98,7 +98,7 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'admin');
 	await page.goto('/studio/stem');
-	await expect(page.locator('#lv article')).toHaveCount(3);
+	await expect(page.locator('#lv article')).toHaveCount(6);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	await page
 		.locator('#lv article')
@@ -117,8 +117,97 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await panel.screenshot({ path: test.info().outputPath('ui/stem-mobile.png') });
 	await panel.getByRole('button', { name: /^Step 6:/ }).click();
 	await expect(panel.getByText('Compare two tests')).toBeHidden();
-	await panel.getByRole('button', { name: /^Step 8:/ }).click();
+	await panel.getByRole('button', { name: /^Step 5:/ }).click();
 	await expect(panel.getByLabel('B · Trial 1')).toHaveValue('3');
+});
+
+test('STEM trials resume after reloading and a stale tab cannot overwrite the saved revision', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(60000);
+	await login(page, 'teacher');
+	await page.goto('/studio/stem');
+	await page.getByRole('link', { name: '7–9', exact: true }).click();
+	await expect(page.locator('#en article')).toHaveCount(2);
+	await page.locator('#en article[data-collection=lab] button').click();
+	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
+	const units = page.getByLabel('Measurement tool');
+	await expect(units.nth(1)).toHaveValue('cm');
+	await units.last().selectOption('count');
+	await page.locator('[name=status]').selectOption('published');
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	await page.reload();
+	await expect(units.last()).toHaveValue('count');
+	const id = page.url().split('/').pop();
+	await context.clearCookies();
+	await english(context);
+	await login(page, 'parent');
+	const post = async (path: string, form: Record<string, string>) =>
+		page.request.post(path, {
+			headers: { Origin: origin, Accept: 'text/html' },
+			form,
+			maxRedirects: 0
+		});
+	expect(
+		(
+			await post('/family?/createHero', {
+				nickname: 'Luna',
+				age_band: '7-9',
+				avatar: 'leaf',
+				locale: 'en'
+			})
+		).status()
+	).toBe(200);
+	const hero = (await (await page.request.get(fixture + '/__test/state')).json()).children[0];
+	expect((await post('/play/' + hero.id + '/enter', {})).status()).toBe(303);
+	const url = '/learn/' + id;
+	await page.goto(url);
+	const click = async (name: string) => page.getByRole('button', { name, exact: true }).click();
+	for (const [i, action] of [
+		'I have read it',
+		'I have tried it',
+		'Check my answer',
+		'I have read it'
+	].entries()) {
+		if (action === 'Check my answer')
+			await page.getByText('Keep the torch and screen fixed').click();
+		await click(action);
+		await expect(page.getByText(`${i + 1} of 8 steps saved`)).toBeVisible();
+		// Native submissions resume at the next step. Enhanced ones show feedback first.
+		if (await page.getByText(`Step ${i + 1} of 8`).isVisible()) await click('Next step');
+	}
+	const a = page.getByLabel('A · Trial 1 · cm');
+	await a.fill('14.5');
+	await page.getByLabel('B · Trial 2 · cm').fill('0');
+	await click('Save measurements');
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved');
+	await page.reload();
+	await expect(a).toHaveValue('14.5');
+	await expect(page.getByLabel('B · Trial 2 · cm')).toHaveValue('0');
+	await expect(page.getByText('4 of 8 steps saved')).toBeVisible();
+	const stale = await context.newPage();
+	await stale.goto(url);
+	await expect(stale.getByLabel('A · Trial 1 · cm')).toHaveValue('14.5');
+	await a.fill('15');
+	await click('I have tried it');
+	await expect(page.getByText('5 of 8 steps saved')).toBeVisible();
+	await stale.getByLabel('A · Trial 1 · cm').fill('13');
+	await stale.getByRole('button', { name: 'Save measurements' }).click();
+	await expect(stale.getByText(/Newer measurements exist/)).toBeVisible();
+	await stale.close();
+	await page.reload();
+	await expect(page.getByText('Step 6 of 8')).toBeVisible();
+	await page.getByText(/Saved results/).click();
+	await expect(page.locator('.results')).toContainText('A · 15');
+	await click('Previous step');
+	await expect(a).toHaveValue('15');
+	await click('Clear measurements');
+	await click('Save measurements');
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved');
+	await page.reload();
+	await expect(page.getByText(/Saved results/)).toHaveCount(0);
 });
 
 test('family creates a hero, enters the world, completes a published lesson and keeps progress', async ({

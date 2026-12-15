@@ -67,6 +67,7 @@ function reset() {
 		],
 		lesson_progress: [],
 		lesson_block_progress: [],
+		lesson_measurements: [],
 		hero_rewards: [],
 		atlas_marks: [],
 		ai_provider_settings: ['openrouter', 'openai'].map((provider) => ({
@@ -155,7 +156,15 @@ function visible(name, auth) {
 	if (mode) {
 		const hero = tables.child_profiles.find((row) => row.id === mode);
 		if (name === 'child_profiles') return hero ? [hero] : [];
-		if (['lesson_progress', 'lesson_block_progress', 'hero_rewards', 'atlas_marks'].includes(name))
+		if (
+			[
+				'lesson_progress',
+				'lesson_block_progress',
+				'lesson_measurements',
+				'hero_rewards',
+				'atlas_marks'
+			].includes(name)
+		)
 			return tables[name].filter((row) => row.child_profile_id === mode);
 		if (name === 'lessons')
 			return tables[name].filter(
@@ -182,6 +191,7 @@ function visible(name, auth) {
 			return tables[name].filter((item) => item.owner_id === auth.user.id);
 		case 'child_profiles':
 			return tables[name].filter((item) => item.family_id === family?.id);
+		case 'lesson_measurements':
 		case 'lesson_block_progress':
 		case 'hero_rewards':
 		case 'atlas_marks':
@@ -285,7 +295,7 @@ async function rpc(name, input, auth, response) {
 	}
 	if (
 		childLocks.has(auth.sessionId) &&
-		!['submit_lesson_block', 'complete_lesson_revision'].includes(name)
+		!['save_measurements', 'submit_lesson_block', 'complete_lesson_revision'].includes(name)
 	)
 		return failure(response, 'Adult required');
 	if (
@@ -364,7 +374,7 @@ async function rpc(name, input, auth, response) {
 		});
 		return send(response, 200, settings);
 	}
-	if (['submit_lesson_block', 'complete_lesson_revision'].includes(name)) {
+	if (['save_measurements', 'submit_lesson_block', 'complete_lesson_revision'].includes(name)) {
 		const child = visible('child_profiles', auth).find(
 			(item) => item.id === input.p_child_profile_id
 		);
@@ -388,12 +398,38 @@ async function rpc(name, input, auth, response) {
 				)
 				.map((item) => item.block_id)
 		);
-		if (name === 'submit_lesson_block') {
+		let measurement;
+		if (name === 'submit_lesson_block' || name === 'save_measurements') {
 			const index = lesson.blocks.findIndex((item) => item.id === input.p_block_id);
 			if (index < 0) return failure(response, 'Unknown block', '22023', 400);
 			if (lesson.blocks.slice(0, index).some((item) => !completedIds.has(item.id)))
 				return failure(response, 'previous_steps_required', '22023', 400);
 			const block = lesson.blocks[index];
+			if (name === 'save_measurements') {
+				if (block.type !== 'reflection' || block.unit === 'off')
+					return failure(response, 'Invalid measurement');
+				measurement = tables.lesson_measurements.find(
+					(r) =>
+						r.child_profile_id === child.id &&
+						r.lesson_id === lesson.id &&
+						r.content_version === lesson.content_version &&
+						r.block_id === block.id
+				);
+				if ((measurement?.revision ?? 0) !== input.p_revision)
+					return failure(response, 'measurement_conflict', '22023', 400);
+				if (!measurement) {
+					measurement = {
+						child_profile_id: child.id,
+						lesson_id: lesson.id,
+						content_version: lesson.content_version,
+						block_id: block.id,
+						revision: 0
+					};
+					tables.lesson_measurements.push(measurement);
+				}
+				measurement.readings = input.p_readings;
+				measurement.revision++;
+			}
 			const answer = authoredBlocks.get(lesson.id)?.find((item) => item.id === block.id);
 			const correct = block.type !== 'choice' || answer?.correct_option_id === input.p_option_id;
 			if (!correct)
@@ -403,7 +439,7 @@ async function rpc(name, input, auth, response) {
 					completed_count: completedIds.size,
 					total_blocks: lesson.blocks.length
 				});
-			if (!completedIds.has(block.id))
+			if ((!measurement || input.p_finish) && !completedIds.has(block.id))
 				tables.lesson_block_progress.push({
 					child_profile_id: child.id,
 					lesson_id: lesson.id,
@@ -411,7 +447,7 @@ async function rpc(name, input, auth, response) {
 					content_version: lesson.content_version,
 					completed_at: new Date().toISOString()
 				});
-			completedIds.add(block.id);
+			if (!measurement || input.p_finish) completedIds.add(block.id);
 		}
 		if (
 			name === 'complete_lesson_revision' &&
@@ -429,8 +465,9 @@ async function rpc(name, input, auth, response) {
 				completed_at: null
 			});
 		Object.assign(progress, { last_step: completedIds.size, updated_at: new Date().toISOString() });
-		if (name === 'submit_lesson_block')
+		if (name === 'submit_lesson_block' || measurement)
 			return send(response, 200, {
+				revision: measurement?.revision,
 				correct: true,
 				completed: true,
 				completed_count: completedIds.size,

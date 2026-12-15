@@ -14,7 +14,7 @@ Teachers create a draft, enter a title, description and optional overview, choos
 | ---------- | ------------------------------------------------- | --------------------------------- | ----------------------------------------------- |
 | Reading    | Title and short text                              | Read, then confirm                | Completion timestamp for this block/revision.   |
 | Choice     | Question, two to four options, one correct option | Select an option; retry if needed | Confirmation only after a correct answer.       |
-| Reflection | A small observation, discussion or practical task | Try the task, then confirm        | Self-confirmation; no free-text child response. |
+| Reflection | A small observation, discussion or practical task | Try the task, then confirm        | Confirmation and optional numeric measurements. |
 
 The editor receives metadata and private answer keys from one consistent authorized snapshot. Saving checks the exact original updated_at token; a change in another tab produces a conflict and retains the submitted work rather than overwriting newer material. The same player presents an unsaved preview to the teacher. Preview does not create progress or rewards. Copying a lesson creates a new draft owned by the current teacher. A teacher cannot edit or copy another author's lesson through the studio; admin/root can manage curriculum across authors.
 

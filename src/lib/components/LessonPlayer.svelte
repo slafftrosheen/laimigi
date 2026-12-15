@@ -3,7 +3,7 @@
 	import { tick, untrack } from 'svelte';
 	import { formatMessage, getMessages, type Locale } from '#lib/i18n/index';
 	import { savedBlockIds } from '#lib/learning/presentation';
-	import type { BlockProgress, Lesson, LessonProgress, StepResult } from '#lib/types';
+	import type { BlockProgress, Lesson, LessonProgress, StepResult, Measurements } from '#lib/types';
 	import Icon from './Icon.svelte';
 	import TrialPad from './TrialPad.svelte';
 	let {
@@ -11,6 +11,7 @@
 		locale,
 		heroId = null,
 		blockProgress = [],
+		measurements = [],
 		progress,
 		form,
 		preview = false,
@@ -21,6 +22,7 @@
 		locale: Locale;
 		heroId?: string | null;
 		blockProgress?: BlockProgress[];
+		measurements?: Measurements[];
 		progress?: LessonProgress;
 		form?: {
 			error?: unknown;
@@ -39,6 +41,28 @@
 	let selectedOption = $state('');
 	const alreadyRewarded = untrack(() => rewardEarned);
 	let stepHeading: HTMLHeadingElement | undefined = $state();
+	let resultRows = $derived(
+		lesson.blocks.flatMap((b, i) => {
+			const entry = measurements.find((row) => row.block_id === b.id);
+			if (b.type !== 'reflection' || !entry || !entry.readings.some((v) => v !== null)) return [];
+			const half = entry.readings.length / 2;
+			const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+			const row = (start: number) =>
+				entry.readings
+					.slice(start, start + half)
+					.map((n) => (n === null ? '—' : fmt.format(n)))
+					.join(' · ');
+			return [
+				{
+					id: b.id,
+					index: i,
+					a: row(0),
+					b: row(half),
+					unit: b.unit === 'count' ? m.unitCount : (b.unit ?? '')
+				}
+			];
+		})
+	);
 	let savedIds = $derived(savedBlockIds(blockProgress, lesson, heroId));
 	let firstMissing = $derived(lesson.blocks.findIndex((block) => !savedIds.has(block.id)));
 	let frontier = $derived(firstMissing < 0 ? lesson.blocks.length : firstMissing);
@@ -89,6 +113,11 @@
 					})}
 				</span>{/if}
 		</div>
+		{#if canWrite}<progress
+				aria-label={m.yourProgress}
+				max={lesson.blocks.length}
+				value={savedIds.size}
+			></progress>{/if}
 		<nav class="step-navigation" aria-label={m.lessonSteps}>
 			<ol>
 				{#each lesson.blocks as block, index (block.id)}
@@ -110,6 +139,17 @@
 				{/each}
 			</ol>
 		</nav>
+		{#if resultRows.length}
+			<details class="player-overview">
+				<summary>{m.savedResults} · {resultRows.length}</summary>
+				{#each resultRows as row (row.id)}
+					<div class="results">
+						<strong>{m.stepLabel} {row.index + 1} {row.unit}</strong>
+						<span>A · {row.a}</span><span>B · {row.b}</span>
+					</div>
+				{/each}
+			</details>
+		{/if}
 		{#if lesson.body}<details class="player-overview">
 				<summary>{m.lessonOverview}</summary>
 				<div class="prose" lang={lesson.locale}>{lesson.body}</div>
@@ -144,11 +184,6 @@
 				{:else if current.type === 'reflection'}
 					<p class="reflection-hint"><Icon name="leaf" size={22} />{m.reflectionHint}</p>
 				{/if}
-				{#if lesson.location === 'workshop'}
-					{#key JSON.stringify([lesson.id, lesson.content_version, heroId, lesson.age_band])}
-						<TrialPad {locale} band={lesson.age_band} visible={current.type === 'reflection'} />
-					{/key}
-				{/if}
 				<form
 					method="POST"
 					action={`?/step&hero=${heroId ?? ''}`}
@@ -170,6 +205,22 @@
 				>
 					<input type="hidden" name="hero_id" value={heroId ?? ''} />
 					<input type="hidden" name="block_id" value={current.id} />
+					{#each lesson.blocks as b (b.id)}
+						{#if b.type === 'reflection' && (b.unit ? b.unit !== 'off' : lesson.location === 'workshop')}
+							{@const saved = measurements.find((item) => item.block_id === b.id)}
+							{#key [lesson.age_band, b.unit, saved?.revision].join('/')}
+								<TrialPad
+									{locale}
+									{saved}
+									{busy}
+									{canWrite}
+									unit={b.unit}
+									band={lesson.age_band}
+									visible={current.id === b.id}
+								/>
+							{/key}
+						{/if}
+					{/each}
 					<input type="hidden" name="content_version" value={lesson.content_version} />
 					{#if current.type === 'choice'}
 						<fieldset class="choice-fieldset" disabled={busy || currentSaved}>
@@ -279,6 +330,20 @@
 </section>
 
 <style>
+	progress {
+		display: block;
+		width: calc(100% - 50px);
+		margin: 14px auto 0;
+		height: 8px;
+		accent-color: var(--forest);
+	}
+	.results {
+		display: grid;
+		gap: 4px;
+		padding-block: 10px;
+		font-size: 0.9rem;
+		overflow-wrap: anywhere;
+	}
 	.lesson-player {
 		border: 1px solid #d1c7a2;
 		background: #fffae9;

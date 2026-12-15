@@ -1,7 +1,8 @@
+import { experiments } from './experiments.ts';
 import type { AgeBand, AuthorLessonBlock, Locale } from '#lib/types';
 
 type Question = [prompt: string, answers: string[], correct: number];
-type Investigation = {
+export type Investigation = {
 	title: string;
 	description: string;
 	body: string;
@@ -292,8 +293,15 @@ const targets: Record<Locale, Investigation> = {
 
 const investigations = { '4-6': bridges, '7-9': tracks, '10-12': targets };
 
-export function stemDraft(age_band: AgeBand, locale: Locale) {
-	const source = investigations[age_band][locale];
+export const collections = ['classic', 'lab'] as const;
+export function stemDraft(
+	age_band: AgeBand,
+	locale: Locale,
+	collection: (typeof collections)[number] = 'classic'
+) {
+	const lab = collection === 'lab';
+	const unit = ({ '4-6': 'count', '7-9': 'cm', '10-12': 's' } as const)[age_band];
+	const source = (lab ? experiments : investigations)[age_band][locale];
 	const titles = headings[locale];
 	const id = () => crypto.randomUUID();
 	const read = (index: number, body: string): AuthorLessonBlock => ({
@@ -302,7 +310,12 @@ export function stemDraft(age_band: AgeBand, locale: Locale) {
 		title: titles[index],
 		body
 	});
-	const tryIt = (prompt: string): AuthorLessonBlock => ({ id: id(), type: 'reflection', prompt });
+	const tryIt = (prompt: string, measure = false): AuthorLessonBlock => ({
+		id: id(),
+		type: 'reflection',
+		prompt,
+		...(lab ? { unit: measure ? unit : ('off' as const) } : {})
+	});
 	function question([prompt, labels, correct]: Question): AuthorLessonBlock {
 		const options = labels.map((label) => ({ id: id(), label }));
 		return { id: id(), type: 'choice', prompt, options, correct_option_id: options[correct].id };
@@ -320,7 +333,7 @@ export function stemDraft(age_band: AgeBand, locale: Locale) {
 			tryIt(source.predict),
 			question(source.fair),
 			read(1, source.method),
-			tryIt(source.measure),
+			tryIt(source.measure, true),
 			question(source.evidence),
 			read(2, source.explain),
 			tryIt(source.improve)

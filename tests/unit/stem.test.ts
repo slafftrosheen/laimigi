@@ -7,6 +7,20 @@ describe('STEM templates', () => {
 	const correct = { '4-6': [0, 1], '7-9': [2, 1], '10-12': [0, 2] };
 	for (const band of AGE_BANDS)
 		for (const locale of LOCALES) {
+			it(`creates an instrumented ${locale} investigation for ${band}`, () => {
+				const draft = lessonSchema.parse(stemDraft(band, locale, 'lab'));
+				expect(draft.status).toBe('draft');
+				expect(draft.blocks).toHaveLength(8);
+				expect(draft.blocks[4]).toMatchObject({
+					type: 'reflection',
+					unit: { '4-6': 'count', '7-9': 'cm', '10-12': 's' }[band]
+				});
+				expect(
+					draft.blocks
+						.filter((b) => b.type === 'choice')
+						.map((b) => b.options.findIndex((o) => o.id === b.correct_option_id))
+				).toEqual({ '4-6': [1, 0], '7-9': [2, 0], '10-12': [1, 1] }[band]);
+			});
 			it(`creates independent ${locale} drafts for ${band} with valid answer keys`, () => {
 				const ids = new Set<string>();
 				for (let i = 0; i < 2; i++) {

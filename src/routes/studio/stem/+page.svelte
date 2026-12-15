@@ -2,12 +2,14 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { getMessages, localeNames, locales } from '#lib/i18n/index';
+	import { AGE_BANDS } from '#lib/types';
 	import Icon from '#lib/components/Icon.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let m = $derived(getMessages(data.locale));
 	let busy = $state('');
+	let band = $derived(data.band);
 </script>
 
 <svelte:head><title>{m.stemLibrary} · Laimīgi bērni</title></svelte:head>
@@ -25,17 +27,30 @@
 			</a>
 		{/each}
 	</nav>
+	<nav class="bands" aria-label={m.allStemBands}>
+		{#each ['', ...AGE_BANDS] as choice (choice)}
+			<a
+				class="btn small"
+				class:secondary={band !== choice}
+				aria-current={band === choice ? 'page' : undefined}
+				href={choice ? resolve(`/studio/stem?age_band=${choice}`) : resolve('/studio/stem')}
+			>
+				{choice ? choice.replace('-', '–') : m.allStemBands}
+			</a>
+		{/each}
+	</nav>
 	{#each locales as language (language)}
 		<section id={language} aria-label={localeNames[language]}>
 			<h2 lang={language}>{localeNames[language]}</h2>
 			<div class="templates">
-				{#each data.templates.filter((item) => item.locale === language) as item (item.age_band)}
-					{@const key = language + item.age_band}
-					<article class="panel">
+				{#each data.templates.filter((item) => item.locale === language && (!band || item.age_band === band)) as item (item.age_band + item.collection)}
+					{@const key = language + item.age_band + item.collection}
+					<article class="panel" data-collection={item.collection}>
 						<div class="tags">
 							<span class="badge">{item.age_band.replace('-', '–')}</span>
 							<span>{m.lessonSteps} · {item.steps}</span>
 						</div>
+						{#if item.collection === 'lab'}<span class="new">{m.newStudies}</span>{/if}
 						<h3 lang={language}>{item.title}</h3>
 						<p lang={language}>{item.description}</p>
 						<details>
@@ -56,7 +71,11 @@
 								};
 							}}
 						>
-							<input type="hidden" name="age_band" value={item.age_band} />
+							<input type="hidden" name="collection" value={item.collection} /><input
+								type="hidden"
+								name="age_band"
+								value={item.age_band}
+							/>
 							<input type="hidden" name="locale" value={language} />
 							<button class="btn small" disabled={!!busy}>
 								<Icon name="plus" size={16} />{busy === key ? m.saving : m.stemCopy}
@@ -70,6 +89,19 @@
 </div>
 
 <style>
+	.bands {
+		margin-top: 16px;
+	}
+	.new {
+		font-size: 0.77rem;
+		font-weight: 650;
+		color: var(--forest);
+		margin-top: 12px;
+	}
+	article[data-collection='lab'] {
+		background: #f2f6e8;
+		border-color: #aec8aa;
+	}
 	nav,
 	.tags {
 		display: flex;
