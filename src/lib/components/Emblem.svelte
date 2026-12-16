@@ -1,49 +1,101 @@
 <script lang="ts">
-	import Icon from './Icon.svelte';
-	let { avatar = 'leaf', size = 84 }: { avatar?: string; size?: number } = $props();
+	import { asset } from '$app/paths';
+	let {
+		avatar = 'leaf',
+		size = 84,
+		happy = false
+	}: { avatar?: string; size?: number; happy?: boolean } = $props();
 </script>
 
-<div
+<span
 	class="emblem"
-	class:indigo={avatar === 'crystal'}
-	class:amber={avatar === 'compass'}
-	style:width={`${size}px`}
-	style:height={`${size}px`}
+	data-companion={avatar}
+	class:happy
+	aria-hidden="true"
+	style:width={size + 'px'}
+	style:--sheet={'url("' + asset('world/companions.webp') + '")'}
 >
-	<span><Icon name={avatar} size={size * 0.42} stroke={1.4} /></span>
-</div>
+	<span class="sprite"></span>
+</span>
 
 <style>
 	.emblem {
+		display: inline-block;
+		vertical-align: middle;
+		aspect-ratio: 1;
 		flex: none;
-		border-radius: 29%;
-		background: linear-gradient(140deg, #386c57, #153f39);
-		border: 1px solid #bdc99c;
-		display: grid;
-		place-items: center;
-		box-shadow:
-			inset 0 0 0 6px #ffffff0b,
-			0 8px 24px #163f3915;
-		transform: rotate(-6deg);
-		color: #efe2b1;
+		max-width: 100%;
+		position: relative;
+		pointer-events: none;
+		--x: 0%;
 	}
-	.emblem span {
-		display: grid;
-		place-items: center;
-		border: 1px solid #eeddaa66;
-		width: 75%;
-		height: 75%;
+	.emblem[data-companion='compass'] {
+		--x: 50%;
+	}
+	.emblem[data-companion='crystal'] {
+		--x: 100%;
+	}
+	.emblem::before {
+		content: '';
+		position: absolute;
+		inset: 85% 13% 0;
+		background: #0d243d35;
 		border-radius: 50%;
-		transform: rotate(6deg);
+		filter: blur(2px);
 	}
-	.amber {
-		background: linear-gradient(140deg, #ad7542, #694929);
-		color: #fff0c6;
-		border-color: #d9b674;
+	.sprite {
+		display: block;
+		width: 100%;
+		height: 100%;
+		position: relative;
+		background: var(--sheet) var(--x) 0% / 300% 200% no-repeat;
+		filter: drop-shadow(0 2px 0 #0924314a);
 	}
-	.indigo {
-		background: linear-gradient(140deg, #5e668a, #323e66);
-		color: #dcdff8;
-		border-color: #acb3ce;
+	.happy .sprite {
+		background-position-y: 100%;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.happy .sprite,
+		:global(label:has(input[name='avatar']:checked)) .sprite {
+			animation: hop 0.62s cubic-bezier(0.22, 0.7, 0.25, 1);
+		}
+		.happy::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			background:
+				radial-gradient(circle at 13% 17%, #fff4ad 0 2%, transparent 3%),
+				radial-gradient(circle at 83% 15%, #ffb93d 0 2%, transparent 3%),
+				radial-gradient(circle at 85% 77%, #ffb93d 0 1.5%, transparent 2.5%),
+				radial-gradient(circle at 13% 79%, #fff4ad 0 1.5%, transparent 2.5%);
+			opacity: 0;
+			animation: burst 0.62s cubic-bezier(0.15, 0.55, 0.42, 1) both;
+		}
+		@keyframes burst {
+			0% {
+				scale: 1;
+				opacity: 0;
+			}
+			32% {
+				opacity: 1;
+			}
+			100% {
+				scale: 1.55;
+				opacity: 0;
+			}
+		}
+		@keyframes hop {
+			0%,
+			100% {
+				transform: none;
+			}
+			38% {
+				transform: translateY(-16%) rotate(-7deg);
+			}
+			72% {
+				transform: translateY(-3%) rotate(5deg);
+			}
+		}
 	}
 </style>

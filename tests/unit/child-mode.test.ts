@@ -153,8 +153,19 @@ describe('child route boundary', () => {
 		expect(childRouteAllowed(null, 'GET', {}, '/world/river-archive.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/river-survey.webp', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/cartographer.webp', mode)).toBe(true);
-		expect(childRouteAllowed(null, 'GET', {}, '/brand/play-blocks-mark.png', mode)).toBe(true);
+		expect(childRouteAllowed(null, 'GET', {}, '/brand/fox.png', mode)).toBe(true);
 		expect(childRouteAllowed(null, 'HEAD', {}, '/world/places/tree.webp', mode)).toBe(true);
+		for (const image of [
+			'companions',
+			'ranger-camp',
+			'ranger-patches',
+			'mail-run/stamps',
+			'mail-run/terrain'
+		]) {
+			expect(childRouteAllowed(null, 'GET', {}, '/world/' + image + '.webp', mode)).toBe(true);
+			expect(childRouteAllowed(null, 'POST', {}, '/world/' + image + '.webp', mode)).toBe(false);
+		}
+		expect(childRouteAllowed(null, 'GET', {}, '/world/mail-run/unknown.webp', mode)).toBe(false);
 		expect(childRouteAllowed(null, 'GET', {}, '/world/unknown.webp', mode)).toBe(false);
 		expect(childRouteAllowed(null, 'POST', {}, '/world/places/tree.webp', mode)).toBe(false);
 	});

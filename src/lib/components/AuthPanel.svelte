@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { getMessages, type Locale } from '#lib/i18n/index';
 	import Emblem from './Emblem.svelte';
@@ -50,7 +50,7 @@
 
 <svelte:head><title>{title} · Laimīgi bērni</title></svelte:head>
 <div class="container auth-wrap">
-	<aside class="auth-art">
+	<aside class="auth-art" style:--scenery={'url("' + asset('world/discovery-hero.webp') + '")'}>
 		<div class="eyebrow">LAIMĪGIE BĒRNI</div>
 		<h2>{m.familyFirst}</h2>
 		<div class="emblem-group">
@@ -150,7 +150,12 @@
 		padding-bottom: 76px;
 	}
 	.auth-art {
-		background: #e7ecdc;
+		background:
+			linear-gradient(180deg, #071f32e0, #08283b42 55%, #071f32f5 85%),
+			var(--scenery) 78% center/cover;
+		color: #fff9db;
+		--muted: #ffefcf;
+		--forest-2: #ffdf8a;
 		border: 1px solid #d5ddc6;
 		border-radius: 24px;
 		padding: 40px 32px;
@@ -173,9 +178,9 @@
 	}
 	.emblem-group {
 		display: flex;
-		gap: 14px;
+		gap: 3px;
 		align-items: center;
-		padding: 55px 0;
+		padding: 40px 0;
 	}
 	.emblem-group > :global(:first-child) {
 		margin-top: 50px;
@@ -189,7 +194,7 @@
 		align-items: center;
 		padding-top: 35px;
 		font-size: 0.72rem;
-		color: #7a886b;
+		color: #ffdf8a;
 	}
 	.auth-panel h1 {
 		font-size: 2.8rem;

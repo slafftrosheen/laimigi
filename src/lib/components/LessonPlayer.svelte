@@ -8,6 +8,7 @@
 	import { formatMessage, getMessages, type Locale } from '#lib/i18n/index';
 	import { savedBlockIds } from '#lib/learning/presentation';
 	import type { BlockProgress, Lesson, LessonProgress, StepResult, Measurements } from '#lib/types';
+	import Emblem from './Emblem.svelte';
 	import Icon from './Icon.svelte';
 	import TrialPad from './TrialPad.svelte';
 	import MeasurementChart from './MeasurementChart.svelte';
@@ -15,6 +16,7 @@
 		lesson,
 		locale,
 		heroId = null,
+		avatar,
 		blockProgress = [],
 		measurements = [],
 		initialExperiment = null,
@@ -27,6 +29,7 @@
 		lesson: Lesson;
 		locale: Locale;
 		heroId?: string | null;
+		avatar?: string;
 		blockProgress?: BlockProgress[];
 		measurements?: Measurements[];
 		initialExperiment?: string | null;
@@ -401,7 +404,11 @@
 	{/if}
 	{#if canWrite}
 		<div class="lesson-finish" class:finished={completed}>
-			<div class="finish-mark"><Icon name={completed ? 'check' : 'compass'} size={25} /></div>
+			{#if avatar}<div class="finish-companion" class:earned={justEarned}>
+					<Emblem {avatar} size={70} happy={completed} />
+				</div>{:else}<div class="finish-mark">
+					<Icon name={completed ? 'check' : 'compass'} size={25} />
+				</div>{/if}
 			<div class="finish-copy">
 				<h3>{completed ? m.completed : allSaved ? m.lessonReady : m.inProgress}</h3>
 				<p>{completed ? m.completedBody : allSaved ? m.finishHint : m.completeStepsHint}</p>
@@ -440,6 +447,51 @@
 </section>
 
 <style>
+	.finish-companion {
+		width: 64px;
+		flex: none;
+		position: relative;
+	}
+	.earned::after,
+	.earned::before {
+		content: '';
+		position: absolute;
+		top: 15%;
+		left: -6%;
+		width: 15px;
+		aspect-ratio: 1;
+		background: #da851b;
+		clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+		animation: spark 0.72s ease-out 2;
+	}
+	.earned::after {
+		left: 92%;
+		top: 32%;
+		animation-delay: 0.18s;
+	}
+	@keyframes spark {
+		0% {
+			scale: 0;
+		}
+		50% {
+			scale: 1.3;
+			translate: 0 -8px;
+		}
+		100% {
+			scale: 1;
+			rotate: 90deg;
+		}
+	}
+	.step-content {
+		animation: reveal 0.25s ease-out;
+	}
+	@keyframes reveal {
+		from {
+			opacity: 0.5;
+			translate: 0 6px;
+		}
+	}
+
 	.results button {
 		justify-self: start;
 		border: none;

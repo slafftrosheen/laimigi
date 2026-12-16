@@ -65,8 +65,8 @@ const en = {
 	phone: 'Parent-school enquiries',
 	email: 'Email',
 
-	photo: 'A child and an adult build a wooden tower together.',
-	kit: 'The club’s canvas bag and colourful wooden blocks.'
+	photo: 'A fox, a cat and a dragon explore a map by the river.',
+	kit: 'Two children and an adult build a wooden sailboat together.'
 };
 export const clubText: Record<Locale, typeof en> = {
 	en,
@@ -129,8 +129,8 @@ export const clubText: Record<Locale, typeof en> = {
 		phone: 'Par vecāku skolu',
 		email: 'E-pasts',
 
-		photo: 'Bērns kopā ar pieaugušo būvē torni no koka klucīšiem.',
-		kit: 'Kluba auduma soma un krāsaini koka klucīši.'
+		photo: 'Lapsa, kaķis un pūķītis pie upes pēta karti.',
+		kit: 'Divi bērni kopā ar pieaugušo būvē koka buru laivu.'
 	},
 	ru: {
 		programs: 'Занятия',
@@ -191,7 +191,7 @@ export const clubText: Record<Locale, typeof en> = {
 		phone: 'Вопросы о школе родителей',
 		email: 'Электронная почта',
 
-		photo: 'Ребёнок и взрослый вместе строят башню из деревянных кубиков.',
-		kit: 'Холщовая сумка клуба и цветные деревянные кубики.'
+		photo: 'Лисёнок, котёнок и дракончик изучают карту у реки.',
+		kit: 'Двое детей вместе со взрослым мастерят деревянный парусник.'
 	}
 };

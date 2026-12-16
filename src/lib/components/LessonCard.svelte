@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import {
 		getMessages,
 		locationLabel,
@@ -31,7 +31,9 @@
 		? resolve(`/learn/[lessonId]?hero=${encodeURIComponent(heroId)}`, { lessonId: lesson.id })
 		: resolve('/learn/[lessonId]', { lessonId: lesson.id })}
 >
-	<div class="lesson-card-art"><Icon name={lesson.location} size={37} stroke={1.3} /></div>
+	<div class="lesson-card-art">
+		<img loading="lazy" src={asset(`world/places/${lesson.location}.webp`)} alt="" />
+	</div>
 	<div class="lesson-card-content">
 		<div class="lesson-meta">
 			<span class="badge">{localeNames[lesson.locale]}</span><span class="badge">

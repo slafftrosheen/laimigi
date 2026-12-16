@@ -71,9 +71,7 @@
 		max-width: 60px;
 		aspect-ratio: 1;
 		color: #5c6845;
-		font:
-			bold 1.1rem/1 Georgia,
-			serif;
+		font: bold 1.1rem/1 var(--font-display);
 		border: 1px dashed #7d8d69;
 		border-radius: 100% 100% 8px 8px;
 	}

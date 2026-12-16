@@ -5,17 +5,17 @@ export type MapPoint = readonly [number, number];
 
 // Percent coordinates follow the paths, bridges and doors in the 3:2 atlas illustration.
 export const moorings: Record<MapStop, MapPoint> = {
-	observatory: [29.6, 31.5],
-	school: [72.2, 32.5],
-	garden: [31.6, 62.8],
-	tree: [45.2, 63],
-	workshop: [76, 62.6],
-	library: [58.6, 91.5],
-	beacon: [73, 85.4],
-	greenhouse: [27.7, 85.9],
+	observatory: [30, 30],
+	school: [70, 29],
+	garden: [24, 57],
+	tree: [40, 62],
+	workshop: [73, 56],
+	library: [59, 90],
+	beacon: [74, 81],
+	greenhouse: [25, 85],
 	ferry: [56.2, 24.4],
-	signal: [82.2, 77.3],
-	archive: [67.8, 88.9]
+	signal: [81, 64],
+	archive: [65, 77]
 };
 
 const fork: MapPoint = [52.8, 63.4];
@@ -37,19 +37,19 @@ const lanes: Record<MapStop, readonly MapPoint[]> = {
 		moorings.tree,
 		west,
 		moorings.garden,
-		[29.5, 67],
-		[24.1, 73.7],
-		[24.9, 80],
+		[26, 60],
+		[26, 67],
+		[24, 79],
 		moorings.greenhouse
 	],
-	observatory: [fork, moorings.tree, west, [32.8, 53], [31.7, 41], moorings.observatory],
+	observatory: [fork, moorings.tree, west, [32.8, 53], [28, 38], moorings.observatory],
 	school: schoolLane,
-	ferry: [...schoolLane, [66.7, 27.8], [60.3, 26.8], moorings.ferry],
-	workshop: [fork, [60.7, 61.5], east, [71, 59.2], moorings.workshop],
+	ferry: [...schoolLane, [66, 25], [61, 21], moorings.ferry],
+	workshop: [fork, [60.7, 61.5], east, [69, 55], moorings.workshop],
 	library: [fork, [61.4, 64.2], [67.5, 71.8], [69.5, 81.8], [66, 87.1], moorings.library],
 	beacon: [fork, [61.4, 64.2], [67.5, 71.8], [69.5, 81.8], moorings.beacon],
-	signal: [fork, [60.7, 61.5], east, [71, 59.2], moorings.workshop, [77.1, 68], moorings.signal],
-	archive: [fork, [61.4, 64.2], [67.5, 71.8], [69.5, 81.8], [66, 87.1], moorings.archive]
+	signal: [fork, [60.7, 61.5], east, [69, 55], moorings.workshop, [77, 58], moorings.signal],
+	archive: [fork, [61.4, 64.2], [67.5, 71.8], moorings.archive]
 };
 
 function distance(a: MapPoint, b: MapPoint) {

@@ -19,6 +19,17 @@ test('a visitor can enter the atlas or follow a field guide entry straight to it
 	page
 }) => {
 	await page.goto('/platform');
+	const companion = page.getByRole('group', { name: 'Choose a companion' });
+	await companion.getByRole('button', { name: 'Prism' }).click();
+	await expect(companion.getByRole('button', { name: 'Prism' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expectPageToFit(page);
+	await page.screenshot({
+		path: test.info().outputPath('ui/platform.png'),
+		animations: 'disabled'
+	});
 	const suggestion = page.getByRole('complementary', { name: 'Your next stop' }).getByRole('link');
 	const firstStop = (await suggestion.getAttribute('href')) ?? '';
 	expect(firstStop).toMatch(/\/atlas\?place=/);
@@ -28,6 +39,13 @@ test('a visitor can enter the atlas or follow a field guide entry straight to it
 	await page.getByRole('link', { name: 'Open the atlas', exact: true }).click();
 	await expect(page).toHaveURL(/\/atlas$/);
 	await expect(page.locator('#field-journal')).toBeVisible();
+	await expect(page.locator('.walker [data-companion="crystal"]')).toBeVisible();
+	await page.screenshot({ path: test.info().outputPath('ui/atlas.png'), animations: 'disabled' });
+	await page
+		.getByRole('group', { name: 'Choose a companion' })
+		.getByRole('button', { name: 'Sprout' })
+		.click();
+	await expect(page.locator('.walker [data-companion="leaf"]')).toBeVisible();
 	const map = page
 		.getByRole('figure')
 		.filter({ has: page.getByRole('button', { name: 'Zoom in' }) });
@@ -152,4 +170,37 @@ test.describe('touch atlas', () => {
 		);
 		await expectPageToFit(page);
 	});
+});
+test('companions fit above the mobile title and keep their selection with reduced motion', async ({
+	page
+}) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/platform');
+	const party = page.getByRole('group', { name: 'Choose a companion' });
+	await party.getByRole('button', { name: 'Prism' }).click();
+	for (const width of [320, 375, 430, 640]) {
+		await page.setViewportSize({ width, height: 812 });
+		const bounds = await party.evaluate((el) =>
+			[...el.querySelectorAll('.portrait,.tag')].map((node) => {
+				const box = node.getBoundingClientRect();
+				return [box.left, box.right, box.bottom];
+			})
+		);
+		const title = await page.locator('.kicker').boundingBox();
+		expect(bounds.length).toBe(6);
+		for (const [left, right, bottom] of bounds) {
+			expect(left).toBeGreaterThanOrEqual(0);
+			expect(right).toBeLessThanOrEqual(width);
+			expect(bottom).toBeLessThan(title!.y);
+		}
+	}
+	await page.reload();
+	await expect(party.getByRole('button', { name: 'Prism' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await page.getByRole('link', { name: 'Open the atlas', exact: true }).click();
+	await expect(page.locator('.walker [data-companion="crystal"]')).toBeVisible();
+	await page.locator('[data-site="garden"]').click();
+	await expect(page.locator('.walker')).not.toHaveClass(/walking/);
 });

@@ -69,7 +69,7 @@
 							name="avatar"
 							value={avatar}
 							defaultChecked={avatar === defaults.avatar}
-						/><Emblem {avatar} size={44} /><span>
+						/><Emblem {avatar} size={92} /><span class="name">
 							{avatar === 'leaf'
 								? m.avatarLeaf
 								: avatar === 'compass'
@@ -114,31 +114,42 @@
 	.avatar-options label {
 		position: relative;
 		border: 1px solid var(--line);
-		border-radius: 9px;
+		border-radius: 18px;
+		transition:
+			background 0.18s,
+			box-shadow 0.18s;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 12px;
+		gap: 6px;
 		padding: 23px 3px 10px;
-		background: #f7f7ed;
+		background: #fffdf6;
 		cursor: pointer;
 	}
 	.avatar-options label:has(input:checked) {
-		background: #e6ecd9;
-		border-color: #668765;
-		box-shadow: 0 0 0 1px #668765;
+		background: #e1f6eb;
+		border-color: #17756d;
+		box-shadow: 0 0 0 1px #17756d;
+	}
+	.avatar-options label:hover {
+		background: #fff0c7;
+	}
+	.avatar-options label:has(input:focus-visible) {
+		outline: 3px solid #cb7427;
+		outline-offset: 3px;
 	}
 	.avatar-options input {
 		position: absolute;
 		width: 15px;
 		height: 15px;
-		right: 4px;
-		top: 4px;
+		z-index: 1;
+		right: 6px;
+		top: 6px;
 		margin: 0;
 		accent-color: var(--forest);
 	}
-	.avatar-options span {
-		font-size: 0.58rem;
+	.avatar-options .name {
+		font-size: 0.78rem;
 		color: var(--muted);
 		text-align: center;
 		overflow-wrap: anywhere;

@@ -6,6 +6,7 @@
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
 	import { signalText } from '#lib/i18n/signal-workshop';
 	import { archiveText } from '#lib/i18n/river-archive';
+	import Emblem from './Emblem.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { locationKeys, getMessages, type Locale, type LocationKey } from '#lib/i18n/index';
 	import {
@@ -54,16 +55,16 @@
 
 	const sites: Record<MapStop, [number, number]> = {
 		observatory: [22, 25],
-		school: [80, 26],
-		garden: [24, 56],
-		tree: [52, 55],
-		workshop: [84, 55],
-		library: [50, 87],
-		beacon: [82.8, 84.2],
-		greenhouse: [20, 82],
+		school: [82, 24],
+		garden: [17, 51],
+		tree: [51, 50],
+		workshop: [82, 47],
+		library: [48, 84],
+		beacon: [83, 80],
+		greenhouse: [15, 80],
 		ferry: [49, 18],
-		signal: [89, 72],
-		archive: [67, 91]
+		signal: [91, 64],
+		archive: [66, 87]
 	};
 	const fireflies = [
 		[14, 38],
@@ -362,42 +363,8 @@
 					style:top={`${position[1]}%`}
 					aria-hidden="true"
 				>
-					<span
-						class="walker"
-						class:walking
-						class:leaf={crest === 'leaf'}
-						class:crystal={crest === 'crystal'}
-					>
-						<svg class="pawn" viewBox="0 0 34 42" fill="none">
-							<ellipse cx="17" cy="39" rx="12" ry="2.5" fill="#162e28" fill-opacity=".6" />
-							<path
-								d="m11 31-1 7h5l2-6m2 0 2 6h5l-3-8"
-								fill="#453b31"
-								stroke="#f3dcab"
-								stroke-width="1.4"
-							/>
-							<path
-								d="M11 19C7 22 6 29 4 33q11 6 24-1l-5-14z"
-								fill="var(--coat)"
-								stroke="#443d2d"
-								stroke-width="1.3"
-							/>
-							<path
-								d="M9 14q-1-11 9-11t10 12q-2 9-10 9T9 14Z"
-								fill="#efb77d"
-								stroke="#47332c"
-								stroke-width="1.4"
-							/>
-							<path
-								d="M7 15q1-10 7-11 5-6 11 0 2 5 6 8l-1 2q-9-3-16 1l-6 2z"
-								fill="var(--hat)"
-								stroke="#56452f"
-								stroke-width="1.4"
-							/>
-							<circle cx="23" cy="16" r="1.2" fill="#292c2b" />
-							<path d="m11 22 9 3 5-4" stroke="#fff0c2" stroke-width="3" stroke-linecap="round" />
-						</svg>
-						<span class="crest"><Icon name={crest} size={11} stroke={2.4} /></span>
+					<span class="walker" class:walking>
+						<span class="pawn"><Emblem avatar={crest} size={86} happy={walking} /></span>
 					</span>
 				</span>
 				{#each locationKeys as key (key)}
@@ -835,59 +802,43 @@
 		position: absolute;
 		width: 0;
 		height: 0;
-		z-index: 2;
+		z-index: 3;
 		pointer-events: none;
 	}
 	.walker {
-		--coat: #ab693f;
-		--hat: #ffd77f;
 		position: absolute;
-		width: clamp(23px, 4.3cqw, 40px);
+		width: clamp(37px, 8cqw, 82px);
 		display: block;
 		left: 0;
 		top: 0;
-		transform: translate(-50%, -94%);
-		filter: drop-shadow(0 1px 1px #001e24) drop-shadow(0 0 1px #fff3c9);
-	}
-	.walker.leaf {
-		--coat: #5f9763;
-		--hat: #d1e989;
-	}
-	.walker.crystal {
-		--coat: #6777b2;
-		--hat: #e8bfff;
+		transform: translate(-50%, -88%);
+		filter: drop-shadow(0 2px 2px #001e2480) drop-shadow(0 0 2px #fff3c9);
 	}
 	.pawn {
 		display: block;
 		width: 100%;
 	}
+	.walker:not(.walking) .pawn {
+		animation: land 0.45s cubic-bezier(0.15, 0.83, 0.44, 1.3);
+	}
+	@keyframes land {
+		from {
+			transform: translateY(-22%);
+		}
+		60% {
+			transform: translateY(3%);
+		}
+	}
 	.walker.walking .pawn {
 		animation: footsteps 0.23s ease-in-out infinite alternate;
 		transform-origin: 50% 95%;
-	}
-	.crest {
-		position: absolute;
-		left: 5%;
-		bottom: 19%;
-		display: grid;
-		place-items: center;
-		background: #30473e;
-		color: #ffedbf;
-		border: 1px solid #f8dea8;
-		border-radius: 50%;
-		width: 36%;
-		aspect-ratio: 1;
-	}
-	.crest :global(svg) {
-		width: 82%;
-		height: 82%;
 	}
 	@keyframes footsteps {
 		from {
 			transform: rotate(-4deg);
 		}
 		to {
-			transform: translateY(-2px) rotate(4deg);
+			transform: translateY(-12%) rotate(5deg);
 		}
 	}
 	.quest-pin {

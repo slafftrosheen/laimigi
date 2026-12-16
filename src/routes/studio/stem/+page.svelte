@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StudyIcon from '#lib/components/StudyIcon.svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import { isGrid, trialLabel } from '#lib/learning/grid';
 	import { resolve } from '$app/paths';
@@ -67,6 +68,7 @@
 					{@const key = language + item.age_band + item.collection}
 					<article class="panel" data-collection={item.collection}>
 						<div class="tags">
+							<StudyIcon kind={item.collection} size={54} />
 							<span class="badge">{item.age_band.replace('-', '–')}</span>
 							<span>{m.lessonSteps} · {item.steps}</span>
 						</div>
@@ -132,9 +134,12 @@
 		align-items: center;
 	}
 	.tags {
-		justify-content: space-between;
+		width: 100%;
 		font-size: 0.78rem;
 		color: var(--forest-2);
+	}
+	.tags span:last-child {
+		margin-left: auto;
 	}
 	section {
 		padding-top: 32px;

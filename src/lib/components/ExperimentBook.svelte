@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StudyIcon from './StudyIcon.svelte';
 	import { resolve } from '$app/paths';
 	import { getMessages, type Locale } from '#lib/i18n/index';
 	import { trialLabel } from '#lib/learning/grid';
@@ -25,7 +26,7 @@
 </script>
 
 <section class="notebook panel" aria-label={m.notebook}>
-	<h2>{m.notebook}</h2>
+	<h2><StudyIcon kind="book" size={40} /> {m.notebook}</h2>
 	{#if entries.length}
 		<div class="summary">
 			<div>{m.bookSets}<strong>{entries.length}</strong></div>
@@ -97,6 +98,9 @@
 		margin-top: 18px;
 	}
 	h2 {
+		display: flex;
+		align-items: center;
+		gap: 12px;
 		font-size: 1.26rem;
 		margin: 0 0 12px;
 	}

@@ -61,9 +61,9 @@ export function childRouteAllowed(
 		readOnly &&
 		(pathname.startsWith('/_app/') ||
 			pathname === '/favicon.svg' ||
-			pathname === '/brand/play-blocks-mark.png' ||
+			pathname === '/brand/fox.png' ||
 			pathname === '/robots.txt' ||
-			/^\/world\/(?:discovery-(?:atlas|hero)|beacon-chamber|moon-garden|night-ferry|river-(?:archive|survey)|cartographer|signal-(?:workshop|maker)|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
+			/^\/world\/(?:studies|companions|ranger-(?:camp|patches)|mail-run\/(?:arch|cargo|crossings|gear|mist|orchard|reed|river-kit|stamps|stars|terrain)|discovery-(?:atlas|hero)|beacon-chamber|moon-garden|night-ferry|river-(?:archive|survey)|cartographer|signal-(?:workshop|maker)|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
 				pathname
 			))
 	);

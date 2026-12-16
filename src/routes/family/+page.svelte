@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { formatMessage, getMessages, leagueLabel } from '#lib/i18n/index';
 	import Emblem from '#lib/components/Emblem.svelte';
@@ -39,8 +39,10 @@
 				<h2>{m.yourHeroes}</h2>
 				<span class="badge">{data.heroes.length}</span>
 			</div>
-			{#if !data.heroes.length}<div class="empty-state">
-					<div class="icon-disc"><Icon name="compass" size={28} /></div>
+			{#if !data.heroes.length}<div
+					class="empty-state expedition"
+					style:--view={'url("' + asset('world/discovery-hero.webp') + '")'}
+				>
 					<h3>{m.noHeroes}</h3>
 					<p>{m.noHeroesBody}</p>
 					<a class="text-link" href="#create-hero">{m.newHero}<Icon name="arrow" size={16} /></a>
@@ -59,7 +61,7 @@
 								<span class="badge">{hero.age_band}</span><span>{hero.locale.toUpperCase()}</span>
 							</div>
 							<div class="hero-card-identity">
-								<Emblem avatar={hero.avatar} size={76} />
+								<Emblem avatar={hero.avatar} size={100} />
 								<div>
 									<h3>{hero.nickname}</h3>
 									<p>{leagueLabel(hero.age_band, data.locale)}</p>
@@ -154,6 +156,44 @@
 </div>
 
 <style>
+	.expedition {
+		background:
+			linear-gradient(90deg, #062637f7, #0b3346ef 40%, #0b334617 85%),
+			var(--view) 66% center / cover;
+		text-align: left;
+		border: 0;
+		border-radius: 22px;
+		color: #fff4d9;
+		padding: clamp(24px, 4vw, 48px);
+	}
+	.expedition h3 {
+		max-width: 16ch;
+		margin-top: 0;
+		font-size: clamp(1.7rem, 3vw, 2.4rem);
+		line-height: 1.12;
+	}
+	.expedition p {
+		max-width: min(65%, 36ch);
+		margin-inline: 0;
+		color: #fffbf2;
+		font-size: 0.95rem;
+	}
+	.expedition a {
+		color: #ffdc81;
+		font-size: 0.94rem;
+	}
+	@media (max-width: 600px) {
+		.expedition {
+			padding-top: 120px;
+			background:
+				linear-gradient(0deg, #062637 1%, #062637ed 55%, transparent 100%),
+				var(--view) 80% top/cover;
+		}
+		.expedition p {
+			max-width: 100%;
+		}
+	}
+
 	.family-layout {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 340px;
@@ -187,7 +227,10 @@
 		display: flex;
 		gap: 20px;
 		align-items: center;
-		margin: 28px 0;
+		margin: 18px 0;
+		padding: 14px 10px;
+		background: linear-gradient(115deg, #dbf1e7, #fff3d4);
+		border-radius: 18px;
 	}
 	.hero-card-identity > div {
 		min-width: 0;

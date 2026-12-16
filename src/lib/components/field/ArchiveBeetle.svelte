@@ -302,9 +302,7 @@
 		background: #8b98a7;
 	}
 	.leaf {
-		font:
-			700 0.95rem/1.4 Georgia,
-			serif;
+		font: 700 0.95rem/1.4 var(--font-display);
 		color: #51412d;
 		background: #fff0bc;
 		min-width: 20px;

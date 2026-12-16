@@ -23,16 +23,17 @@
 			</div>
 		</div>
 		<div class="hero-art">
-			<div class="sky-block"></div>
 			<img
-				class="family-photo"
+				class="club-illustration"
 				src={asset('brand/family-play.webp')}
 				alt={t.photo}
-				width="700"
-				height="1353"
+				width="1100"
+				height="1100"
 				fetchpriority="high"
 			/>
-			<div class="little-block"></div>
+			<a class="portal" href={resolve('/platform')}>
+				<Icon name="compass" size={23} />{t.platform}<Icon name="arrow" size={17} />
+			</a>
 		</div>
 	</section>
 	<section class="classes" id="classes" aria-labelledby="classes-title">
@@ -68,7 +69,7 @@
 		</div>
 	</section>
 	<section class="about container" id="about" aria-labelledby="about-title">
-		<img src={asset('brand/club-kit.webp')} alt={t.kit} width="740" height="670" loading="lazy" />
+		<img src={asset('brand/club-kit.webp')} alt={t.kit} width="980" height="654" loading="lazy" />
 		<div>
 			<h2 id="about-title">{t.aboutTitle}</h2>
 			<p>{t.history}</p>
@@ -150,10 +151,10 @@
 	}
 	.hero {
 		display: grid;
-		grid-template-columns: 1.18fr 0.82fr;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
 		gap: 6%;
 		align-items: center;
-		padding-block: clamp(34px, 6vw, 88px);
+		padding-block: clamp(30px, 4vw, 58px) clamp(44px, 5vw, 76px);
 	}
 	.welcome .place,
 	.club-site small,
@@ -164,7 +165,7 @@
 	}
 	.welcome h1 {
 		margin: 18px 0 22px;
-		font-size: clamp(3.8rem, 7.4vw, 6.6rem);
+		font-size: clamp(3.5rem, 6.6vw, 5.9rem);
 		line-height: 0.99;
 	}
 	.welcome h1 span {
@@ -173,7 +174,7 @@
 	.welcome h1 span + span {
 		font-size: 0.55em;
 		line-height: 1.18;
-		color: #356da3;
+		color: #08716b;
 		margin-top: 6px;
 	}
 	.welcome .intro {
@@ -194,7 +195,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 14px;
-		background: var(--play-tomato);
+		background: var(--forest);
+		box-shadow: 0 4px #062d3a;
 		color: white;
 		border-radius: 99px;
 		padding: 14px 22px;
@@ -211,41 +213,68 @@
 		font-weight: 600;
 		min-height: 44px;
 	}
+
 	.hero-art {
 		position: relative;
-		min-width: 0;
-		height: clamp(340px, 37vw, 490px);
 		isolation: isolate;
-		margin: 8px 10% 12px 3%;
-	}
-	.family-photo {
-		display: block;
-		position: absolute;
-		inset: 0;
+		min-width: 0;
+		aspect-ratio: 1.12;
 		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: 50% 51%;
-		border-radius: 25% 22% 21% 13%;
+		margin-bottom: 10px;
 	}
-	.sky-block,
-	.little-block {
+	.hero-art::before {
+		content: '';
 		position: absolute;
-		border-radius: 24%;
-		background: var(--play-sky);
-		transform: rotate(7deg);
-	}
-	.sky-block {
-		inset: 8% -8% -3% 9%;
+		inset: 2% 1% -2% -2%;
+		background: #ffcf61;
+		rotate: -4deg;
+		border-radius: 33% 19% 23% 22%/33% 23% 27% 20%;
 		z-index: -1;
 	}
-	.little-block {
-		width: 22%;
-		aspect-ratio: 1;
-		background: var(--play-sunflower);
-		right: -11%;
-		bottom: 2%;
-		transform: rotate(-9deg);
+	.club-illustration {
+		display: block;
+		width: 100%;
+		height: 100%;
+		position: absolute;
+		inset: 0;
+		object-fit: cover;
+		object-position: 50% 62%;
+		border-radius: 33% 19% 23% 22%/33% 23% 27% 20%;
+		box-shadow: 0 10px 24px #123b4320;
+	}
+	.portal {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 12px;
+		position: absolute;
+		bottom: -12px;
+		right: 9%;
+		background: #ffcf61;
+		color: #102f3e;
+		border: 3px solid #fff9e5;
+		box-shadow:
+			0 4px 0 #995824,
+			0 8px 18px #13283933;
+		padding: 12px 19px;
+		border-radius: 40px;
+		font: 800 1rem/1.3 var(--font-display);
+	}
+	.portal,
+	.contact-button,
+	.platform-button {
+		transition: translate 0.2s ease;
+	}
+	.portal:hover,
+	.contact-button:hover,
+	.platform-button:hover {
+		translate: 0 -4px;
+	}
+	.portal :global(svg:first-child) {
+		transition: rotate 0.45s;
+	}
+	.portal:hover :global(svg:first-child) {
+		rotate: 125deg;
 	}
 	.classes {
 		padding-block: clamp(36px, 5vw, 76px);
@@ -372,11 +401,11 @@
 	}
 	@media (max-width: 760px) {
 		.hero {
-			grid-template-columns: 1fr 0.75fr;
+			grid-template-columns: 1fr 1fr;
 			gap: 3%;
 		}
 		.hero-art {
-			height: 310px;
+			aspect-ratio: 0.95;
 		}
 		.welcome h1 {
 			font-size: clamp(2.7rem, 7vw, 3.5rem);
@@ -411,24 +440,19 @@
 			gap: 20px;
 		}
 		.welcome h1 {
-			font-size: 3.7rem;
+			font-size: clamp(2.6rem, 12vw, 3.8rem);
 			margin-block: 12px 16px;
 		}
 		.hero-art {
-			height: 245px;
-			width: 89%;
-			margin: 0 6% 8px 2%;
+			aspect-ratio: 1.35;
+			width: 97%;
+			justify-self: center;
+			margin: 8px 0 15px;
 		}
-		.family-photo {
-			object-position: 50% 37%;
-			border-radius: 48px;
-		}
-		.sky-block {
-			inset: 7% -5% -3% 8%;
-		}
-		.little-block {
-			width: 15%;
-			right: -6%;
+		.portal {
+			font-size: 0.92rem;
+			padding: 9px 13px;
+			right: 6%;
 		}
 		.actions {
 			margin-top: 18px;

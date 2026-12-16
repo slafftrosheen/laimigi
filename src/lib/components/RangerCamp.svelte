@@ -16,12 +16,14 @@
 		type RangerRole,
 		type RangerTool
 	} from '#lib/learning/ranger-camp';
+	import Emblem from './Emblem.svelte';
 	import Icon from './Icon.svelte';
 	let {
 		locale,
 		contentLocale,
 		band,
 		heroId,
+		avatar,
 		storage,
 		mounted
 	}: {
@@ -29,6 +31,7 @@
 		contentLocale: Locale;
 		band: AgeBand;
 		heroId?: string;
+		avatar?: string;
 		storage?: StampStorage | null;
 		mounted: boolean;
 	} = $props();
@@ -194,7 +197,9 @@
 							onkeydown={keyMove}
 						>
 							<Icon name={icons[tile]} size={tile === '.' ? 12 : 24} />
-							{#if i === position}<span class="pawn" aria-hidden="true">◆</span>{/if}
+							{#if i === position}<span class="pawn" aria-hidden="true">
+									<Emblem {avatar} size={66} />
+								</span>{/if}
 						</button>
 					{/each}
 				</div>
@@ -417,13 +422,18 @@
 	}
 	.pawn {
 		position: absolute;
-		bottom: 2px;
-		right: 3px;
-		border-radius: 100%;
-		background: #223b50;
-		color: white;
-		font-size: 13px;
-		padding: 0 4px;
+		width: 74%;
+		right: 2%;
+		bottom: 3%;
+		line-height: 0;
+		pointer-events: none;
+		filter: drop-shadow(0 1px 2px #fffad4);
+		animation: step 0.22s ease-out;
+	}
+	@keyframes step {
+		from {
+			transform: translateY(-22%) rotate(-7deg);
+		}
 	}
 	.instructions {
 		align-self: center;

@@ -563,6 +563,7 @@ test('family creates a hero, enters the world, completes a published lesson and 
 	await expect(page.getByRole('heading', { name: 'Comet', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Enter the world' }).click();
 	await expect(page).toHaveURL(/\/play\/[a-f0-9-]+$/);
+	await expect(page.locator('.walker [data-companion="compass"]')).toBeVisible();
 	await capture(page, 'world-desktop');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await capture(page, 'world-mobile');
@@ -575,6 +576,7 @@ test('family creates a hero, enters the world, completes a published lesson and 
 	await expect(page.getByRole('button', { name: 'Completed', exact: true })).toBeDisabled();
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Completed', exact: true })).toBeDisabled();
+	await expect(page.locator('.finished [data-companion="compass"].happy')).toBeVisible();
 	await capture(page, 'completed-lesson-mobile');
 	await expect(
 		page.getByRole('figure', { name: 'New lesson awards' }).locator('.day strong')

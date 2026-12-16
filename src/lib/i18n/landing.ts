@@ -53,7 +53,7 @@ export const landing: Record<Locale, LandingCopy> = {
 		families: 'Ģimenēm',
 		familyTitle: 'Katram bērnam savs varonis.',
 		familyBody:
-			'Nodarbības paredzētas 4–12 gadus veciem bērniem. Pieaugušais izveido vienu kontu ģimenei, un katrs bērns izvēlas savu segvārdu un emblēmu. Iesākto nodarbību var turpināt nākamreiz.'
+			'Nodarbības paredzētas 4–12 gadus veciem bērniem. Pieaugušais izveido vienu kontu ģimenei, un katrs bērns izvēlas savu segvārdu un ceļabiedru. Iesākto nodarbību var turpināt nākamreiz.'
 	},
 	ru: {
 		stories: {
@@ -84,7 +84,7 @@ export const landing: Record<Locale, LandingCopy> = {
 		families: 'Для семьи',
 		familyTitle: 'У каждого ребёнка свой герой.',
 		familyBody:
-			'Занятия рассчитаны на детей от 4 до 12 лет. Взрослый создаёт один аккаунт для семьи, а каждый ребёнок выбирает имя и эмблему героя. К начатому занятию можно вернуться в следующий раз.'
+			'Занятия рассчитаны на детей от 4 до 12 лет. Взрослый создаёт один аккаунт для семьи, а каждый ребёнок выбирает имя и спутника для героя. К начатому занятию можно вернуться в следующий раз.'
 	},
 	en: {
 		stories: {
@@ -116,6 +116,6 @@ export const landing: Record<Locale, LandingCopy> = {
 		families: 'For families',
 		familyTitle: 'A hero for every child.',
 		familyBody:
-			'The lessons are for ages 4–12. One grown-up creates the family account, and each child chooses a nickname and an emblem. They can pick up an unfinished lesson the next time they visit.'
+			'The lessons are for ages 4–12. One grown-up creates the family account, and each child chooses a nickname and a companion. They can pick up an unfinished lesson the next time they visit.'
 	}
 };

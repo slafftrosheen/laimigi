@@ -1,4 +1,5 @@
 <script lang="ts">
+	import StudyIcon from './StudyIcon.svelte';
 	import { isGrid, trialLabel } from '#lib/learning/grid';
 	import { enhance } from '$app/forms';
 	import { onMount, tick, untrack } from 'svelte';
@@ -619,6 +620,7 @@
 					</button>
 				</div>
 				<div class="study-builder">
+					<StudyIcon kind={studyUnit} />
 					<label class="field">
 						<span>{m.studyTool}</span><select bind:value={studyUnit}>
 							{#each TRIAL_UNITS.filter((u) => u !== 'off') as unit (unit)}

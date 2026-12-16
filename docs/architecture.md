@@ -30,7 +30,7 @@ The game world is a lightweight SVG/HTML navigation surface. It has semantic con
 ## Family learning flow
 
 1. Adult registers, confirms email and signs in. A database trigger creates a parent role and owned family.
-2. Adult creates a hero with an invented nickname, age band, emblem and content language. No child Auth identity is created.
+2. Adult creates a hero with an invented nickname, age band, companion and content language. No child Auth identity is created.
 3. Entering the hero installs a server-owned lock for the signed Auth session and opens the learning world. The map and list refer to the same location IDs; the list remains available for accessibility. Adult routes require password reauthentication before this session can return.
 4. Only published materials for the hero's age band and learning language appear. An empty location explains that content has not been published yet.
 5. A lesson opens as reading, choice and reflection steps, with an optional overview. The database validates ownership, active child session, age, language, publication, content revision and sequential completion. Wrong answers can be retried without removing saved work.

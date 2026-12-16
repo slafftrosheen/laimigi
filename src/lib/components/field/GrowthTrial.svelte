@@ -152,9 +152,7 @@
 		text-align: center;
 	}
 	caption {
-		font:
-			700 1.13rem/1.3 Georgia,
-			serif;
+		font: 700 1.13rem/1.3 var(--font-display);
 		padding: 4px 0 9px;
 	}
 	thead {

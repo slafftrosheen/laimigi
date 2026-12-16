@@ -51,6 +51,7 @@
 	import RiverExpedition from './RiverExpedition.svelte';
 	import RiverArchive from './RiverArchive.svelte';
 	import RiverSurvey from './RiverSurvey.svelte';
+	import Emblem from './Emblem.svelte';
 	import RangerCamp from './RangerCamp.svelte';
 	import MailRun from './MailRun.svelte';
 	import SignalWorkshop from './SignalWorkshop.svelte';
@@ -671,7 +672,7 @@
 	</article>
 </div>
 {#key (heroId ?? 'guest') + band}
-	<RangerCamp {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
+	<RangerCamp {avatar} {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
 	<MailRun {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
 {/key}
 <div class="story-block" id="river-expedition" tabindex="-1" bind:this={expeditionBlock}>
@@ -846,7 +847,7 @@
 			{#if finished}
 				<div class="stamp-receipt" class:beacon-receipt={current === 'beacon'}>
 					<span role="status">
-						<Icon name={chapter.icon} size={20} />{chapter.arrival}
+						<Emblem {avatar} happy size={48} />{chapter.arrival}
 					</span>
 					<button type="button" onclick={() => returnToMap(current)}>
 						{chapter.returnMap}<Icon name="arrow" size={16} />
@@ -912,7 +913,7 @@
 			{#if finished}
 				<div class="stamp-receipt">
 					<span role="status">
-						<Icon name="check" size={19} />{questStep
+						<Emblem {avatar} happy size={48} />{questStep
 							? stationCopy(locale, questStep).item + ' · ' + stageCopy.collected
 							: t.stamped}
 					</span>

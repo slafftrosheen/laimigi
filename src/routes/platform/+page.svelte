@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { SvelteURL } from 'svelte/reactivity';
+	import Companions from '#lib/components/Companions.svelte';
 	import AtlasAgePicker from '#lib/components/AtlasAgePicker.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { getMessages, type LocationKey } from '#lib/i18n/index';
@@ -158,6 +159,7 @@
 				</a>
 			</div>
 		</div>
+		<div class="crew"><Companions locale={data.locale} /></div>
 		<aside class="wayfinder" aria-label={copy.nextStop}>
 			<button type="button" class="compass-control" disabled={!mounted} onclick={spinCompass}>
 				<span class="dial" aria-hidden="true">
@@ -334,6 +336,30 @@
 </section>
 
 <style>
+	.crew {
+		position: absolute;
+		width: min(42%, 485px);
+		right: 3%;
+		bottom: max(28%, 171px);
+		transform: translate(calc(var(--shift-x, 0px) * -0.65), calc(var(--shift-y, 0px) * -0.65));
+		transition: transform 0.45s ease-out;
+	}
+	@media (max-width: 870px) and (min-width: 641px) {
+		.crew {
+			right: -2%;
+			width: 39%;
+			bottom: 155px;
+		}
+	}
+	@media (max-width: 640px) {
+		.crew {
+			bottom: auto;
+			top: clamp(34px, 11vw, 62px);
+			right: 50%;
+			width: min(90%, 400px);
+			transform: translateX(50%);
+		}
+	}
 	.nightfall {
 		isolation: isolate;
 		position: relative;
@@ -406,16 +432,17 @@
 	}
 	.overture h1 {
 		font-family: var(--font-display);
-		font-size: clamp(4.4rem, 6.8vw, 7.3rem);
+		font-size: clamp(3.2rem, 5.85vw, 6rem);
 		font-weight: 400;
 		letter-spacing: -0.061em;
-		line-height: 0.95;
+		line-height: 1;
 		text-wrap: balance;
 		margin: 23px 0 19px;
 	}
 	.overture h1 em {
 		display: block;
-		color: #ffd998;
+		color: #ffcf61;
+		font-style: normal;
 		font-weight: 400;
 	}
 	.overture > p {
@@ -454,13 +481,17 @@
 			box-shadow 0.18s;
 	}
 	.start {
-		background: #ffdb94;
+		background: #ffcf61;
 		color: #302a24;
-		box-shadow: 0 4px 22px #10213260;
+		box-shadow:
+			0 4px #a65c29,
+			0 8px 18px #10213260;
 	}
 	.start:hover {
 		background: #ffe6b6;
-		box-shadow: 0 4px 26px #f6b55640;
+		box-shadow:
+			0 4px #a65c29,
+			0 6px 24px #f6b55640;
 		transform: translateY(-2px);
 	}
 	.family-link {
@@ -936,7 +967,7 @@
 	}
 	@media (max-width: 870px) {
 		.overture {
-			max-width: 65%;
+			max-width: 59%;
 		}
 		.locations {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -962,7 +993,7 @@
 			flex-direction: column;
 			align-items: stretch;
 			min-height: 0;
-			padding-top: clamp(225px, 63vw, 345px);
+			padding-top: clamp(247px, 68vw, 315px);
 			padding-bottom: 33px;
 		}
 		.overture {
@@ -992,7 +1023,7 @@
 		.overture h1 {
 			margin: 12px 0 13px;
 			line-height: 0.95;
-			font-size: clamp(3.6rem, 12vw, 4.6rem);
+			font-size: clamp(2.7rem, 11vw, 4rem);
 		}
 		.overture > p {
 			font-size: 0.92rem;

@@ -43,7 +43,7 @@ One station stamp at any age counts toward its story. The field journal also rec
 
 Live classrooms, video storage, subscriptions/payments, staff invitations and editorial translation linking are **not implemented** in this release. Nothing charges a family or automatically publishes generated content.
 
-The [digital brandbook](docs/brandbook-digital.md) records the Play Blocks identity, asset sources and game UI conventions.
+The [digital brandbook](docs/brandbook-digital.md) records the river adventure identity, asset sources and game UI conventions.
 
 On the family dashboard, each hero’s atlas shows Ranger Camp patches, post stamps, Kingfisher seals and filed surveys for their current age group. In the studio, staff can filter materials by publication status, language, age group and learning place. Filtered results have shareable URLs and show 20 materials per page. Teachers see their own work, while curriculum admins and root admins see materials from all authors.
 
@@ -75,7 +75,7 @@ npm run test:e2e
 
 ## Documentation
 
-- [Club information, contact sources and Picsart website assets](docs/club-information.md)
+- [Club information, contact sources and website artwork](docs/club-information.md)
 
 - [Deployment and first root admin](docs/deployment.md)
 - [Database schema, RLS and RPCs](docs/database.md)

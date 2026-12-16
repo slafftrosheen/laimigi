@@ -52,7 +52,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={asset('brand/play-blocks-mark.png')} /><meta
+	<link rel="icon" href={asset('brand/fox.png')} /><meta
 		name="theme-color"
 		content={scenic ? '#122a3a' : '#fff8ec'}
 	/>
@@ -69,7 +69,7 @@
 				aria-label={data.childMode ? m.worldTitle : m.home}
 			>
 				<span class="brand-icon">
-					<img src={asset('brand/play-blocks-mark.png')} alt="" width="38" height="38" />
+					<img src={asset('brand/fox.png')} alt="" width="38" height="38" />
 				</span><span>
 					<strong>{m.brand}</strong><small>Daugavpils · Latvija</small>
 				</span>

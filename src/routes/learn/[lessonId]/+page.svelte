@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getMessages, localeNames, locationLabel, leagueLabel } from '#lib/i18n/index';
 	import Icon from '#lib/components/Icon.svelte';
@@ -34,7 +34,9 @@
 		<Icon name="back" size={17} />{data.childMode ? m.worldTitle : m.backLibrary}
 	</a>
 	<header class="lesson-banner">
-		<div class="lesson-seal"><Icon name={data.lesson.location} size={40} stroke={1.2} /></div>
+		<div class="lesson-seal">
+			<img src={asset(`world/places/${data.lesson.location}.webp`)} alt="" />
+		</div>
 		<div>
 			<div class="eyebrow">{locationLabel(data.lesson.location, data.locale)}</div>
 			<h1>{data.lesson.title}</h1>
@@ -65,6 +67,7 @@
 					lesson={data.lesson}
 					locale={data.locale}
 					heroId={selectedHero?.id}
+					avatar={selectedHero?.avatar}
 					measurements={data.measurements}
 					initialExperiment={page.url.searchParams.get('experiment')}
 					blockProgress={data.blockProgress}
@@ -129,15 +132,22 @@
 	.lesson-banner .eyebrow {
 		font-size: 0.63rem;
 	}
+	.lesson-seal img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
 	.lesson-seal {
+		overflow: hidden;
 		display: grid;
 		place-items: center;
-		width: 86px;
+		width: 124px;
 		height: 96px;
 		background: var(--forest);
 		color: #dfcb91;
 		border: 3px double #b9b386;
-		border-radius: 40% 40% 15% 15%;
+		border-radius: 18px;
 		flex: none;
 	}
 	.lesson-description {
