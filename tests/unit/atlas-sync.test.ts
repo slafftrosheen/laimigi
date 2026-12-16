@@ -18,11 +18,11 @@ function storage(seed: [string, string][] = []) {
 }
 
 describe('hero atlas sync', () => {
-	it('keeps the complete catalog within the upload and ten-hero read limits', () => {
+	it('keeps the complete catalog within the upload and single hero read limits', () => {
 		expect(new URLSearchParams({ marks: atlasMarks.join(',') }).toString().length).toBeLessThan(
 			4000
 		);
-		expect(atlasMarks.length * 10).toBeLessThanOrEqual(1000);
+		expect(atlasMarks.length).toBeLessThanOrEqual(1000);
 		expect(parseAtlasMarks(atlasMarks)).toEqual(atlasMarks);
 		expect(parseAtlasMarks(['river-survey/7-9/3'])).toBeNull();
 	});
@@ -104,10 +104,18 @@ describe('hero atlas sync', () => {
 			'mail-run/10-12/reed',
 			'river-survey/10-12/0',
 			'river-survey/10-12/0',
-			'river-survey/10-12/2'
+			'river-survey/10-12/2',
+			'sky-harbour/7-9/lift/0',
+			'sky-harbour/7-9/lift/0',
+			'sky-harbour/10-12/gears/2',
+			'firefly-pond/10-12/flight'
 		];
 		expect(summarizeAtlas(marks, '7-9')).toEqual({
 			stations: 1,
+			lift: 1,
+			gears: 0,
+			medals: 0,
+			pond: 0,
 			totalStations: 6,
 			chapters: 2,
 			totalChapters: 5,
@@ -121,6 +129,10 @@ describe('hero atlas sync', () => {
 		});
 		expect(summarizeAtlas(marks, '10-12')).toEqual({
 			stations: 2,
+			lift: 0,
+			gears: 1,
+			medals: 1,
+			pond: 1,
 			totalStations: 6,
 			chapters: 5,
 			totalChapters: 5,

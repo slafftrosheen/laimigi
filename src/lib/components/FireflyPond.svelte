@@ -2,8 +2,8 @@
 	import { asset } from '$app/paths';
 	import { tick } from 'svelte';
 	import { pondText } from '#lib/i18n/pond';
-	import { games, pondMarks, pondRounds, type PondGame, type Round } from '#lib/learning/pond';
-	import { openJournalMarks, type StampStorage } from '#lib/learning/journal-marks';
+	import { games, type pondMarks, pondRounds, type PondGame, type Round } from '#lib/learning/pond';
+	import type { openJournalMarks } from '#lib/learning/journal-marks';
 	import type { AgeBand, ChildProfile, Locale } from '#lib/types';
 	import PondBoard from './PondBoard.svelte';
 	import TrailGuide from './TrailGuide.svelte';
@@ -12,24 +12,23 @@
 		locale,
 		contentLocale,
 		band,
-		heroId,
+		log,
 		avatar,
-		storage,
+
 		mounted,
 		play
 	}: {
 		locale: Locale;
 		contentLocale: Locale;
 		band: AgeBand;
-		heroId?: string;
+		log: ReturnType<typeof openJournalMarks<(typeof pondMarks)[number]>>;
 		avatar?: ChildProfile['avatar'];
-		storage?: StampStorage | null;
+
 		mounted: boolean;
 		play: (cue: 'flash' | 'hop' | 'stamp') => void;
 	} = $props();
 	let ui = $derived(pondText(locale)),
 		copy = $derived(pondText(contentLocale));
-	let log = $derived(openJournalMarks('firefly-pond', pondMarks, heroId, storage));
 	let game = $state<PondGame | null>(null);
 	let round = $state<Round>(0),
 		success = $state(false),

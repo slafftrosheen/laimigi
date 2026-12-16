@@ -145,7 +145,7 @@ export const tips = {
 		'Predict the result. Does the biggest sector win every time?'
 	)
 };
-export type GuideTopic = keyof typeof tips | 'flight' | 'lanterns';
+export type GuideTopic = keyof typeof tips | 'flight' | 'lanterns' | 'lift' | 'gears';
 export function gameTip(
 	scene: WorldLocation | 'beacon' | 'greenhouse' | 'ferry' | 'signal' | 'archive' | 'survey',
 	band: AgeBand

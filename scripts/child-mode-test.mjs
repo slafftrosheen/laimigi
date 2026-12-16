@@ -137,7 +137,7 @@ try {
 	const sibling = await hero('parent', 'Nova');
 	const foreign = await hero('other', 'Orbit');
 	const rootHero = await hero('root', 'Spark');
-	await test('families can choose all six companions and unknown avatars are rejected', async () => {
+	await test('families can choose all nine companions and unknown avatars are rejected', async () => {
 		const change = (avatar) =>
 			asUser('parent', () =>
 				scalar('update public.child_profiles set avatar=$1 where id=$2 returning avatar', [
@@ -145,7 +145,17 @@ try {
 					active
 				])
 			);
-		for (const id of ['compass', 'crystal', 'otter', 'owl', 'hare', 'leaf'])
+		for (const id of [
+			'compass',
+			'crystal',
+			'otter',
+			'owl',
+			'hare',
+			'panda',
+			'griffin',
+			'hedgehog',
+			'leaf'
+		])
 			assert.equal(await change(id), id);
 		await denied(() => change('unknown'), '23514');
 	});
@@ -646,6 +656,13 @@ try {
 		await denied(() => write('parent', active, 'river-survey/7-9/3', sessions.parent), '23514');
 		await denied(() => write('parent', active, 'river-survey/1-3/0', sessions.parent), '23514');
 		await write('parent', active, 'firefly-pond/7-9/flight', sessions.parent);
+		await write('parent', active, 'sky-harbour/7-9/lift/0', sessions.parent);
+		await write('parent', active, 'sky-harbour/7-9/gears/2', sessions.parent);
+		await denied(() => write('parent', sibling, 'sky-harbour/7-9/lift/0', sessions.parent));
+		await denied(
+			() => write('parent', active, 'sky-harbour/7-9/gears/3', sessions.parent),
+			'23514'
+		);
 		await write('parent', active, 'firefly-pond/7-9/lanterns', sessions.parent);
 		await denied(() => write('parent', sibling, 'firefly-pond/7-9/flight', sessions.parent));
 		await denied(() => write('parent', active, 'firefly-pond/7-9/other', sessions.parent), '23514');
@@ -661,7 +678,9 @@ try {
 			{ child_profile_id: active, mark: 'mail-run/7-9/stars-precise' },
 			{ child_profile_id: active, mark: 'ranger-camp/7-9/scout' },
 			{ child_profile_id: active, mark: 'river-archive/7-9' },
-			{ child_profile_id: active, mark: 'river-survey/7-9/2' }
+			{ child_profile_id: active, mark: 'river-survey/7-9/2' },
+			{ child_profile_id: active, mark: 'sky-harbour/7-9/gears/2' },
+			{ child_profile_id: active, mark: 'sky-harbour/7-9/lift/0' }
 		]);
 		assert.deepEqual(
 			await list('parent', sessions.freshParent),

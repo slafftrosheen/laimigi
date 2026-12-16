@@ -148,6 +148,40 @@ test('new companions travel through the night map and give age-specific clues', 
 	await expectPageToFit(page);
 });
 
+test('sky crew can resume a flight and celebrate a medal', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await page.goto('/atlas?age=4-6#sky-harbour');
+	const group = page.getByRole('group', { name: 'Choose a companion' });
+	for (let i = 0; i < 2; i++)
+		await group.getByRole('button', { name: 'Switch companions' }).click();
+	for (const name of ['Gust', 'Poppy', 'Pip'])
+		await group.getByRole('button', { name, exact: true }).click();
+	const sky = page.locator('#sky-harbour');
+	const click = (name: string) => sky.getByRole('button', { name, exact: true }).click();
+	await sky.screenshot({ path: test.info().outputPath('ui/sky.png'), animations: 'disabled' });
+	await sky.locator('[data-open=lift]').click();
+	await click('High five!');
+	await expect(sky.locator('.speech')).toHaveText('Lift off!');
+	await sky.locator('.responses button').first().click();
+	await expect(sky.locator('.tip')).toContainText('crates');
+	for (const [index, n] of [2, 4, 5].entries()) {
+		await expect(sky.locator('h2')).toContainText(index + 1 + '/3');
+		for (let i = 0; i < n; i++) await click('Red balloons × 1 +');
+		await click('Test it');
+		await expect(sky.locator('.outcome')).toContainText('Spot on!');
+		if (index === 0) {
+			await page.reload();
+			await sky.locator('[data-open=lift]').click();
+		}
+		if (index === 1) await click('Next puzzle');
+	}
+	await expect(sky.locator('h3')).toContainText('1/6');
+	await click('Celebrate!');
+	await expect(sky.locator('.celebrate [data-companion=panda]')).toBeVisible();
+	await page.setViewportSize({ width: 320, height: 780 });
+	await expectPageToFit(page);
+});
+
 test('pond games animate, respond to high fives and remember solved rounds', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
 	await page.goto('/atlas?age=4-6#firefly-pond');

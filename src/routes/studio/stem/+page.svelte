@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { skyText } from '#lib/i18n/sky';
 	import { pondText } from '#lib/i18n/pond';
 	import StudyIcon from '#lib/components/StudyIcon.svelte';
 	import { SvelteURLSearchParams } from 'svelte/reactivity';
@@ -50,7 +51,7 @@
 		{/each}
 	</nav>
 	<nav class="bands" aria-label={m.measureTool}>
-		{#each [['', m.gridAll], ['grid', m.gridPatterns], ['data', m.chartCollection], ['balance', m.beamTool], ['spinner', m.spinTool], ['flight', pondText(data.locale).flight], ['lanterns', pondText(data.locale).lanterns]] as [tool, name] (tool)}
+		{#each [['', m.gridAll], ['grid', m.gridPatterns], ['data', m.chartCollection], ['balance', m.beamTool], ['spinner', m.spinTool], ['flight', pondText(data.locale).flight], ['lanterns', pondText(data.locale).lanterns], ['lift', skyText(data.locale).lift], ['gears', skyText(data.locale).gears]] as [tool, name] (tool)}
 			<a
 				class="btn small"
 				class:secondary={data.tool !== tool}

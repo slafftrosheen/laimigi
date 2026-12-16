@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { skyText } from '#lib/i18n/sky';
 	import { pondText } from '#lib/i18n/pond';
 	import { asset, resolve } from '$app/paths';
 	import { useWorldLight } from '#lib/learning/world-light.svelte';
@@ -265,6 +266,25 @@
 						? crossing.sail
 						: crossing.replay}<Icon name="arrow" size={17} />
 			</span>
+		</a>
+		<a
+			class="ferry-strip"
+			href={resolve(atlasTarget('', 'sky-harbour'))}
+			aria-labelledby="home-sky"
+		>
+			<img
+				class="reed-courier"
+				src={asset('world/sky-harbour.webp')}
+				width="1200"
+				height="800"
+				alt=""
+				loading="lazy"
+			/>
+			<div>
+				<h3 id="home-sky">{skyText(data.locale).title}</h3>
+				<p>{skyText(data.locale).intro}</p>
+			</div>
+			<span>{skyText(data.locale).enter}<Icon name="arrow" size={17} /></span>
 		</a>
 		<a
 			class="ferry-strip"

@@ -25,7 +25,9 @@
 		openAtlasSync,
 		type AtlasSyncStatus
 	} from '#lib/learning/atlas-sync';
-	import { browserStorage } from '#lib/learning/journal-marks';
+	import SkyHarbour from './SkyHarbour.svelte';
+	import { pondMarks } from '#lib/learning/pond';
+	import { browserStorage, openJournalMarks } from '#lib/learning/journal-marks';
 	import { openFieldJournal } from '#lib/learning/field-journal';
 	import { crossingOpen, openCrossingLog } from '#lib/learning/night-crossing';
 	import { openSignalLog } from '#lib/learning/signal-workshop';
@@ -107,6 +109,7 @@
 	let syncStatus = $state<AtlasSyncStatus>('syncing');
 	let syncCopy = $derived(atlasProgressText[locale]);
 	let markStorage = $derived(mounted ? atlasSync?.storage : null);
+	let pondLog = $derived(openJournalMarks('firefly-pond', pondMarks, heroId, markStorage));
 	let journal = $derived(openFieldJournal(heroId, markStorage));
 	let mastery = $derived(openFieldMastery(heroId, markStorage));
 	let band = $derived(ageBand ?? readAtlasAge(page.url.searchParams.get('age')));
@@ -668,13 +671,27 @@
 	</article>
 </div>
 {#key (heroId ?? 'guest') + band}
+	<SkyHarbour
+		{locale}
+		{contentLocale}
+		{band}
+		{avatar}
+		{heroId}
+		{mounted}
+		storage={markStorage}
+		stations={bandStamps.length}
+		flight={$pondLog.includes(`${band}/flight`)}
+		lanterns={$pondLog.includes(`${band}/lanterns`)}
+		play={(cue) => {
+			if (soundOn) void sound.play(cue);
+		}}
+	/>
 	<FireflyPond
 		{locale}
 		{contentLocale}
 		{band}
-		{heroId}
+		log={pondLog}
 		{avatar}
-		storage={markStorage}
 		{mounted}
 		play={(cue) => {
 			if (soundOn) void sound.play(cue);

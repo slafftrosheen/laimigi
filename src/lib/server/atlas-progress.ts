@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isAtlasMark, type SavedAtlasMark } from '#lib/learning/atlas-progress';
+import { atlasMarks, isAtlasMark, type SavedAtlasMark } from '#lib/learning/atlas-progress';
 
 export async function getAtlasMarks(
 	supabase: SupabaseClient,
@@ -8,11 +8,12 @@ export async function getAtlasMarks(
 	const saved: SavedAtlasMark[] = [];
 	// Each hero has a bounded mark catalog. Chunk the IDs below the Data API's
 	// row cap and keep query strings bounded for larger family accounts.
-	for (let start = 0; start < heroIds.length; start += 10) {
+	const batch = Math.max(1, Math.floor(1000 / atlasMarks.length));
+	for (let start = 0; start < heroIds.length; start += batch) {
 		const { data, error } = await supabase
 			.from('atlas_marks')
 			.select('child_profile_id,mark')
-			.in('child_profile_id', heroIds.slice(start, start + 10));
+			.in('child_profile_id', heroIds.slice(start, start + batch));
 		if (error || !data) return null;
 		for (const row of data) {
 			if (isAtlasMark(row.mark))

@@ -1,6 +1,7 @@
 import { AGE_BANDS, LOCATIONS, type AgeBand } from '#lib/types';
 import { fieldMark } from './field-mastery';
 import { pondMarks } from './pond';
+import { skyMarks, skyProgress, medals } from './sky';
 import { questIds, questRoute, quests } from './quests';
 import { riverChapters, riverExpedition } from './river-expedition';
 import { archiveCollection } from './river-archive';
@@ -9,6 +10,7 @@ import { mailCollection, mailMark, mailMarks, mailPosts } from './mail-run';
 import { surveyCollection, surveyMark, surveyMarks, surveyRounds } from './river-survey';
 
 export const atlasMarks = [
+	...skyMarks.map((mark) => `sky-harbour/${mark}` as const),
 	...pondMarks.map((mark) => `firefly-pond/${mark}` as const),
 	...LOCATIONS.map((place) => `field-journal/${place}` as const),
 	...LOCATIONS.flatMap((place) =>
@@ -58,9 +60,19 @@ export function summarizeAtlas(marks: readonly AtlasMark[], band: AgeBand) {
 			archived: collected.has(`${archiveCollection}/${band}`)
 		}
 	);
+	const { lift, gears } = skyProgress(band, (key) => collected.has(`sky-harbour/${key}`));
+	const stations = LOCATIONS.filter((place) =>
+		collected.has(`field-mastery/${fieldMark(place, band)}`)
+	).length;
+	const flight = collected.has(`firefly-pond/${band}/flight`),
+		lanterns = collected.has(`firefly-pond/${band}/lanterns`);
+	const cabinet = medals(flight, lanterns, lift.length, gears.length, stations);
 	return {
-		stations: LOCATIONS.filter((place) => collected.has(`field-mastery/${fieldMark(place, band)}`))
-			.length,
+		stations,
+		pond: Number(flight) + Number(lanterns),
+		lift: lift.length,
+		gears: gears.length,
+		medals: cabinet.filter((m) => m.count === m.target).length,
 		totalStations: LOCATIONS.length,
 		chapters: journey.completed,
 		totalChapters: riverChapters.length,

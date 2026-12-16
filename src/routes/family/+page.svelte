@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { skyText } from '#lib/i18n/sky';
+	import { pondText } from '#lib/i18n/pond';
 	import { asset, resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { formatMessage, getMessages, leagueLabel } from '#lib/i18n/index';
@@ -111,7 +113,28 @@
 											<dt>{surveyText[data.locale].title}</dt>
 											<dd>{atlasSummary.surveys}/{atlasSummary.totalSurveys}</dd>
 										</div>
+										<div>
+											<dt>{pondText(data.locale).title}</dt>
+											<dd>{atlasSummary.pond}/2</dd>
+										</div>
+										<div>
+											<dt>{skyText(data.locale).lift}</dt>
+											<dd>{atlasSummary.lift}/3</dd>
+										</div>
+										<div>
+											<dt>{skyText(data.locale).gears}</dt>
+											<dd>{atlasSummary.gears}/3</dd>
+										</div>
+										<div>
+											<dt>{skyText(data.locale).medals}</dt>
+											<dd>{atlasSummary.medals}/6</dd>
+										</div>
 									</dl>
+									<progress
+										max="6"
+										value={atlasSummary.medals}
+										aria-label={skyText(data.locale).medals}
+									></progress>
 								{:else}
 									<p>{atlasCopy.unavailable}</p>
 								{/if}
@@ -319,6 +342,10 @@
 	}
 	.hero-atlas p span {
 		padding-inline: 2px;
+	}
+	.hero-atlas progress {
+		width: 100%;
+		accent-color: #147469;
 	}
 	.hero-atlas dl {
 		margin: 9px 0 0;

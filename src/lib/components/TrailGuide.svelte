@@ -5,6 +5,7 @@
 	import Emblem from './Emblem.svelte';
 	import Icon from './Icon.svelte';
 	import { onDestroy } from 'svelte';
+	import { skyText } from '#lib/i18n/sky';
 	import { pondText } from '#lib/i18n/pond';
 	let {
 		avatar = 'compass',
@@ -60,7 +61,13 @@
 			/>
 			<span class="speech" aria-live="polite">
 				<Icon name={open ? 'close' : 'spark'} size={17} />{waving
-					? ui.pals
+					? avatar === 'panda'
+						? skyText(locale).pilot
+						: avatar === 'griffin'
+							? skyText(locale).breeze
+							: avatar === 'hedgehog'
+								? skyText(locale).build
+								: ui.pals
 					: success && !open
 						? cheer[locale]
 						: ask[locale] + ' · ' + name}
@@ -86,9 +93,11 @@
 		</button>
 	</div>
 	<div {id} hidden={!open} class="tip" lang={contentLocale}>
-		{topic === 'flight' || topic === 'lanterns'
-			? pondText(contentLocale)[topic === 'flight' ? 'flightTip' : 'lanternTip']
-			: tips[topic][contentLocale]}
+		{topic === 'lift' || topic === 'gears'
+			? skyText(contentLocale)[topic === 'lift' ? 'liftTip' : 'gearsTip']
+			: topic === 'flight' || topic === 'lanterns'
+				? pondText(contentLocale)[topic === 'flight' ? 'flightTip' : 'lanternTip']
+				: tips[topic][contentLocale]}
 	</div>
 </div>
 
@@ -198,6 +207,32 @@
 		.speech {
 			font-size: 0.77rem;
 			padding: 8px;
+		}
+	}
+	@container harbour (min-width:721px) {
+		.responses {
+			justify-content: center;
+			padding: 24px 12px 22px;
+			background: linear-gradient(transparent, #071f3fb8);
+		}
+		.responses button:first-child {
+			width: 100%;
+			flex-direction: column;
+			gap: 12px;
+			padding: 24px 0 0;
+		}
+		.responses button :global(.emblem) {
+			width: 70% !important;
+			max-width: 210px;
+		}
+		.responses .high-five {
+			position: absolute;
+			right: 12px;
+			top: 12px;
+		}
+		.speech {
+			font-size: 0.98rem;
+			padding: 10px 16px;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

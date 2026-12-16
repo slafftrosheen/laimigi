@@ -1,3 +1,4 @@
+import { skyStudy } from './sky-studies.ts';
 import { gardens } from './gardens.ts';
 import { pondStudy } from './pond-studies.ts';
 import { balanceStudies } from './balance-studies.ts';
@@ -308,7 +309,9 @@ export const collections = [
 	'balance',
 	'spinner',
 	'flight',
-	'lanterns'
+	'lanterns',
+	'lift',
+	'gears'
 ] as const;
 export function stemDraft(
 	age_band: AgeBand,
@@ -324,18 +327,22 @@ export function stemDraft(
 		field: { '4-6': 'count', '7-9': 's', '10-12': 'ml' }
 	} as const;
 	const pond = collection === 'flight' || collection === 'lanterns';
-	const unit = collection === 'classic' ? undefined : pond ? 'count' : units[collection][age_band];
-	const source = pond
-		? pondStudy(collection, age_band, locale)
-		: {
-				spinner: spinnerStudies,
-				balance: balanceStudies,
-				classic: investigations,
-				lab: experiments,
-				field: fieldwork,
-				garden: gardens,
-				data: dataStudies
-			}[collection][age_band][locale];
+	const sky = collection === 'lift' || collection === 'gears';
+	const unit =
+		collection === 'classic' ? undefined : pond || sky ? 'count' : units[collection][age_band];
+	const source = sky
+		? skyStudy(collection, age_band, locale)
+		: pond
+			? pondStudy(collection, age_band, locale)
+			: {
+					spinner: spinnerStudies,
+					balance: balanceStudies,
+					classic: investigations,
+					lab: experiments,
+					field: fieldwork,
+					garden: gardens,
+					data: dataStudies
+				}[collection][age_band][locale];
 	const titles = headings[locale];
 	const id = () => crypto.randomUUID();
 	const read = (index: number, body: string): AuthorLessonBlock => ({
@@ -370,7 +377,7 @@ export function stemDraft(
 			tryIt(source.predict),
 			question(source.fair),
 			read(1, source.method),
-			tryIt(pond ? source.method + ' ' + source.measure : source.measure, true),
+			tryIt(pond || sky ? source.method + ' ' + source.measure : source.measure, true),
 			question(source.evidence),
 			read(2, source.explain),
 			tryIt(source.improve)

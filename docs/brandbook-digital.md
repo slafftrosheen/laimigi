@@ -2,7 +2,7 @@
 
 ## The river world
 
-The club, family portal and Discovery Atlas share a Latvian river valley, six companions and a [fox mark](../static/brand/fox.png). Write **Laimīgi bērni** in all three languages. Use **Kopā augam** above **Растём вместе** on the bilingual club homepage. The illustrations depict fictional characters and places.
+The club, family portal and Discovery Atlas share a Latvian river valley, nine companions and a [fox mark](../static/brand/fox.png). Write **Laimīgi bērni** in all three languages. Use **Kopā augam** above **Растём вместе** on the bilingual club homepage. The illustrations depict fictional characters and places.
 
 Use the [local artwork](../static/world/) as the reference for future illustrations. Build the silhouette first, with deep teal shadow shapes, a warm rim of sunlight and a few bright accents. Keep the river turquoise, treetops layered and the roofs warm. Reserve quiet space for text and put labels in the application so they can be translated. The atlas has a 3:2 aspect ratio. Adjust map stops and walking paths together if the composition changes.
 
@@ -20,8 +20,11 @@ Use locally hosted [Nunito ExtraBold](../static/brand/OFL-Nunito.txt) for displa
 | otter        | Vilnītis | Волна    | Ripple | River otter in a sailor’s cap    |
 | owl          | Zvaigzne | Искра    | Nova   | Indigo owl with a star clasp     |
 | hare         | Žiglis   | Вжик     | Dash   | Golden hare with flight goggles  |
+| panda        | Piks     | Пик      | Pip    | Red panda pilot                  |
+| griffin      | Vējiņš   | Ветерок  | Gust   | Winged griffin                   |
+| hedgehog     | Magone   | Маки     | Poppy  | Hedgehog engineer                |
 
-The [forest sheet](../static/world/companions.webp) contains the first three companions and the [river sheet](../static/world/companions-river.webp) contains the next three. Both use three equal columns in table order and two rows for resting and celebrating. Use Emblem for the hero, including the atlas, lessons, ranger patrols and reward panels. Guest selections use session storage in the current tab. Family selections keep the existing profile identifiers. Motion responds to choosing, travelling, arriving and earning a reward. Respect reduced motion, keep keyboard focus visible and retain the result when animation is disabled.
+The [forest sheet](../static/world/companions.webp) contains the first three companions and the [river sheet](../static/world/companions-river.webp) contains the next three. The [sky sheet](../static/world/sky-crew.webp) contains the final three, with a matching [action sheet](../static/world/sky-actions.webp) for waves and magnifying glasses. The three companion sheets use three equal columns in table order and two rows for resting and celebrating. Use Emblem for the hero, including the atlas, lessons, ranger patrols and reward panels. Guest selections use session storage in the current tab. Family selections keep the existing profile identifiers. Motion responds to choosing, travelling, arriving and earning a reward. Respect reduced motion, keep keyboard focus visible and retain the result when animation is disabled.
 
 The moon button switches the atlas to [night](../static/world/discovery-night.webp). Keep both maps aligned with the same pins and paths. Pair each location with its night illustration through `useWorldLight` so lessons and games share the tab’s lighting. TrailGuide offers a short, optional clue in the content language. Keep the controls in the interface language and leave the puzzle visible when a clue opens.
 

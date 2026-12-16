@@ -58,7 +58,7 @@ test('STEM constructor previews trial results and duplicates a question with ind
 }) => {
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
-	await expect(page.locator('article.panel')).toHaveCount(81);
+	await expect(page.locator('article.panel')).toHaveCount(99);
 	await page
 		.locator('#en article[data-collection=classic]')
 		.last()
@@ -98,7 +98,7 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'admin');
 	await page.goto('/studio/stem');
-	await expect(page.locator('#lv article')).toHaveCount(27);
+	await expect(page.locator('#lv article')).toHaveCount(33);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	await page
 		.locator('#lv article')
@@ -200,6 +200,26 @@ async function enterExperiment(page: Page, context: BrowserContext, answer: stri
 
 	return { click, url };
 }
+
+test('gear lesson saves an animated measurement and restores it', async ({ page, context }) => {
+	test.setTimeout(80000);
+	await login(page, 'teacher');
+	await page.goto('/studio/stem?tool=gears&age_band=7-9');
+	await page.locator('#en article button').click();
+	await page.locator('[name=status]').selectOption('published');
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	const { click } = await enterExperiment(page, context, 'Turns of A in each pair');
+	await click('Gear works');
+	await click('Teeth on A +');
+	await click('Test it');
+	await click('Record result · B1');
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved', {
+		timeout: 10000
+	});
+	await page.reload();
+	await expect(page.locator('input[name=reading]').nth(3)).toHaveValue('2');
+});
 
 test('pond lesson transfers animated trials into saved measurements', async ({ page, context }) => {
 	test.setTimeout(80000);
@@ -516,7 +536,7 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
 	await page.getByRole('link', { name: '7–9', exact: true }).click();
-	await expect(page.locator('#en article')).toHaveCount(9);
+	await expect(page.locator('#en article')).toHaveCount(11);
 	await page.locator('#en article[data-collection=lab] button').click();
 	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
 	const units = page.getByLabel('Measurement tool');
@@ -671,7 +691,16 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 		.getByRole('article')
 		.filter({ has: page.getByRole('heading', { name: 'Nova', exact: true }) });
 	await expect(comet.getByRole('region', { name: 'Atlas progress' })).toContainText('0/6 stations');
-	await expect(comet.locator('dd')).toHaveText(['0/3', '0/5', '0/5', '0/3']);
+	await expect(comet.locator('dd')).toHaveText([
+		'0/3',
+		'0/5',
+		'0/5',
+		'0/3',
+		'0/2',
+		'0/3',
+		'0/3',
+		'0/6'
+	]);
 	const siblingEntry = await nova.locator('form').first().getAttribute('action');
 	expect(siblingEntry).toBeTruthy();
 	const report = await nova.getByRole('link', { name: 'Learning progress' }).getAttribute('href');
@@ -747,6 +776,19 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 	await saved;
 	await page.keyboard.press('Escape');
 
+	const sky = page.locator('#sky-harbour');
+	await sky.locator('[data-open=lift]').click();
+	for (let i = 0; i < 2; i++)
+		await sky.getByRole('button', { name: 'Red balloons × 1 +', exact: true }).click();
+	const flightSaved = page.waitForResponse(
+		(response) =>
+			response.url().endsWith('/journal') &&
+			response.status() === 200 &&
+			response.request().postData()?.includes('sky-harbour') === true
+	);
+	await sky.locator('.run').click();
+	await flightSaved;
+
 	const secondContext = await browser.newContext({ baseURL: origin });
 	try {
 		await english(secondContext);
@@ -755,8 +797,26 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 		const cards = second.getByRole('region', { name: 'Atlas progress' });
 		await expect(cards.filter({ hasText: '1/6 stations' })).toHaveCount(1);
 		await expect(cards.filter({ hasText: '0/6 stations' })).toHaveCount(1);
-		await expect(cards.filter({ hasText: '1/6 stations' }).locator('dd').last()).toHaveText('2/3');
-		await expect(cards.filter({ hasText: '0/6 stations' }).locator('dd').last()).toHaveText('0/3');
+		await expect(cards.filter({ hasText: '1/6 stations' }).locator('dd')).toHaveText([
+			'0/3',
+			'0/5',
+			'0/5',
+			'2/3',
+			'0/2',
+			'1/3',
+			'0/3',
+			'0/6'
+		]);
+		await expect(cards.filter({ hasText: '0/6 stations' }).locator('dd')).toHaveText([
+			'0/3',
+			'0/5',
+			'0/5',
+			'0/3',
+			'0/2',
+			'0/3',
+			'0/3',
+			'0/6'
+		]);
 		await second
 			.getByRole('article')
 			.filter({ has: second.getByRole('heading', { name: 'Comet', exact: true }) })
@@ -765,6 +825,7 @@ test('a hero keeps atlas stamps across browsers and the family sees only its own
 		await expect(second.locator('[data-atlas-sync]')).toHaveAttribute('data-atlas-sync', 'saved');
 		await expect(second.locator('[data-band-progress="4-6"]')).toContainText('1/6');
 		await expect(second.locator('#river-survey')).toContainText('2 of 3 surveys filed');
+		await expect(second.locator('#sky-harbour [data-open=lift]')).toContainText('1/3');
 		await second.getByRole('button', { name: 'Open the River Survey' }).click();
 		await expect(second.locator('[data-survey-round="2"]')).toBeVisible();
 	} finally {

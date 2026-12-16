@@ -1,5 +1,17 @@
 # STEM lessons in the studio
 
+## Sky Harbour
+
+Choose **Balloon cargo** or **Gear works** in the studio. Each has an eight-step draft in LV, RU and EN for each age band. Preview step 5 to run the experiment and copy a result into the next open A or B slot. These tools are available on any count step. Review each draft before publishing.
+
+| Ages  | Balloon cargo                                                                              | Gear works                                                                                               |
+| ----- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| 4–6   | Compare two and four balloons carrying one crate each.                                     | Count the turns of two matching wheels.                                                                  |
+| 7–9   | Compare red and blue balloons in pairs with the same number of balloons.                   | Compare 8 and 16 input teeth with the same three turn settings.                                          |
+| 10–12 | Keep three balloons and calculate the effect of replacing one red balloon with a blue one. | Keep both end gears fixed and add a middle gear. Record the turn count and discuss direction separately. |
+
+The balloon game models integer cargo capacity. Each gear contact reverses direction, and the output has eight teeth. The atlas awards a medal for three solved rounds of a game. Lesson measurements are saved separately from game rounds.
+
 ## Firefly Pond
 
 The **Firefly flight** and **Lantern loops** filters each offer three age bands in Latvian, Russian and English. Choose a draft and preview step 5. The same two simulations are available on any step using the count tool. Run the simulation, then choose A or B to copy the result into the first empty trial in that row. A full row stays intact. The tutor preview keeps these values on screen only. A signed-in learner can save the counts and compare them on the lesson chart.

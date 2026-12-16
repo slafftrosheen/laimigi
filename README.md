@@ -14,6 +14,8 @@ A multilingual family learning portal for the Daugavpils centre: one adult accou
 
 ## What works in this base
 
+At [Sky Harbour](https://laimigi.vercel.app/atlas#sky-harbour), match balloons to cargo or build a gear train. Each round is saved independently. Check the six medals for your age band, including the Golden oak for completing all six map stations and the Winged cup for earning the other five medals.
+
 At [Firefly Pond](https://laimigi.vercel.app/atlas#firefly-pond), guide a firefly along a number line or program a repeating lantern pattern. Solve all three puzzles in a game to earn its stamp for that age band. The paw button gives your companion a high five. Ask your companion to inspect the puzzle for a clue.
 
 At [River Ranger Camp](https://laimigi.vercel.app/atlas#ranger-camp), children take three field assignments along the Daugava. They follow a trail, select equipment at each stop and bring their findings back to camp. Earning all three patches in an age band unlocks the Otter Guide rank. Guests keep their patches in the browser and signed-in heroes sync theirs across devices.

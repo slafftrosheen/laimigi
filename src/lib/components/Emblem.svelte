@@ -14,14 +14,19 @@
 		pose?: 'idle' | 'wave' | 'lens';
 	} = $props();
 	let river = $derived(['otter', 'owl', 'hare'].includes(avatar));
+	let sky = $derived(['panda', 'griffin', 'hedgehog'].includes(avatar));
 	let sheet = $derived(
-		pose === 'wave'
-			? asset('world/companions-wave.webp')
-			: pose === 'lens'
-				? asset('world/companions-lens.webp')
-				: river
-					? asset('world/companions-river.webp')
-					: asset('world/companions.webp')
+		sky
+			? pose === 'idle'
+				? asset('world/sky-crew.webp')
+				: asset('world/sky-actions.webp')
+			: pose === 'wave'
+				? asset('world/companions-wave.webp')
+				: pose === 'lens'
+					? asset('world/companions-lens.webp')
+					: river
+						? asset('world/companions-river.webp')
+						: asset('world/companions.webp')
 	);
 </script>
 
@@ -29,7 +34,7 @@
 	class="emblem"
 	data-companion={avatar}
 	data-pose={pose}
-	class:lower={pose === 'idle' ? happy : river}
+	class:lower={pose === 'idle' ? happy : sky ? pose === 'lens' : river}
 	class:happy
 	class:lively
 	aria-hidden="true"
@@ -50,10 +55,12 @@
 		pointer-events: none;
 		--x: 0%;
 	}
+	.emblem[data-companion='griffin'],
 	.emblem[data-companion='owl'],
 	.emblem[data-companion='compass'] {
 		--x: 50%;
 	}
+	.emblem[data-companion='hedgehog'],
 	.emblem[data-companion='hare'],
 	.emblem[data-companion='crystal'] {
 		--x: 100%;
@@ -150,11 +157,23 @@
 		:global(label:has(input[name='avatar']:checked)) .sprite {
 			animation: hop 0.68s cubic-bezier(0.22, 0.7, 0.25, 1);
 		}
-		.happy:is([data-companion='owl'], [data-companion='crystal']) .sprite {
+		.happy:is([data-companion='owl'], [data-companion='griffin'], [data-companion='crystal'])
+			.sprite {
 			animation-name: soar;
 		}
-		.happy[data-companion='hare'] .sprite {
+		.happy:is([data-companion='hare'], [data-companion='hedgehog']) .sprite {
 			animation-name: double-hop;
+		}
+		.happy[data-companion='panda'] .sprite {
+			animation-name: bank;
+		}
+		@keyframes bank {
+			25% {
+				transform: translate(-5%, -8%) rotate(-12deg);
+			}
+			60% {
+				transform: translate(6%, -18%) rotate(9deg);
+			}
 		}
 		.happy::after {
 			content: '';

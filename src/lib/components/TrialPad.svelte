@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { skyText } from '#lib/i18n/sky';
+	import SkyBoard from './SkyBoard.svelte';
+	import { skyGames, type SkyGame } from '#lib/learning/sky';
 	import PondBoard from './PondBoard.svelte';
 	import { games, type PondGame } from '#lib/learning/pond';
 	import { pondText } from '#lib/i18n/pond';
@@ -7,13 +10,14 @@
 	import SpinLab from './SpinLab.svelte';
 	import { pairedReadings } from '#lib/learning/charts';
 	import MeasurementChart from './MeasurementChart.svelte';
-	import type { TrialOptions } from '#lib/types';
+	import type { TrialOptions, ChildProfile } from '#lib/types';
 	import { isGrid, trialLabel } from '#lib/learning/grid';
 	import { getMessages } from '#lib/i18n/index';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import type { AgeBand, Locale, TrialUnit, Measurements } from '#lib/types';
 	let {
+		avatar,
 		locale,
 		language,
 		options,
@@ -26,6 +30,7 @@
 		failed,
 		busy
 	}: {
+		avatar?: ChildProfile['avatar'];
 		locale: Locale;
 		language: Locale;
 		options: TrialOptions;
@@ -40,7 +45,11 @@
 	} = $props();
 	let m = $derived(getMessages(locale));
 	let pond = $derived(pondText(locale));
-	let tool = $state<PondGame | null>(null);
+	let tool = $state<PondGame | SkyGame | null>(null);
+	let ready = $state(false);
+	onMount(() => {
+		ready = true;
+	});
 	const initial = untrack(
 		() =>
 			saved?.readings.map((n) => (typeof n === 'number' ? n : undefined)) ??
@@ -154,6 +163,7 @@
 				{#if unit === 'count'}
 					<div class="pond-tools" role="group" aria-label={pond.tools}>
 						{#each games as game (game)}<button
+								disabled={!ready}
 								type="button"
 								aria-pressed={tool === game}
 								onclick={() => (tool = tool === game ? null : game)}
@@ -164,20 +174,45 @@
 									</small>{/if}
 							</button>{/each}
 					</div>
+					<div class="pond-tools" role="group" aria-label={skyText(locale).tools}>
+						{#each skyGames as game (game)}<button
+								disabled={!ready}
+								type="button"
+								aria-pressed={tool === game}
+								onclick={() => (tool = tool === game ? null : game)}
+							>
+								{skyText(locale)[game]}{#if locale !== language}<small lang={language}>
+										{skyText(language)[game]}
+									</small>{/if}
+							</button>{/each}
+					</div>
 					{#if tool}{#key tool}
-							<PondBoard
-								game={tool}
-								{locale}
-								{language}
-								{band}
-								experiment
-								{slots}
-								saving={savingTrials}
-								onrecord={(i, value) => {
-									if (empty[i] >= 0) values[i][empty[i]] = value;
-								}}
-							/>
-						{/key}{/if}
+							{#if tool === 'lift' || tool === 'gears'}<SkyBoard
+									{avatar}
+									game={tool}
+									{locale}
+									{language}
+									{band}
+									experiment
+									{slots}
+									saving={savingTrials}
+									onrecord={(i, value) => {
+										if (empty[i] >= 0) values[i][empty[i]] = value;
+									}}
+								/>{:else}
+								<PondBoard
+									game={tool}
+									{locale}
+									{language}
+									{band}
+									experiment
+									{slots}
+									saving={savingTrials}
+									onrecord={(i, value) => {
+										if (empty[i] >= 0) values[i][empty[i]] = value;
+									}}
+								/>
+							{/if}{/key}{/if}
 				{/if}
 				{#each names as name, index (name)}
 					<div class="series" class:second={index === 1}>

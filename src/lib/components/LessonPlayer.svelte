@@ -345,6 +345,7 @@
 							{@const saved = latest(b.id)}
 							{#key [lesson.age_band, b.unit, measurements.find((item) => item.block_id === b.id)?.revision].join('/')}
 								<TrialPad
+									{avatar}
 									{locale}
 									language={lesson.locale}
 									options={b}

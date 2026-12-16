@@ -18,6 +18,7 @@
 		ml: 2
 	};
 	let slot = $derived(slots[kind] ?? 7);
+	let sky = $derived(kind === 'lift' || kind === 'gears');
 	let pond = $derived(kind === 'flight' || kind === 'lanterns');
 </script>
 
@@ -26,14 +27,22 @@
 	class="study-icon"
 	style:width={size + 'px'}
 	style:background-image={'url("' +
-		(pond ? asset('world/firefly-pond.webp') : asset('world/studies.webp')) +
+		(sky
+			? asset('world/sky-medals.webp')
+			: pond
+				? asset('world/firefly-pond.webp')
+				: asset('world/studies.webp')) +
 		'")'}
-	style:background-position={pond
-		? kind === 'flight'
-			? '9% 67%'
-			: '85% 35%'
-		: ((slot % 4) * 100) / 3 + '% ' + (slot >= 4 ? '100%' : '0%')}
-	style:background-size={pond ? '320% auto' : undefined}
+	style:background-position={sky
+		? kind === 'lift'
+			? '100% 0%'
+			: '0% 100%'
+		: pond
+			? kind === 'flight'
+				? '9% 67%'
+				: '85% 35%'
+			: ((slot % 4) * 100) / 3 + '% ' + (slot >= 4 ? '100%' : '0%')}
+	style:background-size={sky ? '300% 200%' : pond ? '320% auto' : undefined}
 ></span>
 
 <style>
