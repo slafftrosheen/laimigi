@@ -99,6 +99,55 @@ test('a visitor can enter the atlas or follow a field guide entry straight to it
 	await expect(open).toBeFocused();
 });
 
+test('new companions travel through the night map and give age-specific clues', async ({
+	page
+}) => {
+	await page.goto('/atlas?age=4-6&place=observatory');
+	const group = page.getByRole('group', { name: 'Choose a companion' });
+	await group.getByRole('button', { name: 'Switch companions' }).click();
+	await expect(page.locator('.walker [data-companion="compass"]')).toBeVisible();
+	for (const [name, id] of [
+		['Ripple', 'otter'],
+		['Nova', 'owl'],
+		['Dash', 'hare']
+	]) {
+		await group.getByRole('button', { name, exact: true }).click();
+		await expect(page.locator(`.walker [data-companion="${id}"]`)).toBeVisible();
+	}
+	const toggle = page.getByRole('button', { name: 'Night map' });
+	await toggle.click();
+	await expect(page.locator('.atlas.night .moonlit')).toBeVisible();
+	await page.reload();
+	await expect(group.getByRole('button', { name: 'Dash', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(page.locator('.atlas.night .moonlit')).toHaveCSS('opacity', '1');
+	await expect(page.locator('.station-art img')).toHaveAttribute('src', /observatory-night\.webp$/);
+	await page
+		.locator('.atlas-grid')
+		.screenshot({ path: test.info().outputPath('ui/river-night.png'), animations: 'disabled' });
+	await page
+		.locator('[data-place="observatory"]')
+		.getByRole('button', { name: 'Start expedition', exact: true })
+		.click();
+	const dialog = page.getByRole('dialog');
+	const guide = dialog.getByRole('button', { name: 'Ask · Dash' });
+	await guide.press('Enter');
+	await expect(dialog.locator('.tip')).toHaveText('Say the next number and find its star.');
+	await dialog.screenshot({
+		path: test.info().outputPath('ui/river-guide.png'),
+		animations: 'disabled'
+	});
+	await guide.click();
+	await expect(dialog.locator('.tip')).toBeHidden();
+	await page.keyboard.press('Escape');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('.station-art img')).toHaveAttribute('src', /observatory\.webp$/);
+	await expectPageToFit(page);
+});
+
 test.describe('touch atlas', () => {
 	test.use({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
 

@@ -1,7 +1,8 @@
 <script lang="ts">
+	import TrailGuide from './TrailGuide.svelte';
 	import { asset } from '$app/paths';
 	import { tick } from 'svelte';
-	import type { AgeBand, Locale } from '#lib/types';
+	import type { AgeBand, Locale, ChildProfile } from '#lib/types';
 	import { rangerText } from '#lib/i18n/ranger-camp';
 	import { openJournalMarks, type StampStorage } from '#lib/learning/journal-marks';
 	import {
@@ -31,7 +32,7 @@
 		contentLocale: Locale;
 		band: AgeBand;
 		heroId?: string;
-		avatar?: string;
+		avatar?: ChildProfile['avatar'];
 		storage?: StampStorage | null;
 		mounted: boolean;
 	} = $props();
@@ -162,6 +163,7 @@
 				</div>{/if}
 		{:else if result}
 			<div class="award" role="status">
+				<Emblem {avatar} happy size={56} />
 				<span class="patch" data-patch={mission}></span>
 				<div>
 					<small>{ui[result]}</small>
@@ -177,6 +179,13 @@
 				<h3>{ui.quests[mission]}</h3>
 				<button class="leave" type="button" onclick={leave}>{ui.leave}</button>
 			</div>
+			<TrailGuide
+				{avatar}
+				{locale}
+				{contentLocale}
+				scene={asset('world/ranger-camp.webp')}
+				topic={encounter ? 'tool' : 'ranger'}
+			/>
 			<div class="patrol">
 				<div
 					class="map"
@@ -198,7 +207,7 @@
 						>
 							<Icon name={icons[tile]} size={tile === '.' ? 12 : 24} />
 							{#if i === position}<span class="pawn" aria-hidden="true">
-									<Emblem {avatar} size={66} />
+									<Emblem {avatar} size={66} happy={encounter} />
 								</span>{/if}
 						</button>
 					{/each}

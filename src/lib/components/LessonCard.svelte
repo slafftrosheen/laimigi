@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
+	import { useWorldLight } from '#lib/learning/world-light.svelte';
+	const light = useWorldLight();
 	import {
 		getMessages,
 		locationLabel,
@@ -32,7 +34,7 @@
 		: resolve('/learn/[lessonId]', { lessonId: lesson.id })}
 >
 	<div class="lesson-card-art">
-		<img loading="lazy" src={asset(`world/places/${lesson.location}.webp`)} alt="" />
+		<img loading="lazy" src={light.place(lesson.location)} alt="" />
 	</div>
 	<div class="lesson-card-content">
 		<div class="lesson-meta">

@@ -63,7 +63,7 @@ export function childRouteAllowed(
 			pathname === '/favicon.svg' ||
 			pathname === '/brand/fox.png' ||
 			pathname === '/robots.txt' ||
-			/^\/world\/(?:studies|companions|ranger-(?:camp|patches)|mail-run\/(?:arch|cargo|crossings|gear|mist|orchard|reed|river-kit|stamps|stars|terrain)|discovery-(?:atlas|hero)|beacon-chamber|moon-garden|night-ferry|river-(?:archive|survey)|cartographer|signal-(?:workshop|maker)|places\/(?:school|observatory|workshop|library|garden|tree))\.webp$/.test(
+			/^\/world\/(?:studies|companions(?:-river)?|ranger-(?:camp|patches)|mail-run\/(?:arch|cargo|crossings|gear|mist|orchard|reed|river-kit|stamps|stars|terrain)|discovery-(?:atlas|hero|night)|beacon-chamber|moon-garden|night-ferry|river-(?:archive|survey)|cartographer|signal-(?:workshop|maker)|places\/(?:school|observatory|workshop|library|garden|tree)(?:-night)?)\.webp$/.test(
 				pathname
 			))
 	);

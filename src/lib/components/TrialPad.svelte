@@ -397,6 +397,19 @@
 		height: 100%;
 		background: var(--bar);
 	}
+	@media (prefers-reduced-motion: no-preference) {
+		.track span {
+			transition: width 0.22s ease-out;
+		}
+		.instrument {
+			transition:
+				transform 0.12s,
+				background 0.16s;
+		}
+		.instrument:active:enabled {
+			transform: translateY(2px) scale(0.96);
+		}
+	}
 	output {
 		display: block;
 		font-weight: 650;

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { ChildProfile } from '#lib/types';
+	import TrailGuide from './TrailGuide.svelte';
 	import { asset } from '$app/paths';
 	import { onDestroy, tick } from 'svelte';
 	import type { Locale, AgeBand } from '#lib/types';
@@ -19,6 +21,7 @@
 		type Move
 	} from '#lib/learning/mail-run';
 	let {
+		avatar,
 		locale,
 		contentLocale,
 		band,
@@ -26,6 +29,7 @@
 		storage,
 		mounted
 	}: {
+		avatar?: ChildProfile['avatar'];
 		locale: Locale;
 		contentLocale: Locale;
 		band: AgeBand;
@@ -198,6 +202,14 @@
 				<h3 tabindex="-1" data-instructions>{ui.posts[post]}</h3>
 				<button onclick={() => open(null)}>{ui.back}</button>
 			</div>
+			{#key post}<TrailGuide
+					{avatar}
+					{locale}
+					{contentLocale}
+					scene={asset('world/night-ferry.webp')}
+					topic="mail"
+					success={successful}
+				/>{/key}
 			<p lang={contentLocale}>{copy.stories[post]}</p>
 			<div class="play">
 				<div>

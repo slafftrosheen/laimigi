@@ -7,6 +7,7 @@
 	const paths: Record<string, string> = {
 		spark: 'm12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z',
 		arrow: 'M5 12h14m-6-6 6 6-6 6',
+		moon: 'M20.5 14A9 9 0 0 1 10 3.5a9 9 0 1 0 10.5 10.5ZM17 3v6m-3-3h6',
 		back: 'M19 12H5m6-6-6 6 6 6',
 		up: 'M12 20V4m-6 6 6-6 6 6',
 		down: 'M12 4v16m-6-6 6 6 6-6',

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import TrailGuide from './TrailGuide.svelte';
+	import { gameTip } from '#lib/i18n/guide';
+	import { useWorldLight } from '#lib/learning/world-light.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { asset, resolve } from '$app/paths';
@@ -74,15 +77,6 @@
 		ageBand?: AgeBand;
 		contentLocale?: Locale;
 	} = $props();
-
-	const art = {
-		school: 'world/places/school.webp',
-		observatory: 'world/places/observatory.webp',
-		workshop: 'world/places/workshop.webp',
-		library: 'world/places/library.webp',
-		garden: 'world/places/garden.webp',
-		tree: 'world/places/tree.webp'
-	} as const;
 
 	const chambers = { beacon: BeaconChamber, greenhouse: MoonGarden, ferry: NightFerry } as const;
 	type Finale = keyof typeof chambers | 'signal' | 'archive';
@@ -251,13 +245,14 @@
 			returnMap: isBeacon ? t.seeBeacon : t.seeGarden
 		};
 	}
+	const light = useWorldLight();
 	let featured = $derived(
 		selectedFinale
 			? landmark(selectedFinale)
 			: {
 					name: m[station],
 					title: brief.title,
-					image: asset(art[station]),
+					image: light.place(station),
 					summary: brief.instruction,
 					icon: station,
 					action: bandStamps.includes(station) ? t.replay : t.play
@@ -673,7 +668,7 @@
 </div>
 {#key (heroId ?? 'guest') + band}
 	<RangerCamp {avatar} {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
-	<MailRun {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
+	<MailRun {avatar} {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
 {/key}
 <div class="story-block" id="river-expedition" tabindex="-1" bind:this={expeditionBlock}>
 	<RiverExpedition
@@ -792,6 +787,21 @@
 				<Icon name="close" size={20} />
 			</button>
 		</div>
+		{#key `${current}:${band}`}
+			<TrailGuide
+				{avatar}
+				{locale}
+				{contentLocale}
+				topic={gameTip(current, band)}
+				scene={current === 'survey'
+					? asset('world/river-survey.webp')
+					: isFinale(current)
+						? landmark(current).image
+						: light.place(current)}
+				glowing={isFinale(current) && landmark(current).glowing}
+				success={finished || (current === 'survey' && filedSurveys.length === surveyRounds.length)}
+			/>
+		{/key}
 		{#if current === 'survey'}
 			<div class="activity-pad" lang={contentLocale}>
 				{#key band}
@@ -825,15 +835,6 @@
 				</div>
 			{:else}
 				{@const Game = chambers[current]}
-				<div
-					class="beacon-window"
-					class:garden-window={current === 'greenhouse'}
-					class:ferry-art={current === 'ferry'}
-					aria-hidden="true"
-					class:glowing={chapter.glowing}
-				>
-					<img src={chapter.image} alt="" />
-				</div>
 				<div class="activity-pad" lang={contentLocale}>
 					<Game
 						locale={contentLocale}
@@ -1014,29 +1015,6 @@
 		line-height: 1.4;
 		margin: 2px 0 0;
 	}
-	.beacon-window {
-		position: relative;
-		height: clamp(90px, 18vh, 148px);
-		overflow: hidden;
-		background: #20343e;
-	}
-	.beacon-window img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: 50% 34%;
-		display: block;
-	}
-	.beacon-window.glowing::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(105deg, transparent 15%, #ffcf7666 50%, transparent 85%);
-		mix-blend-mode: screen;
-	}
-	.garden-window img {
-		object-position: 70% 56%;
-	}
 	.ferry-art img {
 		object-position: 63% 46%;
 	}
@@ -1045,9 +1023,6 @@
 	}
 	.signal-art img {
 		object-fit: contain;
-	}
-	.garden-window.glowing::after {
-		background: radial-gradient(ellipse at 78% 70%, #baf8db73, transparent 55%);
 	}
 	.stamp-receipt.beacon-receipt {
 		background: #ffe5a7;
@@ -1266,6 +1241,20 @@
 		place-items: center;
 		width: 44px;
 		height: 44px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.activity-pad :global(button:enabled:active) {
+			scale: 0.96;
+		}
+		.stamp-receipt {
+			animation: stamp-in 0.34s cubic-bezier(0.15, 0.75, 0.32, 1.3);
+		}
+		@keyframes stamp-in {
+			from {
+				opacity: 0;
+				transform: translateY(7px);
+			}
+		}
 	}
 	.activity-pad {
 		padding: clamp(10px, 2vw, 18px);

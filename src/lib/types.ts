@@ -4,7 +4,7 @@ export const LOCALES = ['lv', 'ru', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const AGE_BANDS = ['4-6', '7-9', '10-12'] as const;
 export type AgeBand = (typeof AGE_BANDS)[number];
-export const AVATARS = ['leaf', 'compass', 'crystal'] as const;
+export const AVATARS = ['leaf', 'compass', 'crystal', 'otter', 'owl', 'hare'] as const;
 export const LOCATIONS = [
 	'school',
 	'observatory',

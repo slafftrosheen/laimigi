@@ -204,6 +204,11 @@
 	.second .bar {
 		background-image: repeating-linear-gradient(120deg, transparent 0 5px, #ffffff40 5px 7px);
 	}
+	@media (prefers-reduced-motion: no-preference) {
+		.bar {
+			transition: width 0.25s ease-out;
+		}
+	}
 	.zero {
 		border-left: 2px solid var(--color);
 	}

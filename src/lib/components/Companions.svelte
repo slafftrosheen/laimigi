@@ -2,7 +2,7 @@
 	import { asset } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { AVATARS, type ChildProfile } from '#lib/types';
-	import { getMessages, type Locale } from '#lib/i18n/index';
+	import { companionNames, getMessages, type Locale } from '#lib/i18n/index';
 	import Emblem from './Emblem.svelte';
 	import Icon from './Icon.svelte';
 	let {
@@ -11,7 +11,8 @@
 		selected = $bindable('compass')
 	}: { locale: Locale; compact?: boolean; selected?: ChildProfile['avatar'] } = $props();
 	let m = $derived(getMessages(locale));
-	let names = $derived([m.avatarLeaf, m.avatarCompass, m.avatarCrystal]);
+	let page = $state(0);
+	const pages = Math.ceil(AVATARS.length / 3);
 	let cheering = $state('');
 	let ready = $state(false);
 	let timer: ReturnType<typeof setTimeout>;
@@ -23,6 +24,7 @@
 		} catch {
 			/* In private browsing the choice may last only for this page. */
 		}
+		page = Math.floor(AVATARS.indexOf(selected) / 3);
 		ready = true;
 		return () => clearTimeout(timer);
 	});
@@ -42,20 +44,33 @@
 </script>
 
 <div class="party" class:compact role="group" aria-label={m.avatar}>
-	<span class="caption">{m.avatar}</span>
+	<button
+		class="caption"
+		type="button"
+		disabled={!ready}
+		aria-label={m.switchCompanions}
+		title={m.switchCompanions}
+		onclick={() => (page = (page + 1) % pages)}
+	>
+		{m.avatar} <small>{page + 1}/{pages}</small>
+		<Icon name="arrow" size={18} />
+	</button>
 	<div class="lineup">
 		{#if !compact}<img class="ledge" alt="" src={asset('world/ledge.webp')} />{/if}
-		{#each AVATARS as avatar, i (avatar)}
+		{#each AVATARS.slice(page * 3, page * 3 + 3) as avatar (avatar)}
+			{@const name = m[companionNames[avatar]]}
 			<button
 				type="button"
 				disabled={!ready}
 				aria-pressed={selected === avatar}
-				aria-label={names[i]}
+				aria-label={name}
 				onclick={() => choose(avatar)}
 			>
-				<span class="portrait"><Emblem {avatar} size={180} happy={cheering === avatar} /></span>
+				<span class="portrait">
+					<Emblem {avatar} size={180} lively={selected === avatar} happy={cheering === avatar} />
+				</span>
 				<span class="tag">
-					{#if selected === avatar}<Icon name="check" size={14} stroke={3} />{/if}{names[i]}
+					{#if selected === avatar}<Icon name="check" size={14} stroke={3} />{/if}{name}
 				</span>
 			</button>
 		{/each}
@@ -69,13 +84,26 @@
 		isolation: isolate;
 	}
 	.caption {
-		display: inline-block;
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		gap: 9px;
 		font: 800 0.91rem/1.3 var(--font-display);
 		color: #fff7d6;
 		padding: 6px 15px;
 		background: #082c3ce6;
 		border-radius: 20px;
 		box-shadow: 0 2px 0 #09243255;
+	}
+	.caption small {
+		font-variant-numeric: tabular-nums;
+		color: #ffda8a;
+	}
+	.caption:hover {
+		background: #164553;
+	}
+	.caption:active {
+		scale: 0.97;
 	}
 	.ledge {
 		position: absolute;

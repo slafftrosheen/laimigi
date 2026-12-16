@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { asset, resolve } from '$app/paths';
+	import { useWorldLight } from '#lib/learning/world-light.svelte';
+	const light = useWorldLight();
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { SvelteURL } from 'svelte/reactivity';
@@ -298,7 +300,7 @@
 			<a class="location" href={resolve(atlasTarget('place=' + place))}>
 				<div class="picture">
 					<img
-						src={asset(`world/places/${place}.webp`)}
+						src={light.place(place)}
 						alt=""
 						width="480"
 						height="300"

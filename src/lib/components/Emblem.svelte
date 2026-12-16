@@ -3,17 +3,22 @@
 	let {
 		avatar = 'leaf',
 		size = 84,
-		happy = false
-	}: { avatar?: string; size?: number; happy?: boolean } = $props();
+		happy = false,
+		lively = false
+	}: { avatar?: string; size?: number; happy?: boolean; lively?: boolean } = $props();
+	let river = $derived(['otter', 'owl', 'hare'].includes(avatar));
 </script>
 
 <span
 	class="emblem"
 	data-companion={avatar}
 	class:happy
+	class:lively
 	aria-hidden="true"
 	style:width={size + 'px'}
-	style:--sheet={'url("' + asset('world/companions.webp') + '")'}
+	style:--sheet={'url("' +
+		(river ? asset('world/companions-river.webp') : asset('world/companions.webp')) +
+		'")'}
 >
 	<span class="sprite"></span>
 </span>
@@ -29,9 +34,11 @@
 		pointer-events: none;
 		--x: 0%;
 	}
+	.emblem[data-companion='owl'],
 	.emblem[data-companion='compass'] {
 		--x: 50%;
 	}
+	.emblem[data-companion='hare'],
 	.emblem[data-companion='crystal'] {
 		--x: 100%;
 	}
@@ -55,9 +62,60 @@
 		background-position-y: 100%;
 	}
 	@media (prefers-reduced-motion: no-preference) {
+		.lively:not(.happy) .sprite {
+			transform-origin: 50% 92%;
+			animation: listen 5s ease-in-out infinite;
+		}
+		[data-companion='owl'],
+		[data-companion='crystal'] {
+			--lean: -6deg;
+		}
+		[data-companion='hare'] {
+			--lean: 6deg;
+		}
+		[data-companion='otter'] {
+			--lean: -7deg;
+		}
+		@keyframes listen {
+			0%,
+			60%,
+			100% {
+				transform: none;
+			}
+			69%,
+			82% {
+				transform: rotate(var(--lean, 4deg)) translateY(-3%);
+			}
+			90% {
+				transform: rotate(-2deg);
+			}
+		}
+		@keyframes double-hop {
+			23%,
+			70% {
+				transform: translateY(-21%) rotate(5deg);
+			}
+			46% {
+				transform: translateY(0) rotate(-4deg);
+			}
+		}
+		@keyframes soar {
+			32% {
+				transform: translateY(-22%) rotate(-9deg);
+			}
+			65% {
+				transform: translateY(-14%) rotate(8deg);
+			}
+		}
 		.happy .sprite,
 		:global(label:has(input[name='avatar']:checked)) .sprite {
-			animation: hop 0.62s cubic-bezier(0.22, 0.7, 0.25, 1);
+			animation: hop 0.68s cubic-bezier(0.22, 0.7, 0.25, 1);
+		}
+		.happy:is([data-companion='owl'], [data-companion='crystal']) .sprite {
+			animation-name: soar;
+		}
+		.happy[data-companion='hare'] .sprite {
+			animation-name: double-hop;
 		}
 		.happy::after {
 			content: '';

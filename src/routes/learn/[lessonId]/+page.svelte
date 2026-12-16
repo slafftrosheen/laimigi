@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
+	import { useWorldLight } from '#lib/learning/world-light.svelte';
+	const light = useWorldLight();
 	import { page } from '$app/state';
 	import { getMessages, localeNames, locationLabel, leagueLabel } from '#lib/i18n/index';
 	import Icon from '#lib/components/Icon.svelte';
@@ -35,7 +37,7 @@
 	</a>
 	<header class="lesson-banner">
 		<div class="lesson-seal">
-			<img src={asset(`world/places/${data.lesson.location}.webp`)} alt="" />
+			<img src={light.place(data.lesson.location)} alt="" />
 		</div>
 		<div>
 			<div class="eyebrow">{locationLabel(data.lesson.location, data.locale)}</div>

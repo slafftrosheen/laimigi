@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { tick } from 'svelte';
-	import { getMessages, leagueLabel, locales, localeNames, type Locale } from '#lib/i18n/index';
+	import {
+		companionNames,
+		getMessages,
+		leagueLabel,
+		locales,
+		localeNames,
+		type Locale
+	} from '#lib/i18n/index';
 	import { AGE_BANDS, AVATARS, type ChildProfile } from '#lib/types';
 	import Emblem from './Emblem.svelte';
 	import Icon from './Icon.svelte';
@@ -70,11 +77,7 @@
 							value={avatar}
 							defaultChecked={avatar === defaults.avatar}
 						/><Emblem {avatar} size={92} /><span class="name">
-							{avatar === 'leaf'
-								? m.avatarLeaf
-								: avatar === 'compass'
-									? m.avatarCompass
-									: m.avatarCrystal}
+							{m[companionNames[avatar]]}
 						</span>
 					</label>{/each}
 			</div>

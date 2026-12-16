@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { asset } from '$app/paths';
+	import { useWorldLight } from '#lib/learning/world-light.svelte';
 	import { atlasText } from '#lib/i18n/atlas';
 	import { bookLabels } from '#lib/i18n/quests';
 	import { nightCrossingText } from '#lib/i18n/night-crossing';
@@ -77,18 +78,21 @@
 	const controls = {
 		lv: {
 			closer: 'Pietuvināt',
+			night: 'Nakts karte',
 			farther: 'Attālināt',
 			overview: 'Parādīt visu karti',
 			pan: 'Pavelc karti, lai to izpētītu'
 		},
 		ru: {
 			closer: 'Приблизить',
+			night: 'Ночная карта',
 			farther: 'Отдалить',
 			overview: 'Показать всю карту',
 			pan: 'Перетаскивай карту, чтобы осмотреться'
 		},
 		en: {
 			closer: 'Zoom in',
+			night: 'Night map',
 			farther: 'Zoom out',
 			overview: 'Show the whole map',
 			pan: 'Drag the map to explore'
@@ -166,6 +170,12 @@
 	let destinationFinale = $derived(finales.find((landmark) => landmark.stop === destination));
 	let destinationStation = $derived(locationKeys.find((key) => key === destination));
 	let hydrated = $state(false);
+	const light = useWorldLight();
+	let night = $derived(!!onselect && light.night);
+	let nightReady = $state(false);
+	function changeLight() {
+		light.change(!night);
+	}
 	onMount(() => {
 		hydrated = true;
 	});
@@ -173,7 +183,6 @@
 	let trail = $state.raw<MapPoint[]>([]);
 	let walking = $state(false);
 	let position = $derived(walker ?? moorings[destination]);
-	let crest = $derived(avatar === 'leaf' || avatar === 'crystal' ? avatar : 'compass');
 
 	$effect(() => {
 		const stop = destination;
@@ -328,7 +337,7 @@
 	}
 </script>
 
-<figure class="atlas" class:compact aria-label={m.worldMap}>
+<figure class="atlas" class:compact class:night={night && nightReady} aria-label={m.worldMap}>
 	<div class="viewport" class:zoomed={zoomIndex > 0} bind:this={viewport} use:dragMap>
 		<div class="terrain" style:width={`${zoom * 100}%`}>
 			<img
@@ -339,7 +348,40 @@
 				height="1024"
 				draggable="false"
 			/>
+			{#if night || nightReady}
+				<img
+					class="landscape moonlit"
+					src={asset('world/discovery-night.webp')}
+					alt=""
+					draggable="false"
+					onload={() => (nightReady = true)}
+					onerror={() => {
+						nightReady = false;
+						light.change(false);
+					}}
+				/>
+			{/if}
 			<div class="air" aria-hidden="true">
+				{#each [[45, 7], [69, 32], [32, 69], [72, 66], [67, 92], [90, 90], [28, 94], [39, 16]] as [x, y], i (x)}
+					<span
+						class="ripple"
+						style:left={x + '%'}
+						style:top={y + '%'}
+						style:animation-delay={i * -0.83 + 's'}
+					></span>
+				{/each}
+				{#if night}
+					{#each [[18, 18], [50, 53], [51, 79], [16, 76], [84, 61], [81, 18]] as [x, y], i (x)}
+						<span
+							class="lantern"
+							style:left={x + '%'}
+							style:top={y + '%'}
+							style:animation-delay={i * -0.47 + 's'}
+						></span>
+					{/each}
+				{:else}
+					<span class="flock"><b></b><b></b><b></b></span>
+				{/if}
 				{#each fireflies as [x, y], index (x)}
 					<i style:left={`${x}%`} style:top={`${y}%`} style:--phase={`${index * -1.37}s`}></i>
 				{/each}
@@ -364,7 +406,7 @@
 					aria-hidden="true"
 				>
 					<span class="walker" class:walking>
-						<span class="pawn"><Emblem avatar={crest} size={86} happy={walking} /></span>
+						<span class="pawn"><Emblem {avatar} size={86} happy={walking} lively /></span>
 					</span>
 				</span>
 				{#each locationKeys as key (key)}
@@ -576,6 +618,17 @@
 			<div class="magnification">
 				<button
 					type="button"
+					class="light"
+					aria-label={copy.night}
+					aria-pressed={night}
+					title={copy.night}
+					onclick={changeLight}
+					disabled={!hydrated}
+				>
+					<Icon name={night ? 'sun' : 'moon'} size={21} />
+				</button>
+				<button
+					type="button"
 					aria-label={copy.farther}
 					title={copy.farther}
 					disabled={zoomIndex === 0}
@@ -670,6 +723,130 @@
 		box-shadow: 0 0 6px 2px #ffdf7caa;
 		animation: drift 5.6s ease-in-out infinite alternate;
 		animation-delay: var(--phase);
+	}
+	.moonlit {
+		opacity: 0;
+	}
+	.night .moonlit {
+		opacity: 1;
+	}
+	.night .air i {
+		background: #fffdb6;
+		box-shadow: 0 0 7px 3px #ffd03d;
+	}
+	.magnification button.light {
+		color: #ffd373;
+		background: #ffffff16;
+		border-radius: 50%;
+		margin-right: 4px;
+	}
+	.night .magnification button.light {
+		background: #ffc958;
+		color: #15264c;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.moonlit {
+			transition: opacity 0.85s ease;
+		}
+		.ripple,
+		.lantern {
+			position: absolute;
+			translate: -50% -50%;
+			width: 5%;
+		}
+		.ripple {
+			aspect-ratio: 4;
+			border-bottom: 2px solid #fffbd9;
+			border-radius: 50%;
+			animation: surface 3.5s ease-out infinite;
+		}
+		.lantern {
+			aspect-ratio: 1;
+			background: radial-gradient(#ffe785a1, transparent 71%);
+			animation: glow 2.6s ease infinite alternate;
+		}
+		@keyframes surface {
+			0% {
+				scale: 0.1;
+				opacity: 0;
+			}
+			25% {
+				opacity: 1;
+			}
+			90%,
+			100% {
+				scale: 1.75;
+				opacity: 0;
+			}
+		}
+		@keyframes glow {
+			from {
+				opacity: 0.3;
+			}
+			to {
+				opacity: 0.95;
+				scale: 1.6;
+			}
+		}
+		.flock {
+			position: absolute;
+			top: 44%;
+			left: -12%;
+			width: 10%;
+			height: 8%;
+			animation: glide 24s linear infinite;
+		}
+		.flock b {
+			position: absolute;
+			width: 27%;
+			aspect-ratio: 2;
+			filter: drop-shadow(0 1px 1px #022039aa);
+			animation: fly 0.76s ease-in-out infinite alternate;
+		}
+		.flock b:nth-child(2) {
+			left: 37%;
+			top: 40%;
+			animation-delay: -0.4s;
+		}
+		.flock b:nth-child(3) {
+			left: 10%;
+			top: 77%;
+			animation-delay: -0.72s;
+		}
+		.flock b::before,
+		.flock b::after {
+			position: absolute;
+			content: '';
+			width: 57%;
+			height: 100%;
+			border-radius: 50%;
+			border-top: 2px solid #fffae7;
+			rotate: 26deg;
+		}
+		.flock b::after {
+			right: 0;
+			rotate: -26deg;
+		}
+		@keyframes glide {
+			0% {
+				transform: translate(0, 0);
+			}
+			22% {
+				transform: translate(540%, -290%);
+			}
+			48%,
+			100% {
+				transform: translate(1170%, -480%);
+			}
+		}
+		@keyframes fly {
+			from {
+				transform: scaleY(0.28);
+			}
+			to {
+				transform: scaleY(1.05) translateY(-30%);
+			}
+		}
 	}
 	@keyframes drift {
 		0% {
@@ -1125,6 +1302,13 @@
 		.ferry:focus-visible .pin-name {
 			top: calc(100% - 3px);
 			bottom: auto;
+		}
+	}
+	@container (max-width: 390px) {
+		.map-bar {
+			flex-direction: column;
+			padding: 7px;
+			gap: 3px;
 		}
 	}
 	.map-bar {

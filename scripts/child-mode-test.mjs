@@ -137,6 +137,18 @@ try {
 	const sibling = await hero('parent', 'Nova');
 	const foreign = await hero('other', 'Orbit');
 	const rootHero = await hero('root', 'Spark');
+	await test('families can choose all six companions and unknown avatars are rejected', async () => {
+		const change = (avatar) =>
+			asUser('parent', () =>
+				scalar('update public.child_profiles set avatar=$1 where id=$2 returning avatar', [
+					avatar,
+					active
+				])
+			);
+		for (const id of ['compass', 'crystal', 'otter', 'owl', 'hare', 'leaf'])
+			assert.equal(await change(id), id);
+		await denied(() => change('unknown'), '23514');
+	});
 	const lesson = await save();
 	await save({ ...content, locale: 'en' });
 	await save({ ...content, age_band: '4-6' });

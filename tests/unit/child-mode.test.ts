@@ -157,6 +157,9 @@ describe('child route boundary', () => {
 		expect(childRouteAllowed(null, 'HEAD', {}, '/world/places/tree.webp', mode)).toBe(true);
 		for (const image of [
 			'companions',
+			'companions-river',
+			'discovery-night',
+			'places/observatory-night',
 			'ranger-camp',
 			'ranger-patches',
 			'mail-run/stamps',

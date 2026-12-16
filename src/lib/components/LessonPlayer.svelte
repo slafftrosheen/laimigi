@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { useWorldLight } from '#lib/learning/world-light.svelte';
+	import { lessonTip } from '#lib/i18n/guide';
+	import TrailGuide from './TrailGuide.svelte';
 	import { gridPattern, trialLabel } from '#lib/learning/grid';
 	import { spinPattern } from '#lib/learning/spinner';
 	import { pairedReadings } from '#lib/learning/charts';
@@ -7,7 +10,14 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { formatMessage, getMessages, type Locale } from '#lib/i18n/index';
 	import { savedBlockIds } from '#lib/learning/presentation';
-	import type { BlockProgress, Lesson, LessonProgress, StepResult, Measurements } from '#lib/types';
+	import type {
+		ChildProfile,
+		BlockProgress,
+		Lesson,
+		LessonProgress,
+		StepResult,
+		Measurements
+	} from '#lib/types';
 	import Emblem from './Emblem.svelte';
 	import Icon from './Icon.svelte';
 	import TrialPad from './TrialPad.svelte';
@@ -29,7 +39,7 @@
 		lesson: Lesson;
 		locale: Locale;
 		heroId?: string | null;
-		avatar?: string;
+		avatar?: ChildProfile['avatar'];
 		blockProgress?: BlockProgress[];
 		measurements?: Measurements[];
 		initialExperiment?: string | null;
@@ -102,6 +112,7 @@
 			];
 		})
 	);
+	const light = useWorldLight();
 	let savedIds = $derived(savedBlockIds(blockProgress, lesson, heroId));
 	let firstMissing = $derived(lesson.blocks.findIndex((block) => !savedIds.has(block.id)));
 	let frontier = $derived(firstMissing < 0 ? lesson.blocks.length : firstMissing);
@@ -223,6 +234,14 @@
 				<div class="prose" lang={lesson.locale}>{lesson.body}</div>
 			</details>{/if}
 		{#if current}
+			{#key current.id}<TrailGuide
+					{avatar}
+					{locale}
+					contentLocale={lesson.locale}
+					topic={lessonTip(current)}
+					success={currentSaved}
+					scene={light.place(lesson.location)}
+				/>{/key}
 			<article class="step-content">
 				<div class="step-kind">
 					<Icon
@@ -403,6 +422,14 @@
 			</article>
 		{/if}
 	{:else}
+		<TrailGuide
+			{avatar}
+			{locale}
+			contentLocale={lesson.locale}
+			topic="reading"
+			success={completed}
+			scene={light.place(lesson.location)}
+		/>
 		<div class="legacy-reading">
 			<div class="step-kind"><Icon name="library" size={19} />{m.legacyLesson}</div>
 			<div class="prose">{lesson.body || m.noContent}</div>
@@ -603,7 +630,7 @@
 		margin-top: 17px;
 	}
 	.step-content {
-		padding: 6px 32px 29px;
+		padding: 20px 32px 29px;
 	}
 	.step-kind {
 		display: flex;
@@ -681,9 +708,34 @@
 		line-height: 1.5;
 	}
 	.choice-option.selected {
-		border-color: #5f7f54;
-		background: #eaf0db;
-		box-shadow: 0 0 0 1px #5f7f54;
+		border-color: #17515a;
+		background: #fff3cc;
+		box-shadow: 0 2px 0 #17515a;
+	}
+	.choice-option:focus-within {
+		outline: 3px solid #166375;
+		outline-offset: 3px;
+	}
+	.choice-option.selected .option-number {
+		background: #164450;
+		color: #ffdd85;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.choice-option {
+			transition:
+				background 0.16s,
+				box-shadow 0.16s;
+		}
+		.choice-option.selected .option-number,
+		.step-navigation button.current,
+		.feedback.saved :global(svg) {
+			animation: stamp 0.34s cubic-bezier(0.15, 0.65, 0.38, 1.55);
+		}
+		@keyframes stamp {
+			from {
+				transform: rotate(-11deg) scale(0.8);
+			}
+		}
 	}
 	.choice-option input {
 		flex: none;
@@ -698,9 +750,14 @@
 	}
 	.option-number {
 		flex: none;
-		font-size: 0.66rem;
-		color: #7c8865;
-		font-weight: 650;
+		width: 28px;
+		height: 28px;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		color: #164450;
+		background: #f0e9ce;
+		font: 800 0.81rem/1 var(--font-display);
 	}
 	.choice-fieldset:disabled .choice-option {
 		cursor: default;

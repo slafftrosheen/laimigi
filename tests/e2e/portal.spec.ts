@@ -558,14 +558,16 @@ test('family creates a hero, enters the world, completes a published lesson and 
 		await page.getByLabel('Hero nickname').fill('Comet');
 		await page.getByLabel('Age league').selectOption('7-9');
 		await page.getByLabel('Preferred learning language').selectOption('en');
-		await page.locator('input[name="avatar"][value="compass"]').check();
+		await page.locator('input[name="avatar"][value="owl"]').check();
 	});
 	await expect(page.getByLabel('Age league').first()).toHaveValue('7-9');
 	await page.getByRole('button', { name: 'Create a hero', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Comet', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Enter the world' }).click();
 	await expect(page).toHaveURL(/\/play\/[a-f0-9-]+$/);
-	await expect(page.locator('.walker [data-companion="compass"]')).toBeVisible();
+	await expect(page.locator('.walker [data-companion="owl"]')).toBeVisible();
+	await page.locator('.atlas .light').click();
+	await expect(page.locator('.atlas.night .moonlit')).toBeVisible();
 	await capture(page, 'world-desktop');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await capture(page, 'world-mobile');
@@ -574,18 +576,36 @@ test('family creates a hero, enters the world, completes a published lesson and 
 		page.getByRole('heading', { name: 'An observatory discovery', exact: true })
 	).toBeVisible();
 	await expect(page.locator('input[name="hero_id"]')).toHaveValue(/^[a-f0-9-]+$/);
+	await page.locator('.lesson-player .trail-guide button').click();
+	await expect(page.locator('.lesson-player .trail-guide img')).toHaveAttribute(
+		'src',
+		/-night\.webp$/
+	);
+	await expect(page.locator('.lesson-player .tip')).toBeVisible();
+	await expect(page.locator('.trail-guide [data-companion="owl"]')).toBeVisible();
 	await page.getByRole('button', { name: 'Complete this discovery', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Completed', exact: true })).toBeDisabled();
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Completed', exact: true })).toBeDisabled();
-	await expect(page.locator('.finished [data-companion="compass"].happy')).toBeVisible();
+	await expect(page.locator('.finished [data-companion="owl"].happy')).toBeVisible();
+	await expect(page.locator('.lesson-player .trail-guide img')).toHaveAttribute(
+		'src',
+		/-night\.webp$/
+	);
+	await expect
+		.poll(() =>
+			page
+				.locator('.lesson-player .trail-guide img')
+				.evaluate((img: HTMLImageElement) => img.naturalWidth)
+		)
+		.toBeGreaterThan(0);
 	await capture(page, 'completed-lesson-mobile');
 	await expect(
 		page.getByRole('figure', { name: 'New lesson awards' }).locator('.day strong')
 	).toHaveText('1');
 	const state = await (await request.get(`${fixture}/__test/state`)).json();
 	expect(state.children).toHaveLength(1);
-	expect(state.children[0]).toMatchObject({ age_band: '7-9', avatar: 'compass', locale: 'en' });
+	expect(state.children[0]).toMatchObject({ age_band: '7-9', avatar: 'owl', locale: 'en' });
 	expect(state.progress).toHaveLength(1);
 	expect(state.progress[0].child_profile_id).toBe(state.children[0].id);
 	expect(state.progress[0].status).toBe('completed');

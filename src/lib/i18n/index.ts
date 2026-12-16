@@ -116,6 +116,10 @@ const en = {
 	avatarLeaf: 'Sprout',
 	avatarCompass: 'Scout',
 	avatarCrystal: 'Prism',
+	avatarOtter: 'Ripple',
+	avatarOwl: 'Nova',
+	avatarHare: 'Dash',
+	switchCompanions: 'Switch companions',
 	heroLanguage: 'Preferred learning language',
 	enterWorld: 'Enter the world',
 	removeHero: 'Remove hero',
@@ -451,6 +455,10 @@ const lv: Messages = {
 	avatarLeaf: 'Asniņš',
 	avatarCompass: 'Pēdiņa',
 	avatarCrystal: 'Prizma',
+	avatarOtter: 'Vilnītis',
+	avatarOwl: 'Zvaigzne',
+	avatarHare: 'Žiglis',
+	switchCompanions: 'Rādīt citus ceļabiedrus',
 	heroLanguage: 'Vēlamā mācību valoda',
 	enterWorld: 'Ienākt pasaulē',
 	removeHero: 'Dzēst varoni',
@@ -791,6 +799,10 @@ const ru: Messages = {
 	avatarLeaf: 'Росток',
 	avatarCompass: 'Следопыт',
 	avatarCrystal: 'Призма',
+	avatarOtter: 'Волна',
+	avatarOwl: 'Искра',
+	avatarHare: 'Вжик',
+	switchCompanions: 'Показать других спутников',
 	heroLanguage: 'Предпочтительный язык занятий',
 	enterWorld: 'Войти в мир',
 	removeHero: 'Удалить героя',
@@ -1131,3 +1143,11 @@ export function leagueLabel(band: string, locale: unknown): string {
 	const m = getMessages(locale);
 	return band === '4-6' ? m.age46 : band === '10-12' ? m.age1012 : m.age79;
 }
+export const companionNames = {
+	leaf: 'avatarLeaf',
+	compass: 'avatarCompass',
+	crystal: 'avatarCrystal',
+	otter: 'avatarOtter',
+	owl: 'avatarOwl',
+	hare: 'avatarHare'
+} as const;
