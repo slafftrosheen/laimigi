@@ -645,11 +645,17 @@ try {
 		await denied(() => write('parent', sibling, 'river-survey/7-9/2', sessions.parent));
 		await denied(() => write('parent', active, 'river-survey/7-9/3', sessions.parent), '23514');
 		await denied(() => write('parent', active, 'river-survey/1-3/0', sessions.parent), '23514');
+		await write('parent', active, 'firefly-pond/7-9/flight', sessions.parent);
+		await write('parent', active, 'firefly-pond/7-9/lanterns', sessions.parent);
+		await denied(() => write('parent', sibling, 'firefly-pond/7-9/flight', sessions.parent));
+		await denied(() => write('parent', active, 'firefly-pond/7-9/other', sessions.parent), '23514');
 		await denied(() =>
 			asUser('parent', () => rows('delete from public.atlas_marks'), sessions.parent)
 		);
 		assert.deepEqual(await list('parent', sessions.parent), [
 			{ child_profile_id: active, mark: 'field-journal/observatory' },
+			{ child_profile_id: active, mark: 'firefly-pond/7-9/flight' },
+			{ child_profile_id: active, mark: 'firefly-pond/7-9/lanterns' },
 			{ child_profile_id: active, mark: 'mail-run/7-9/orchard' },
 			{ child_profile_id: active, mark: 'mail-run/7-9/reed-precise' },
 			{ child_profile_id: active, mark: 'mail-run/7-9/stars-precise' },

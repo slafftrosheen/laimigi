@@ -158,6 +158,9 @@ describe('child route boundary', () => {
 		for (const image of [
 			'companions',
 			'companions-river',
+			'companions-lens',
+			'companions-wave',
+			'firefly-pond',
 			'discovery-night',
 			'places/observatory-night',
 			'ranger-camp',

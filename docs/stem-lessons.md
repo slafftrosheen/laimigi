@@ -1,5 +1,19 @@
 # STEM lessons in the studio
 
+## Firefly Pond
+
+The **Firefly flight** and **Lantern loops** filters each offer three age bands in Latvian, Russian and English. Choose a draft and preview step 5. The same two simulations are available on any step using the count tool. Run the simulation, then choose A or B to copy the result into the first empty trial in that row. A full row stays intact. The tutor preview keeps these values on screen only. A signed-in learner can save the counts and compare them on the lesson chart.
+
+| Ages  | Firefly flight                                            | Lantern loops                                                        |
+| ----- | --------------------------------------------------------- | -------------------------------------------------------------------- |
+| 4–6   | Count one-step jumps from zero.                           | Clap once for each lit lantern.                                      |
+| 7–9   | Compare equal numbers of jumps with two stride lengths.   | Change one lantern and compare totals across repeat counts.          |
+| 10–12 | Swap factors and distinguish the stops from the endpoint. | Compare symmetric and asymmetric patterns with the same flash total. |
+
+Review the controls, sample answers and learning language before publishing. The simulations model exact integer rules. Repeated settings produce the same result.
+
+## Creating and reviewing drafts
+
 Teachers, admins and root admins can open **Studio → STEM templates** at `/studio/stem`. Choose a content language and age band, check the materials and create an editable draft. A teacher sees their own copies in the studio. Admins can review all authors' drafts. Changing the portal language leaves the lesson text in its original language.
 
 Each copy has eight steps. Learners gather materials, predict an outcome, identify a fair test, follow the procedure, record observations, interpret sample data, explain a result and test an improvement. The two scored questions cover the test design and a supplied example. The learner's own results may differ from that example.

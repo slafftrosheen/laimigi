@@ -4,21 +4,37 @@
 		avatar = 'leaf',
 		size = 84,
 		happy = false,
-		lively = false
-	}: { avatar?: string; size?: number; happy?: boolean; lively?: boolean } = $props();
+		lively = false,
+		pose = 'idle'
+	}: {
+		avatar?: string;
+		size?: number;
+		happy?: boolean;
+		lively?: boolean;
+		pose?: 'idle' | 'wave' | 'lens';
+	} = $props();
 	let river = $derived(['otter', 'owl', 'hare'].includes(avatar));
+	let sheet = $derived(
+		pose === 'wave'
+			? asset('world/companions-wave.webp')
+			: pose === 'lens'
+				? asset('world/companions-lens.webp')
+				: river
+					? asset('world/companions-river.webp')
+					: asset('world/companions.webp')
+	);
 </script>
 
 <span
 	class="emblem"
 	data-companion={avatar}
+	data-pose={pose}
+	class:lower={pose === 'idle' ? happy : river}
 	class:happy
 	class:lively
 	aria-hidden="true"
 	style:width={size + 'px'}
-	style:--sheet={'url("' +
-		(river ? asset('world/companions-river.webp') : asset('world/companions.webp')) +
-		'")'}
+	style:--sheet={'url("' + sheet + '")'}
 >
 	<span class="sprite"></span>
 </span>
@@ -58,10 +74,33 @@
 		background: var(--sheet) var(--x) 0% / 300% 200% no-repeat;
 		filter: drop-shadow(0 2px 0 #0924314a);
 	}
-	.happy .sprite {
+	.lower .sprite {
 		background-position-y: 100%;
 	}
 	@media (prefers-reduced-motion: no-preference) {
+		.emblem[data-pose='lens'] .sprite {
+			animation: inspect 0.68s ease both;
+		}
+		.emblem[data-pose='wave'] .sprite {
+			animation: wave 0.55s ease-in-out 2;
+			transform-origin: 50% 90%;
+		}
+		@keyframes inspect {
+			40% {
+				transform: translate(5%, -3%) rotate(9deg) scale(1.11);
+			}
+			100% {
+				transform: rotate(3deg);
+			}
+		}
+		@keyframes wave {
+			30% {
+				transform: rotate(11deg) translateY(-7%);
+			}
+			73% {
+				transform: rotate(-8deg) translateY(-4%);
+			}
+		}
 		.lively:not(.happy) .sprite {
 			transform-origin: 50% 92%;
 			animation: listen 5s ease-in-out infinite;

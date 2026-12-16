@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FireflyPond from './FireflyPond.svelte';
 	import TrailGuide from './TrailGuide.svelte';
 	import { gameTip } from '#lib/i18n/guide';
 	import { useWorldLight } from '#lib/learning/world-light.svelte';
@@ -667,6 +668,18 @@
 	</article>
 </div>
 {#key (heroId ?? 'guest') + band}
+	<FireflyPond
+		{locale}
+		{contentLocale}
+		{band}
+		{heroId}
+		{avatar}
+		storage={markStorage}
+		{mounted}
+		play={(cue) => {
+			if (soundOn) void sound.play(cue);
+		}}
+	/>
 	<RangerCamp {avatar} {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
 	<MailRun {avatar} {locale} {contentLocale} {heroId} {band} {mounted} storage={markStorage} />
 {/key}

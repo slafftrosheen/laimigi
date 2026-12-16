@@ -1,5 +1,6 @@
 import { AGE_BANDS, LOCATIONS, type AgeBand } from '#lib/types';
 import { fieldMark } from './field-mastery';
+import { pondMarks } from './pond';
 import { questIds, questRoute, quests } from './quests';
 import { riverChapters, riverExpedition } from './river-expedition';
 import { archiveCollection } from './river-archive';
@@ -8,6 +9,7 @@ import { mailCollection, mailMark, mailMarks, mailPosts } from './mail-run';
 import { surveyCollection, surveyMark, surveyMarks, surveyRounds } from './river-survey';
 
 export const atlasMarks = [
+	...pondMarks.map((mark) => `firefly-pond/${mark}` as const),
 	...LOCATIONS.map((place) => `field-journal/${place}` as const),
 	...LOCATIONS.flatMap((place) =>
 		AGE_BANDS.map((band) => `field-mastery/${fieldMark(place, band)}` as const)

@@ -1,6 +1,8 @@
-type Cue = 'arrive' | 'launch' | 'stamp' | 'beacon' | 'bloom' | 'harbour';
+type Cue = 'arrive' | 'launch' | 'stamp' | 'beacon' | 'bloom' | 'harbour' | 'flash' | 'hop';
 
 const notes: Record<Cue, readonly number[]> = {
+	flash: [783.99],
+	hop: [392, 523.25],
 	arrive: [440, 659.25],
 	launch: [392, 493.88, 587.33],
 	stamp: [523.25, 659.25, 783.99, 1046.5],

@@ -58,7 +58,7 @@ test('STEM constructor previews trial results and duplicates a question with ind
 }) => {
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
-	await expect(page.locator('article.panel')).toHaveCount(63);
+	await expect(page.locator('article.panel')).toHaveCount(81);
 	await page
 		.locator('#en article[data-collection=classic]')
 		.last()
@@ -98,7 +98,7 @@ test('STEM mobile preview keeps Latvian content independent of the admin interfa
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'admin');
 	await page.goto('/studio/stem');
-	await expect(page.locator('#lv article')).toHaveCount(21);
+	await expect(page.locator('#lv article')).toHaveCount(27);
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 	await page
 		.locator('#lv article')
@@ -200,6 +200,45 @@ async function enterExperiment(page: Page, context: BrowserContext, answer: stri
 
 	return { click, url };
 }
+
+test('pond lesson transfers animated trials into saved measurements', async ({ page, context }) => {
+	test.setTimeout(80000);
+	await login(page, 'teacher');
+	await page.goto('/studio/stem?tool=flight&age_band=7-9');
+	await page.locator('#en article button').click();
+	await page.getByRole('button', { name: 'Preview step 5', exact: true }).click();
+	await page.getByRole('button', { name: 'Firefly flight', exact: true }).click();
+	await expect(page.locator('.board[data-game=flight]')).toBeVisible();
+	await page.getByText('Back to editing').click();
+	await page.locator('[name=status]').selectOption('published');
+	await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+	await expect(page.getByText('Material updated.', { exact: true })).toBeVisible();
+	const { click } = await enterExperiment(page, context, 'Number of jumps');
+	await page.setViewportSize({ width: 375, height: 844 });
+	await click('Firefly flight');
+	await click('Jumps +');
+	await click('Fly');
+	await click('Record result · A1');
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved', {
+		timeout: 10000
+	});
+	await page.reload();
+	await expect(page.locator('input[name=reading]').first()).toHaveValue('2');
+	await click('Lantern loops');
+	await click('Beat 2');
+	await click('Repeats +');
+	await click('Play sequence');
+	await click('Record result · B1');
+	await expect(page.locator('details [role=status]')).toHaveText('Measurements saved', {
+		timeout: 10000
+	});
+	await expect(page.locator('form figure.chart .row > span').first()).toHaveText('2');
+	await expect(page.locator('input[name=reading]').nth(3)).toHaveValue('2');
+	await page.screenshot({
+		path: test.info().outputPath('ui/pond-trial.png'),
+		animations: 'disabled'
+	});
+});
 
 test('STEM spinners preserve partial draws and the notebook reopens the measured step', async ({
 	page,
@@ -477,7 +516,7 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 	await login(page, 'teacher');
 	await page.goto('/studio/stem');
 	await page.getByRole('link', { name: '7–9', exact: true }).click();
-	await expect(page.locator('#en article')).toHaveCount(7);
+	await expect(page.locator('#en article')).toHaveCount(9);
 	await page.locator('#en article[data-collection=lab] button').click();
 	await expect(page.locator('input[name=title]')).toHaveValue('A giant in the shadow theatre');
 	const units = page.getByLabel('Measurement tool');
@@ -576,7 +615,7 @@ test('family creates a hero, enters the world, completes a published lesson and 
 		page.getByRole('heading', { name: 'An observatory discovery', exact: true })
 	).toBeVisible();
 	await expect(page.locator('input[name="hero_id"]')).toHaveValue(/^[a-f0-9-]+$/);
-	await page.locator('.lesson-player .trail-guide button').click();
+	await page.locator('.lesson-player .trail-guide button[aria-expanded]').click();
 	await expect(page.locator('.lesson-player .trail-guide img')).toHaveAttribute(
 		'src',
 		/-night\.webp$/

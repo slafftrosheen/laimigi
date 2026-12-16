@@ -148,6 +148,44 @@ test('new companions travel through the night map and give age-specific clues', 
 	await expectPageToFit(page);
 });
 
+test('pond games animate, respond to high fives and remember solved rounds', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto('/atlas?age=4-6#firefly-pond');
+	const pond = page.locator('#firefly-pond');
+	const click = async (name: string) => pond.getByRole('button', { name, exact: true }).click();
+	await click('Firefly flight');
+	await click('High five!');
+	await expect(pond.locator('[data-pose="wave"]')).toBeVisible();
+	await expect(pond.locator('.speech')).toHaveText('Teamwork!');
+	await expect(pond.locator('[data-pose="idle"]')).toBeVisible();
+	await click('Ask · Scout');
+	await expect(pond.locator('[data-pose="lens"]')).toBeVisible();
+	await click('Ask · Scout');
+	await click('Fly');
+	await expect(pond.locator('.outcome')).toContainText('Still short');
+	await expect(pond.locator('[data-pose="lens"]')).toBeVisible();
+	await pond.screenshot({ path: test.info().outputPath('ui/flight.png'), animations: 'disabled' });
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	for (const n of [3, 5, 4]) {
+		for (let i = 1; i < n; i++) await click('Jumps +');
+		await click('Fly');
+		await expect(pond.locator('.outcome')).toContainText('You did it!');
+		if (n !== 4) await click('Next puzzle');
+	}
+	await expect(pond.getByRole('status')).toContainText('All three');
+	await page.reload();
+	await expect(pond.locator('[data-open="flight"]')).toContainText('★');
+	await click('Lantern loops');
+	await click('Beat 1');
+	await click('Beat 3');
+	await click('Play sequence');
+	await expect(pond.locator('.outcome')).toContainText('You did it!');
+	await pond.screenshot({
+		path: test.info().outputPath('ui/lanterns.png'),
+		animations: 'disabled'
+	});
+	await expectPageToFit(page);
+});
 test.describe('touch atlas', () => {
 	test.use({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
 

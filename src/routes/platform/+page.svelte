@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pondText } from '#lib/i18n/pond';
 	import { asset, resolve } from '$app/paths';
 	import { useWorldLight } from '#lib/learning/world-light.svelte';
 	const light = useWorldLight();
@@ -264,6 +265,25 @@
 						? crossing.sail
 						: crossing.replay}<Icon name="arrow" size={17} />
 			</span>
+		</a>
+		<a
+			class="ferry-strip"
+			href={resolve(atlasTarget('', 'firefly-pond'))}
+			aria-labelledby="home-pond"
+		>
+			<img
+				class="reed-courier"
+				src={asset('world/firefly-pond.webp')}
+				width="1200"
+				height="800"
+				alt=""
+				loading="lazy"
+			/>
+			<div>
+				<h3 id="home-pond">{pondText(data.locale).title}</h3>
+				<p>{pondText(data.locale).intro}</p>
+			</div>
+			<span>{pondText(data.locale).enter}<Icon name="arrow" size={17} /></span>
 		</a>
 		<a
 			class="ferry-strip"

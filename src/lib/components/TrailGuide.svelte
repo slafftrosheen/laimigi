@@ -4,6 +4,8 @@
 	import { tips, ask, cheer, type GuideTopic } from '#lib/i18n/guide';
 	import Emblem from './Emblem.svelte';
 	import Icon from './Icon.svelte';
+	import { onDestroy } from 'svelte';
+	import { pondText } from '#lib/i18n/pond';
 	let {
 		avatar = 'compass',
 		topic,
@@ -11,7 +13,8 @@
 		contentLocale,
 		scene,
 		success = false,
-		glowing = false
+		glowing = false,
+		thinking = false
 	}: {
 		avatar?: ChildProfile['avatar'];
 		topic: GuideTopic;
@@ -20,23 +23,73 @@
 		scene: string;
 		success?: boolean;
 		glowing?: boolean;
+		thinking?: boolean;
 	} = $props();
 	let open = $state(false);
+	let waving = $state(false);
+	let timer: ReturnType<typeof setTimeout>;
+	let ui = $derived(pondText(locale));
+	function wave() {
+		clearTimeout(timer);
+		waving = true;
+		timer = setTimeout(() => (waving = false), 1600);
+	}
+	onDestroy(() => clearTimeout(timer));
 	const id = $props.id();
 	let name = $derived(getMessages(locale)[companionNames[avatar]]);
 </script>
 
 <div class="trail-guide" class:glowing class:success>
 	<img alt="" src={scene} draggable="false" />
-	<button type="button" aria-expanded={open} aria-controls={id} onclick={() => (open = !open)}>
-		<Emblem {avatar} size={74} lively happy={success || open} />
-		<span class="speech">
-			<Icon name={open ? 'close' : 'spark'} size={17} />{success && !open
-				? cheer[locale]
-				: ask[locale] + ' · ' + name}
-		</span>
-	</button>
-	<div {id} hidden={!open} class="tip" lang={contentLocale}>{tips[topic][contentLocale]}</div>
+	<div class="responses">
+		<button
+			type="button"
+			aria-expanded={open}
+			aria-controls={id}
+			onclick={() => {
+				waving = false;
+				open = !open;
+			}}
+		>
+			<Emblem
+				{avatar}
+				size={74}
+				lively={!open && !waving && !thinking}
+				pose={waving ? 'wave' : open || thinking ? 'lens' : 'idle'}
+				happy={success && !waving && !open}
+			/>
+			<span class="speech" aria-live="polite">
+				<Icon name={open ? 'close' : 'spark'} size={17} />{waving
+					? ui.pals
+					: success && !open
+						? cheer[locale]
+						: ask[locale] + ' · ' + name}
+			</span>
+		</button>
+		<button
+			type="button"
+			class="high-five"
+			title={ui.high}
+			aria-label={ui.high}
+			onclick={wave}
+			class:waving
+		>
+			<svg width="25" height="25" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+				<ellipse cx="5" cy="13" rx="3" ry="4" /><ellipse cx="12" cy="7" rx="3" ry="4" /><ellipse
+					cx="20"
+					cy="7"
+					rx="3"
+					ry="4"
+				/><ellipse cx="27" cy="13" rx="3" ry="4" />
+				<path d="M7 22Q16 5 25 22Q29 31 18 28Q16 27 14 28Q3 31 7 22" />
+			</svg>
+		</button>
+	</div>
+	<div {id} hidden={!open} class="tip" lang={contentLocale}>
+		{topic === 'flight' || topic === 'lanterns'
+			? pondText(contentLocale)[topic === 'flight' ? 'flightTip' : 'lanternTip']
+			: tips[topic][contentLocale]}
+	</div>
 </div>
 
 <style>
@@ -78,6 +131,29 @@
 	button:focus-visible {
 		outline: 3px solid #fff4bc;
 		outline-offset: -4px;
+	}
+	.responses {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-right: 10px;
+	}
+	button.high-five {
+		padding: 0;
+		justify-content: center;
+		flex: none;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		border: 2px solid #fff3cb;
+		background: #153146;
+		color: #ffcf61;
+		box-shadow: 0 3px #1623308c;
+	}
+	.high-five:hover,
+	.high-five.waving {
+		color: #153146;
+		background: #ffcf61;
 	}
 	.speech {
 		display: flex;
@@ -125,6 +201,9 @@
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
+		.high-five.waving {
+			animation: tell 0.24s ease-out;
+		}
 		.speech {
 			transition: translate 0.2s;
 		}

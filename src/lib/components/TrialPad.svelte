@@ -1,4 +1,7 @@
 <script lang="ts">
+	import PondBoard from './PondBoard.svelte';
+	import { games, type PondGame } from '#lib/learning/pond';
+	import { pondText } from '#lib/i18n/pond';
 	import DesignGrid from './DesignGrid.svelte';
 	import BalanceBeam from './BalanceBeam.svelte';
 	import SpinLab from './SpinLab.svelte';
@@ -36,6 +39,8 @@
 		busy: boolean;
 	} = $props();
 	let m = $derived(getMessages(locale));
+	let pond = $derived(pondText(locale));
+	let tool = $state<PondGame | null>(null);
 	const initial = untrack(
 		() =>
 			saved?.readings.map((n) => (typeof n === 'number' ? n : undefined)) ??
@@ -105,6 +110,8 @@
 	});
 	let label = $derived(trialLabel(unit, m));
 	const names = ['A', 'B'];
+	let empty = $derived(values.map((row) => row.findIndex((n) => n === undefined || n === null)));
+	let slots = $derived(empty.map((i, row) => (i < 0 ? '' : names[row] + (i + 1))));
 	let trials = $derived(band === '4-6' ? [0] : [0, 1, 2]);
 	let format = $derived(new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }));
 	function valid(n: number | undefined): n is number {
@@ -144,6 +151,34 @@
 				<DesignGrid {unit} {locale} bind:designs />
 			{:else}
 				{#if unit === 's'}<p>{m.timerHelp}</p>{/if}
+				{#if unit === 'count'}
+					<div class="pond-tools" role="group" aria-label={pond.tools}>
+						{#each games as game (game)}<button
+								type="button"
+								aria-pressed={tool === game}
+								onclick={() => (tool = tool === game ? null : game)}
+							>
+								{pond[game]}
+								{#if locale !== language}<small lang={language}>
+										{pondText(language)[game]}
+									</small>{/if}
+							</button>{/each}
+					</div>
+					{#if tool}{#key tool}
+							<PondBoard
+								game={tool}
+								{locale}
+								{language}
+								{band}
+								experiment
+								{slots}
+								saving={savingTrials}
+								onrecord={(i, value) => {
+									if (empty[i] >= 0) values[i][empty[i]] = value;
+								}}
+							/>
+						{/key}{/if}
+				{/if}
 				{#each names as name, index (name)}
 					<div class="series" class:second={index === 1}>
 						<strong>{name}</strong>
@@ -275,6 +310,29 @@
 	}
 	.trial {
 		min-width: 0;
+	}
+	.pond-tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 7px;
+		margin: 12px 0;
+	}
+	.pond-tools button {
+		border: 1px solid #29616c;
+		background: #fffdf6;
+		color: #184453;
+		min-height: 44px;
+		font: 700 0.88rem/1.3 var(--font-display);
+		padding: 8px 11px;
+		border-radius: 13px;
+	}
+	.pond-tools button[aria-pressed='true'] {
+		background: #153b48;
+		color: #ffdc81;
+	}
+	.pond-tools small {
+		display: block;
+		font: 500 0.76rem/1.35 var(--font-body);
 	}
 	.instrument {
 		display: flex;

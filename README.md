@@ -14,6 +14,8 @@ A multilingual family learning portal for the Daugavpils centre: one adult accou
 
 ## What works in this base
 
+At [Firefly Pond](https://laimigi.vercel.app/atlas#firefly-pond), guide a firefly along a number line or program a repeating lantern pattern. Solve all three puzzles in a game to earn its stamp for that age band. The paw button gives your companion a high five. Ask your companion to inspect the puzzle for a clue.
+
 At [River Ranger Camp](https://laimigi.vercel.app/atlas#ranger-camp), children take three field assignments along the Daugava. They follow a trail, select equipment at each stop and bring their findings back to camp. Earning all three patches in an age band unlocks the Otter Guide rank. Guests keep their patches in the browser and signed-in heroes sync theirs across devices.
 
 In the [Daugava Mail Run](https://laimigi.vercel.app/atlas#mail-run), children program a courier boat to collect letters and deliver them to five river posts. Each age band has its own charts. At Orchard Post the mooring line collects mail from floating pontoons. At Star Post players use a star chart to record sightings for the observatory. Post stamps unlock equipment, and each shortest delivery earns a Kingfisher seal.

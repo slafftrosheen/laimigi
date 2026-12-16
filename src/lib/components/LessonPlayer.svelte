@@ -239,6 +239,7 @@
 					{locale}
 					contentLocale={lesson.locale}
 					topic={lessonTip(current)}
+					thinking={!!feedback && !feedback.correct && current.type === 'choice' && !currentSaved}
 					success={currentSaved}
 					scene={light.place(lesson.location)}
 				/>{/key}

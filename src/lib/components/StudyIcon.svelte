@@ -18,14 +18,22 @@
 		ml: 2
 	};
 	let slot = $derived(slots[kind] ?? 7);
+	let pond = $derived(kind === 'flight' || kind === 'lanterns');
 </script>
 
 <span
 	aria-hidden="true"
 	class="study-icon"
 	style:width={size + 'px'}
-	style:background-image={'url("' + asset('world/studies.webp') + '")'}
-	style:background-position={((slot % 4) * 100) / 3 + '% ' + (slot >= 4 ? '100%' : '0%')}
+	style:background-image={'url("' +
+		(pond ? asset('world/firefly-pond.webp') : asset('world/studies.webp')) +
+		'")'}
+	style:background-position={pond
+		? kind === 'flight'
+			? '9% 67%'
+			: '85% 35%'
+		: ((slot % 4) * 100) / 3 + '% ' + (slot >= 4 ? '100%' : '0%')}
+	style:background-size={pond ? '320% auto' : undefined}
 ></span>
 
 <style>
