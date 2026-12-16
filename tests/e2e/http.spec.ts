@@ -5,6 +5,18 @@ const origin = 'http://127.0.0.1:4173';
 const teacherId = '20000000-0000-4000-8000-000000000002';
 const password = 'LocalOnlyPassword123!';
 
+test('server-rendered artwork resolves from the site root before hydration', async ({
+	request
+}) => {
+	for (const path of ['/platform', '/atlas', '/auth/login']) {
+		const response = await request.get(path);
+		expect(response.status()).toBe(200);
+		const html = await response.text();
+		expect(html).toContain('--sheet: url(&quot;/world/companions.webp&quot;)');
+		expect(html).not.toMatch(/url\(&quot;\.\.?\//);
+	}
+});
+
 function submit(request: APIRequestContext, path: string, form: Record<string, string>) {
 	return request.post(path, {
 		headers: { Origin: origin, Accept: 'text/html' },

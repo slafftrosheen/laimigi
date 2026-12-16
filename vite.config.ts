@@ -5,6 +5,8 @@ import { sveltekit } from '@sveltejs/kit/vite';
 export default defineConfig({
 	plugins: [
 		sveltekit({
+			// Sprite URLs in CSS variables resolve against the compiled stylesheet before hydration.
+			paths: { relative: false },
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
 				runes: ({ filename }) =>

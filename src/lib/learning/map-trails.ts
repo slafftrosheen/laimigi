@@ -7,7 +7,7 @@ export type MapPoint = readonly [number, number];
 export const moorings: Record<MapStop, MapPoint> = {
 	observatory: [30, 30],
 	school: [70, 29],
-	garden: [24, 57],
+	garden: [29, 57],
 	tree: [40, 62],
 	workshop: [73, 56],
 	library: [59, 90],
