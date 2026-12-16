@@ -4,7 +4,7 @@
 	import { pairedReadings } from '#lib/learning/charts';
 	import { balancePattern } from '#lib/learning/balance';
 	import { enhance } from '$app/forms';
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { formatMessage, getMessages, type Locale } from '#lib/i18n/index';
 	import { savedBlockIds } from '#lib/learning/presentation';
 	import type { BlockProgress, Lesson, LessonProgress, StepResult, Measurements } from '#lib/types';
@@ -58,6 +58,12 @@
 		return local && local.revision > (remote?.revision ?? 0) ? local : remote;
 	}
 	let locked = $derived(busy || savingTrials);
+	// Native submissions can run immediately. Step navigation needs its click handlers.
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
+	let navigationLocked = $derived(!mounted || locked);
 	let requestedIndex = $state<number | null>(
 		untrack(() => {
 			if (preview) return previewIndex;
@@ -173,7 +179,7 @@
 							class:saved={canWrite && savedIds.has(block.id)}
 							aria-current={index === activeIndex ? 'step' : undefined}
 							aria-label={`${m.stepLabel} ${index + 1}: ${label(block.type)}${canWrite && savedIds.has(block.id) ? ` · ${m.progressSaved}` : ''}`}
-							disabled={locked || (!preview && index > frontier)}
+							disabled={navigationLocked || (!preview && index > frontier)}
 							onclick={() => moveTo(index)}
 						>
 							{#if canWrite && savedIds.has(block.id)}<Icon name="check" size={17} />{:else}<span>
@@ -202,7 +208,7 @@
 						<button
 							class="text-link"
 							type="button"
-							disabled={locked}
+							disabled={navigationLocked}
 							onclick={() => moveTo(row.index)}
 						>
 							{m.gridOpen}
@@ -380,7 +386,7 @@
 					<button
 						type="button"
 						class="btn secondary small"
-						disabled={locked || activeIndex === 0}
+						disabled={navigationLocked || activeIndex === 0}
 						onclick={() => moveTo(activeIndex - 1)}
 					>
 						<Icon name="back" size={16} />{m.previousStep}
@@ -388,7 +394,7 @@
 					{#if activeIndex < lesson.blocks.length - 1}<button
 							type="button"
 							class="btn gold small"
-							disabled={locked || (!preview && !currentSaved)}
+							disabled={navigationLocked || (!preview && !currentSaved)}
 							onclick={() => moveTo(activeIndex + 1)}
 						>
 							{preview ? m.previewNext : m.nextStep}<Icon name="arrow" size={16} />

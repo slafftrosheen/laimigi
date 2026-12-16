@@ -527,7 +527,9 @@ test('STEM trials resume after reloading and a stale tab cannot overwrite the sa
 	await stale.getByRole('button', { name: 'Save measurements' }).click();
 	await expect(stale.getByText(/Newer measurements exist/)).toBeVisible();
 	await stale.close();
-	await page.reload();
+	await enterBeforeHydration(page, url, async () => {
+		await expect(page.getByRole('button', { name: 'Previous step' })).toBeDisabled();
+	});
 	await expect(page.getByText('Step 6 of 8')).toBeVisible();
 	await page.getByText(/Saved results/).click();
 	await expect(page.locator('.results')).toContainText('A · 15');
